@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANGER ROOM — STRESS ANALYSIS</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/analyze.css">
+</head>
+<body>
+
+<!-- ============ NAV ============ -->
+<header class="nav">
+  <a class="logo" href="#home" data-page="home" aria-label="SUNPLEWE 홈">SUNPLEWE</a>
+  <nav class="gnb" aria-label="주요 메뉴">
+    <a href="#home" data-page="home">HOME</a>
+    <a href="#analyze" data-page="analyze">ANALYZE</a>
+    <a href="#solution" data-page="solution">SOLUTION</a>
+    <a href="#game" data-page="game">GAME</a>
+    <a href="#chart" data-page="chart">CHART</a>
+  </nav>
+  <a class="login" href="#" onclick="return false">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="8.2" r="6.2" fill="#393344"/><path d="M2.5 27.5c0-6.4 5.1-10.6 11.5-10.6s11.5 4.2 11.5 10.6z" fill="#393344"/></svg>
+    LOGIN
+  </a>
+</header>
+
+<!-- ============ HOME : 인트로 영상 → 타이틀 ============ -->
+<section class="home" id="home" aria-label="홈">
+  <div class="title" id="title">
+    <h1 class="t-head"><span class="t-1">NO MORE</span><span class="t-2">STRESS</span></h1>
+    <button class="start" id="startBtn">START</button>
+    <div class="t-art"><img class="t-chars" alt="스트레스를 해소하고 편안해진 코지 · 몰리 · 도피 · 팡치" src="assets/images/title-characters.webp"></div>
+  </div>
+  <div class="intro" id="intro">
+    <video id="introVideo" playsinline preload="auto" aria-label="SUNPLEWE 인트로 영상"></video>
+    <button class="sound" id="soundBtn" aria-label="소리 켜기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>소리 켜기</span></button>
+    <button class="skip" id="skipIntro">SKIP</button>
+  </div>
+</section>
+<!-- ============ ANALYZE : 스트레스 체크 설문 ============ -->
+<section id="analyze" aria-label="스트레스 체크 설문">
+  <section class="an-hero">
+    <div>
+      <h1 class="font-display">NO MORE STRESS</h1>
+      <p class="font-display">STRESS CHECK SURVEY</p>
+    </div>
+    <button class="reset-link" id="anReset">처음부터 다시 하기</button>
+  </section>
+  <div class="track" id="anTrack" tabindex="0" aria-label="스트레스 체크 설문 흐름 (좌우로 이동)"></div>
+</section>
+
+<!-- ============ SOLUTION : 스트레스 분석 결과 · 추천 해소 유형 ============ -->
+<section class="analyze" id="solution" aria-label="스트레스 분석 결과와 추천 해소 유형">
+  <section class="ar-hero">
+    <div class="ar-hero-char ar-reveal" id="arHeroChar">
+      <img id="arGif" alt="">
+      <div class="ar-hero-3d"><canvas id="arHeroCanvas" role="img" aria-label="결과 캐릭터"></canvas></div>
+    </div>
+    <div class="ar-hero-text">
+      <p class="ar-who ar-reveal" data-delay="120"><span id="arName">회원</span>님은</p>
+      <p class="ar-type-line ar-reveal" data-delay="220"><strong class="ar-type" id="arType">분노표출형</strong><span class="ar-ip">입니다</span></p>
+    </div>
+  </section>
+  <section class="ar-details">
+    <article class="ar-item ar-reveal" data-key="type"><h3><b>01</b>STRESS TYPE</h3><h4></h4><p></p></article>
+    <article class="ar-item ar-reveal" data-key="level" data-delay="120"><h3><b>02</b>STRESS LEVEL</h3><h4></h4><p></p></article>
+    <article class="ar-item ar-reveal" data-key="emotion"><h3><b>03</b>EMOTIONAL RESPONSE</h3><h4></h4><p></p></article>
+    <article class="ar-item ar-reveal" data-key="behavior" data-delay="120"><h3><b>04</b>BEHAVIOR PATTERN</h3><h4></h4><p></p></article>
+  </section>
+  <section class="ar-rec" id="arRec">
+    <div class="ar-char ar-l"><canvas id="arLeft" role="img" aria-label="해소 후 캐릭터"></canvas></div>
+    <div class="ar-char ar-r"><canvas id="arRight" role="img" aria-label="스트레스 상태 캐릭터"></canvas></div>
+    <div class="ar-bubble" id="arBubble"></div>
+    <div class="ar-rec-inner">
+      <p class="ar-rec-label ar-reveal">YOUR RECOMMENDED TYPE</p>
+      <h2 class="ar-rec-name ar-reveal" id="arRecName" data-delay="100">SMASH</h2>
+      <h4 class="ar-rec-title ar-reveal" id="arRecTitle" data-delay="200"></h4>
+      <p class="ar-rec-lead ar-reveal" id="arRecLead" data-delay="260"></p>
+      <p class="ar-rec-body ar-reveal" id="arRecBody" data-delay="340"></p>
+      <a class="ar-cta ar-reveal" id="arCta" data-delay="420" href="#"><span id="arCtaText">이제 스트레스를 풀 시간이에요</span><svg viewBox="0 0 34 14" aria-hidden="true"><path d="M0 7h31M25 1.5L31.5 7 25 12.5"/></svg></a>
+    </div>
+  </section>
+  <footer class="foot">© 2026 선플달기위원회. All rights reserved.<br>무단 배포 및 재가공을 금지합니다.</footer>
+</section>
+<div class="gtoast" id="gtoast" role="status" aria-live="polite">준비 중인 메뉴예요</div>
+
+<main class="main">
+  <!-- ============ LEFT : STRESS CALENDAR ============ -->
+  <section class="left" aria-label="스트레스 캘린더">
+    <div class="cal-head">
+      <div class="cal-title">
+        <button class="arrow" id="prevMonth" aria-label="이전 달"><svg viewBox="0 0 18 20"><path d="M0 10 18 0v20z"/></svg></button>
+        <span class="year-pill" id="yearPill">2026</span>
+        <h1 class="month-name" id="monthName">DECEMBER</h1>
+        <button class="arrow" id="nextMonth" aria-label="다음 달"><svg viewBox="0 0 18 20"><path d="M18 10 0 0v20z"/></svg></button>
+      </div>
+      <div class="cal-tools">
+        <ul class="legend" aria-label="범례">
+          <li><i style="background:var(--lav-d)"></i>높음</li>
+          <li><i style="background:var(--lav-l)"></i>보통</li>
+          <li><i style="background:var(--lime)"></i>낮음</li>
+          <li><i class="lg-none">7</i>기록 없음</li>
+        </ul>
+        <button class="today-btn" id="todayBtn">TODAY</button>
+      </div>
+    </div>
+    <div class="weekdays" aria-hidden="true"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span></div>
+    <div class="days" id="days" role="grid" aria-label="날짜 선택"></div>
+    <div class="toast" id="toast" role="status" aria-live="polite"><i></i><span>아직 기록이 없는 날입니다</span></div>
+  </section>
+
+  <!-- ============ RIGHT : STRESS ANALYSIS ============ -->
+  <aside class="right" id="right" aria-label="스트레스 분석">
+    <div class="subbar">
+      <div class="sel-date fade"><span class="ok" id="selDate">2026.12.01 TUE</span></div>
+      <div class="tabs">
+        <button class="tab is-active" data-target="sec-type">01<span> TYPE</span></button>
+        <button class="tab" data-target="sec-release">02<span> RELEASE</span></button>
+        <button class="tab" data-target="sec-index">03<span> INDEX</span></button>
+      </div>
+    </div>
+
+    <!-- SECTION 01 -->
+    <section class="sec" id="sec-type">
+      <header class="sec-head"><span class="sec-no">01</span><h2>STRESS TYPE</h2><p>내가 어떤 스트레스를 받았을까?</p></header>
+      <div class="hero" id="hero">
+        <div class="stage" id="stage" data-deco="zzz">
+          <canvas id="charCanvas" aria-label="오늘의 스트레스 상태를 표현하는 3D 캐릭터" role="img"></canvas>
+          <div class="char-fallback"></div>
+          <svg class="deco d-zig" viewBox="0 0 70 80"><polyline points="30,6 40,22 46,8 58,30"/><polyline points="8,40 18,58 24,44 34,66"/></svg>
+          <svg class="deco d-zig-r" viewBox="0 0 46 70"><polyline points="12,6 34,18 10,32 36,46 14,62"/></svg>
+          <svg class="deco d-lines-l" viewBox="0 0 60 60"><path d="M30 6l4 14M10 22l12 7M6 44h14"/></svg>
+          <svg class="deco d-lines-r" viewBox="0 0 60 60"><path d="M30 6l4 14M10 22l12 7M6 44h14"/></svg>
+          <svg class="deco d-sparkle" viewBox="0 0 80 80"><path d="M28 4c2 13 6 17 19 19-13 2-17 6-19 19-2-13-6-17-19-19 13-2 17-6 19-19z"/><path d="M58 36c1.5 9 4 11.5 13 13-9 1.5-11.5 4-13 13-1.5-9-4-11.5-13-13 9-1.5 11.5-4 13-13z"/></svg>
+          <svg class="deco d-spiral" viewBox="0 0 84 84"><path d="M44 74c-4-6 2-9 0-14 22-2 30-20 24-34C60 8 30 6 18 20 6 34 14 54 32 56c16 2 26-10 22-22-3-10-16-14-24-6-7 7-3 18 6 18 6 0 9-6 6-10"/></svg>
+          <div class="deco d-zzz"><span>z</span><span>Z</span></div>
+          <svg class="deco d-notes" viewBox="0 0 80 90"><path d="M20 50V18l18-5v10l-18 5"/><circle cx="14" cy="52" r="7"/><path d="M58 76V44l14-4v28"/><circle cx="52" cy="78" r="7"/><circle cx="66" cy="70" r="6"/></svg>
+          <div class="deco d-q">?</div>
+          <div class="char-name" id="charName"><b>코지</b><span>해소 모드</span></div>
+        </div>
+        <div class="hero-text fade">
+          <div class="state-word"><span class="ok" id="stateWord">과민반응형</span></div>
+          <div class="big-score" id="bigScore"><span id="scoreNum">7.5</span><small>점</small></div>
+          <div class="hero-copy" id="heroCopy"></div>
+        </div>
+      </div>
+
+      <div class="bubbles-block analysis-only fade">
+        <div class="bubbles" id="bubbles" aria-label="스트레스 유형 비중"></div>
+        <p class="copy bubble-copy" id="bubbleCopy"></p>
+      </div>
+
+      <div class="empty-block fade" id="emptyBlock">
+        <h3>아직 기록이 없는 날입니다</h3>
+        <p class="copy" id="emptyCopy">이날은 스트레스 기록이 남아 있지 않아요.<br>ANGER ROOM에서 오늘의 감정을 기록하면 분석 결과를 확인할 수 있어요.</p>
+        <div class="empty-jump" id="emptyJump"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 02 -->
+    <section class="sec analysis-only" id="sec-release">
+      <header class="sec-head"><span class="sec-no">02</span><h2>STRESS RELEASE</h2><p>어떤 방법이 효과적이었을까?</p></header>
+      <div class="rel-hero">
+        <h3 class="rel-title fade" id="relTitle">SMASH</h3>
+        <div class="tags fade" id="relTags"></div>
+        <p class="copy rel-copy fade" id="relCopy"></p>
+        <div class="morph" id="morph">
+          <canvas id="morphCanvas" role="img" aria-label="스트레스 해소 전후 캐릭터 변화"></canvas>
+          <p class="morph-cap"><b id="morphName">코지</b>해소 전 → 해소 후</p>
+          <svg class="morph-arrow" viewBox="0 0 52 32" aria-hidden="true"><path d="M4 16h42M32 4l14 12-14 12"/></svg>
+          <div class="morph-lbl l"><span>BEFORE</span><b><em id="mBefore" style="font-style:normal">0</em><small>점</small></b></div>
+          <div class="morph-lbl r"><span>AFTER</span><b><em id="mAfter" style="font-style:normal">0</em><small>점</small></b></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <div class="sub-head"><span class="ok">BEFORE / AFTER</span><h3>스트레스 완화 정도</h3></div>
+        <div class="ba">
+          <div class="ba-graphic" id="baGraphic">
+            <div class="ba-circle ba-before" id="baBefore"><span class="lbl">BEFORE</span><span class="val" id="baBeforeVal">0</span></div>
+            <div class="ba-circle ba-after" id="baAfter"><span class="lbl">AFTER</span><span class="val" id="baAfterVal">0</span></div>
+          </div>
+          <div class="ba-num">
+            <span class="ok" id="baDrop">−0</span>
+            <span class="unit">점 감소</span>
+            <span class="pct" id="baPct">스트레스 0% 완화</span>
+          </div>
+          <div class="ba-track" aria-hidden="true"><span class="seg seg-after" id="segAfter"></span><span class="seg seg-drop" id="segDrop"></span></div>
+          <div class="ba-scale" aria-hidden="true"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
+        </div>
+      </div>
+
+      <div class="sub">
+        <div class="sub-head"><span class="ok">BEST METHOD</span><h3>효과적인 해소 방법</h3></div>
+        <ul class="methods" id="methods"></ul>
+      </div>
+
+      <div class="sub">
+        <div class="sub-head"><span class="ok">LOG</span><h3>해소 기록</h3></div>
+        <ul class="logs" id="logs"></ul>
+        <div class="insight fade"><span class="q">!</span><p class="copy" id="insight"></p></div>
+      </div>
+    </section>
+
+    <!-- SECTION 03 -->
+    <section class="sec analysis-only" id="sec-index">
+      <header class="sec-head"><span class="sec-no">03</span><h2>STRESS INDEX</h2><p>현재 나의 스트레스 위험 지수</p></header>
+      <div class="sub" style="border-top:0">
+        <div class="idx">
+          <div class="gauge" role="img" id="gaugeWrap" aria-label="스트레스 위험 지수">
+            <svg viewBox="0 0 260 260">
+              <circle class="g-line" cx="130" cy="130" r="122"/>
+              <circle class="g-track" cx="130" cy="130" r="110"/>
+              <circle class="g-bar" id="gBar" cx="130" cy="130" r="110"/>
+              <circle class="g-line" cx="130" cy="130" r="98"/>
+              <g id="gTicks"></g>
+            </svg>
+            <div class="g-center"><span class="ok" id="gNum">0</span><small>/ 10</small></div>
+          </div>
+          <div>
+            <div class="lv-name" id="lvName"><i></i><span>HIGH</span></div>
+            <p class="lv-desc fade" id="lvDesc"></p>
+            <div class="scale">
+              <span class="scale-mark" id="scaleMark"></span>
+              <div class="scale-bar" id="scaleBar"><span></span><span></span><span></span><span></span></div>
+              <div class="scale-labels"><span><b>LOW</b>0–3</span><span><b>MODERATE</b>3–6</span><span><b>HIGH</b>6–8</span><span><b>VERY HIGH</b>8–10</span></div>
+            </div>
+          </div>
+        </div>
+        <dl class="stats fade" id="stats"></dl>
+        <div class="recent fade">
+          <div class="recent-head"><span>최근 기록 흐름</span><small>원을 누르면 해당 날짜로 이동해요</small></div>
+          <div class="recent-row" id="recentRow"></div>
+        </div>
+      </div>
+      <div class="sub">
+        <p class="copy sol-intro">앞으로 <b>현실</b>에서는<br><b>이런 방법</b>으로 스트레스를 완화해보세요.</p>
+        <ul class="sols fade" id="sols"></ul>
+      </div>
+    </section>
+
+    <footer class="foot">© 2026 선플달기위원회. All rights reserved.<br>무단 배포 및 재가공을 금지합니다.</footer>
+  </aside>
+</main>
+
+<!-- 스크립트: 데이터 → 화면 → 설문(ANALYZE) → 3D 캐릭터 -->
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/analyze.js"></script>
+<script type="module" src="js/characters3d.js"></script>
+</body>
+</html>
