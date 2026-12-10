@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>슬랑이 왁뿌 — NO MORE STRESS</title>
+  <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="../css/game-slangi.css?v=20261209a">
+</head>
+<body>
+
+  <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
+       파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
+
+  <!-- GAME · SENSORY — 슬랑이 왁뿌 (3D 슬랑이 왁스 코팅)
+       디자인: css/game-slangi.css / 동작: js/game-slangi.js
+       이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
+       헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
+  <main class="page game-slangi">
+    <div class="sl">
+
+      <!-- ===== 1. 위쪽 막대: 지금 슬랑이 · 코팅 상태 + 버튼 ===== -->
+      <div class="sl__bar">
+        <p class="sl__now" id="slNow">BUTTER · 버터 슬랑이</p>
+        <div class="sl__btns">
+          <button type="button" class="sl__btn" id="btnCompare" aria-pressed="false">BEFORE / AFTER</button>
+          <button type="button" class="sl__btn" id="btnReset">RESET</button>
+          <button type="button" class="sl__btn" id="btnSnap">SAVE IMAGE</button>
+          <button type="button" class="sl__btn" id="btnSound" aria-pressed="true">SOUND ON</button>
+          <button type="button" class="sl__btn" id="btnCustom" aria-controls="slPanel" aria-expanded="false">CUSTOMIZE</button>
+        </div>
+      </div>
+
+      <!-- ===== 2. 게임 화면 (3D 슬랑이 + 왁스통) ===== -->
+      <div class="sl__stage" id="slStage">
+        <div class="sl__gl" id="slGl"></div>
+
+        <!-- 2-1. 위쪽 가운데: 안내 · 왁스 굳는 상태 -->
+        <p class="sl__hint" id="slHint" hidden></p>
+        <p class="sl__wax-state" id="slWaxState" hidden></p>
+        <p class="sl__compare" id="slCompareTag" hidden>BEFORE · 코팅 전</p>
+
+        <!-- 2-2. 왼쪽 아래: 손 모드 · 돌리기 -->
+        <div class="sl__hand">
+          <div class="sl__seg" role="radiogroup" aria-label="손 모드">
+            <button type="button" data-hand="grab" aria-checked="true" role="radio">잡기 · 담그기</button>
+            <button type="button" data-hand="peel" aria-checked="false" role="radio">껍질 벗기기</button>
+          </div>
+          <div class="sl__turns">
+            <button type="button" class="sl__mini" data-turn="left" aria-label="왼쪽으로 돌리기">↺ 돌리기</button>
+            <button type="button" class="sl__mini" data-turn="right" aria-label="오른쪽으로 돌리기">돌리기 ↻</button>
+            <button type="button" class="sl__mini" data-turn="flip">뒤집기</button>
+            <button type="button" class="sl__mini" data-turn="up">바로 놓기</button>
+          </div>
+        </div>
+
+        <!-- 2-3. 아래 가운데: 다음에 입힐 왁스 -->
+        <div class="sl__waxbar" aria-label="왁스 설정">
+          <p class="sl__waxbar-title">WAX</p>
+          <div class="sl__dots" id="waxDots" role="radiogroup" aria-label="왁스 색"></div>
+          <label class="sl__picker" title="왁스 색 직접 고르기"><input type="color" id="waxColor" aria-label="왁스 색 직접 고르기"></label>
+          <div class="sl__seg sl__seg--sm" id="waxOpacity" role="radiogroup" aria-label="왁스 투명도">
+            <button type="button" data-val="clear" role="radio">투명</button>
+            <button type="button" data-val="semi" role="radio">반투명</button>
+            <button type="button" data-val="solid" role="radio">불투명</button>
+          </div>
+          <div class="sl__seg sl__seg--sm" id="waxGloss" role="radiogroup" aria-label="왁스 광택">
+            <button type="button" data-val="gloss" role="radio">유광</button>
+            <button type="button" data-val="matte" role="radio">무광</button>
+          </div>
+        </div>
+
+        <p class="sl__fallback" id="slFallback" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</p>
+
+        <!-- ===== 3. 설정 패널 (CUSTOMIZE 버튼으로 열고 닫아요) ===== -->
+        <aside class="sl__panel" id="slPanel" aria-label="슬랑이 설정" hidden>
+          <div class="sl__panel-head">
+            <p class="sl__panel-title">CUSTOMIZE</p>
+            <button type="button" class="sl__close" id="slPanelClose" aria-label="설정 닫기">×</button>
+          </div>
+
+          <div class="sl__sec">
+            <p class="sl__label">슬랑이 종류</p>
+            <div class="sl__types" id="slTypes" role="radiogroup" aria-label="슬랑이 종류"></div>
+            <div class="sl__img-row" id="slImgRow" hidden>
+              <label class="sl__img-btn">외피에 입힐 이미지 올리기<input type="file" id="slImgFile" accept="image/*" hidden></label>
+              <p class="sl__note">이미지는 이 브라우저 화면에서만 보이고, 어디에도 저장 · 전송되지 않아요.</p>
+            </div>
+          </div>
+
+          <div class="sl__sec">
+            <p class="sl__label">속 젤 색</p>
+            <div class="sl__dots" id="gelDots" role="radiogroup" aria-label="속 젤 색"></div>
+            <label class="sl__color">색 고르기 <input type="color" id="gelColor"></label>
+            <p class="sl__label sl__label--sub">투명도 <output id="gelClearOut"></output></p>
+            <input type="range" class="sl__range" id="gelClear" min="0" max="100" step="1" aria-label="속 젤 투명도">
+            <p class="sl__label sl__label--sub">점도 <output id="gelThickOut"></output></p>
+            <input type="range" class="sl__range" id="gelThick" min="0" max="100" step="1" aria-label="속 젤 점도">
+            <p class="sl__note">점도가 낮으면 누르거나 흔들 때 속 재료가 크게 출렁이고, 높으면 천천히 따라와요.</p>
+          </div>
+
+          <div class="sl__sec">
+            <p class="sl__label">속 재료</p>
+            <div class="sl__mix" id="slMix"></div>
+            <p class="sl__note">양을 0 보다 크게 하면 슬랑이 안에 들어가요.</p>
+          </div>
+
+          <div class="sl__sec">
+            <button type="button" class="sl__btn sl__btn--wide" id="btnResetCustom">커스터마이징 초기화</button>
+          </div>
+        </aside>
+      </div>
+    </div>
+
+    <!-- 시작 선택창 (디자인: css/game-common.css 4번 구역, 동작: js/game-common.js 3번 구역)
+         준비 안 된 버전은 버튼에 disabled 를 붙이고 "준비 중"으로 적어요 -->
+    <div class="game-start" id="gameStart">
+      <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
+        <p class="game-start__kick">SLANGI · WAX DIP</p>
+        <h2 class="game-start__title" id="gameStartTitle">슬랑이를 왁스에 퐁당!</h2>
+        <ul class="game-start__list">
+          <li>CUSTOMIZE 에서 <b>슬랑이 모양</b>을 고르고, 속 젤 색과 <b>속 재료</b>를 넣어요.</li>
+          <li>슬랑이를 끌어서 오른쪽 뒤 <b>왁스통</b>에 담갔다 꺼내요. 담글수록 두꺼워지고, 깊이 담글수록 넓게 코팅돼요.</li>
+          <li>빈 곳을 끌면 슬랑이가 돌아가요. 돌려서 여러 방향으로 담가 보세요. 아래 WAX 에서 색을 바꾸면 여러 겹으로 입힐 수 있어요.</li>
+          <li>왁스가 굳으면 <b>톡 눌러 깨뜨리거나</b>, <b>껍질 벗기기</b>로 쭉 벗겨 보세요.</li>
+        </ul>
+        <div class="game-start__btns">
+          <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
+          <button class="game-start__ghost" type="button" disabled>캠 버전 준비 중</button>
+          <button class="game-start__go" type="button" data-mode="screen">시작하기</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
+  <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
+  <script src="../js/game-slangi.js?v=20261209b"></script>
+</body>
+</html>

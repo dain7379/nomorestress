@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUSH IT! — NO MORE STRESS</title>
+  <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="../css/game-smash.css?v=20261208i">
+</head>
+<body>
+
+  <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
+       파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
+
+  <!-- GAME · RELEASE — 물건 부수기 (CRUSH IT!)
+       게임 코드는 js/game-smash.js, 디자인은 css/game-smash.css
+       캠을 쓸지(NORMAL / WEBCAM MODE)는 게임 첫 화면에서 골라요.
+       이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
+       헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
+  <main class="page game-smash">
+    <header class="bar">
+      <div class="brand">
+        <h1 class="logo font-display">CRUSH IT!</h1>
+        <span class="tag mono">CLICK IT. CRUSH IT. LET IT GO.</span>
+      </div>
+      <div class="stats">
+        <div class="stat" id="stScore"><small>SCORE</small><b id="sScore">0</b></div>
+        <div class="stat time" id="stTime"><small>TIMER</small><b id="sTime">60</b><span class="tbar"><i id="timeFill"></i></span></div>
+        <div class="stat best"><small>BEST SCORE</small><b id="sBest">0</b></div>
+        <button class="cbtn dark" id="pauseBtn" disabled>PAUSE</button>
+        <button class="cbtn" id="sndBtn" aria-pressed="true">SOUND <b>ON</b></button>
+      </div>
+    </header>
+
+    <div class="stage" id="stage" aria-label="물건이 떨어지는 게임 화면">
+      <canvas class="trail" id="trail" aria-hidden="true"></canvas>
+      <div class="combo" id="combo" aria-live="polite"><small>COMBO</small><b id="comboN">0</b><em id="comboM">x1</em></div>
+      <div class="frenzy-tag" id="frenzyTag" hidden>FRENZY MODE · POINTS x2<i id="frenzyBar"></i></div>
+      <div class="cur" id="cur" aria-hidden="true"><i></i><span class="boom"></span></div>
+      <canvas class="hand-trail" id="handTrail" aria-hidden="true"></canvas>
+      <div class="hand-cur" id="handCur0" aria-hidden="true"><i></i></div>
+      <div class="hand-cur" id="handCur1" aria-hidden="true"><i></i></div>
+      <div class="fx" id="fx"></div>
+      <!-- WEBCAM MODE: 전체 화면 카메라(거울) 위로 물건이 떨어짐 + 연결 · 손 인식 상태 -->
+      <div class="cam-full" id="camPre" hidden>
+        <video id="camVideo" playsinline muted></video>
+      </div>
+      <div class="cam-chip"><span class="st mono" id="camSt"><i></i><em id="camStTxt">CAMERA OFF</em></span><span class="how mono">SWING TO CRUSH</span></div>
+      <p class="hand-hint mono" id="handHint" hidden>손을 카메라에 보여 주세요</p>
+
+      <!-- START -->
+      <section class="overlay start" id="startBox" aria-labelledby="startTitle">
+        <div class="start-in">
+          <h2 class="start-logo font-display" id="startTitle">물건 부수기</h2>
+          <p class="start-tag mono">SHRED IT! SERIES · GAME 02</p>
+          <p class="intro">위에서 쏟아지는 물건을 <b>클릭</b>하거나 <b>드래그</b>해서 부숴 보세요!<br>60초 동안 놓치지 않고 연속으로 부술수록 콤보가 올라가요.</p>
+          <div class="objs" id="objs"></div>
+          <div class="modes" role="group" aria-label="모드 선택">
+            <button class="mode-card" data-mode="normal" aria-pressed="true">
+              <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="18" y="6" width="28" height="44" rx="14" fill="#fff" stroke="#3A3345" stroke-width="3.5"/><path d="M32 6v15M18 21h28" stroke="#3A3345" stroke-width="3.5"/><path d="M32 8a12 12 0 0 1 12 12H32z" fill="#BDF162"/><path d="M8 58c6-6 14-6 20 0" fill="none" stroke="#ACA0CC" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="1 7"/></svg>
+              <span class="mc-t"><b class="font-display">NORMAL MODE</b><span>마우스 클릭 · 드래그로 부수기</span></span>
+            </button>
+            <button class="mode-card cam" data-mode="webcam" aria-pressed="false">
+              <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M20 54V28c0-3 4-3 4 0v-12c0-3 5-3 5 0v10-14c0-3 5-3 5 0v14-10c0-3 5-3 5 0v18l4-5c2-3 6-1 5 2l-6 13c-3 6-7 9-13 9h-3c-4 0-6-3-6-6z" fill="#fff" stroke="#3A3345" stroke-width="3" stroke-linejoin="round"/><path d="M47 10l4-4M50 18h6M45 4l1 5" stroke="#F4A6B8" stroke-width="3.5" stroke-linecap="round"/></svg>
+              <span class="mc-t"><b class="font-display">WEBCAM MODE</b><span>손을 휘둘러서 부수기</span></span>
+            </button>
+          </div>
+          <div class="start-row"><span class="best-pill">BEST<b id="startBest">0</b></span><button class="go start-big" id="startBtn">START</button></div>
+        </div>
+      </section>
+      <!-- WEBCAM MODE: 카메라 권한 안내 -->
+      <section class="overlay start cam-check" id="camBox" hidden aria-labelledby="camTitle">
+        <div class="cam-card" role="dialog">
+          <p class="kick mono">WEBCAM MODE · CAMERA CHECK</p>
+          <h2 class="font-display" id="camTitle">카메라를 켜 주세요</h2>
+          <ol class="steps">
+            <li><span class="n mono">01</span><div><b>카메라에서 한 걸음 떨어져 손을 보여 주세요</b><small>50cm~1m 거리에서 가장 잘 인식돼요 · 두 손 모두 사용할 수 있어요</small></div></li>
+            <li><span class="n mono">02</span><div><b>화면의 동그라미가 내 손이에요</b><small>천천히 움직이면 부서지지 않아요 — 위치만 맞춰 보세요</small></div></li>
+            <li><span class="n mono">03</span><div><b>물건을 향해 손을 빠르게 휘두르면 파괴!</b><small>빠르게 휘두를수록 HIT → SMASH! → POWER SMASH!!</small></div></li>
+          </ol>
+          <p class="privacy">카메라 영상은 이 브라우저 안에서 <b>손 위치를 찾는 데만</b> 쓰이고, 녹화하거나 서버로 전송 · 저장하지 않아요. 손 인식 프로그램(MediaPipe Hands)은 처음 한 번 인터넷에서 불러와요.</p>
+          <p class="status" id="camMsg" role="status" aria-live="polite"></p>
+          <div class="btns"><button class="ghost" id="camBack">모드 선택으로</button><button class="ghost" id="camNormal" hidden>NORMAL MODE로 하기</button><button class="go" id="camAllow">카메라 켜기</button></div>
+        </div>
+      </section>
+      <div class="overlay" id="countBox" hidden><b id="countNum">3</b></div>
+      <div class="overlay dim" id="pauseBox" hidden>
+        <div class="card paused" role="dialog"><b>PAUSED</b><p>타이머와 물건이 멈췄어요.</p>
+          <div class="btns"><button class="go" id="resumeBtn">RESUME</button><button class="ghost" id="restartBtn">RESTART</button><button class="ghost" id="menuBtn">BACK TO MENU</button></div></div>
+      </div>
+      <!-- 시간 종료 후: 스트레스 해소도 (1~10 슬라이더) -->
+      <div class="overlay dim" id="reliefBox" hidden>
+        <form class="card survey" id="surveyForm" role="dialog" aria-labelledby="svTitle" novalidate>
+          <h2 class="sv-q font-display" id="svTitle">How much stress did you release?</h2>
+          <p class="sv-ko">스트레스가 얼마나 해소되셨나요?</p>
+          <output class="sv-num font-display" id="svNum" for="svRange" aria-live="polite">5</output>
+          <p class="sv-line" id="svLine">어느 정도 해소되었어요</p>
+          <input class="sv-range" id="svRange" type="range" min="1" max="10" step="1" value="5" aria-describedby="svEnds">
+          <p class="sv-ends" id="svEnds"><span>1 · 그대로</span><span>완전 해소 · 10</span></p>
+          <button class="go sv-done font-display" id="svDone" type="submit">DONE</button>
+        </form>
+      </div>
+      <!-- 최종 결과 -->
+      <div class="overlay dim" id="endBox" hidden>
+        <div class="card end result" role="dialog" aria-labelledby="endTitle">
+          <b class="over font-display" id="endTitle">YOU DID IT!</b>
+          <p class="fk sub2 font-display">STRESS RELIEF COMPLETED</p>
+          <p class="final relief font-display"><span id="eRelief">0</span><small>/ 10</small></p>
+          <p class="msg" id="eMsg"></p>
+          <dl>
+            <div><dt>FINAL SCORE</dt><dd><span class="newbest" id="eNew" hidden>NEW BEST!</span><span id="eScore">0</span></dd></div>
+            <div><dt>BEST SCORE</dt><dd id="eBest">0</dd></div>
+            <div><dt>OBJECTS CRUSHED</dt><dd id="eCount">0</dd></div>
+            <div><dt>MAX COMBO</dt><dd id="eCombo">0</dd></div>
+            <div><dt>MISSED</dt><dd id="eMiss">0</dd></div>
+          </dl>
+          <div class="btns"><button class="go" id="replayBtn">REPLAY</button><button class="ghost" id="backBtn">BACK TO MENU</button></div>
+        </div>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
+  <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
+  <script src="../js/game-smash.js?v=20261208i"></script>
+</body>
+</html>
