@@ -1,0 +1,61 @@
+/* =============================================================
+   NO MORE STRESS — 뭐 먹기 (먹방) · MUKBANG 디자인 (game/game-eat.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-eat 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-eat *{box-sizing:border-box;margin:0;padding:0}
+.game-eat{height:100%;overflow:hidden;background:#2688FF;font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.game-eat button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+.game-eat #stage{position:fixed;top:81px;left:0;right:0;bottom:0;background:#2688FF;overflow:hidden;touch-action:none}
+.game-eat #stage.off{background:#F2F0E8}
+.game-eat #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;z-index:1}
+.game-eat #cam.on{opacity:1}
+.game-eat canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.game-eat #scene{z-index:2}
+.game-eat #fx{z-index:5}
+.game-eat #foods{position:absolute;inset:0;z-index:3;pointer-events:none}
+.game-eat .food{position:absolute;left:0;top:0;will-change:transform,opacity;transform-origin:50% 100%;pointer-events:none}
+.game-eat .food img{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;-webkit-user-drag:none;transition:opacity .22s ease;
+  filter:drop-shadow(0 10px 9px rgba(0,20,70,.33)) drop-shadow(0 2px 2px rgba(0,20,70,.2))}
+.game-eat .off .food.click{pointer-events:auto;cursor:pointer}
+.game-eat .bite{position:absolute;left:0;top:0;will-change:transform,opacity;pointer-events:none;filter:drop-shadow(0 6px 6px rgba(0,20,70,.3))}
+.game-eat #stage.drop::after{content:'';position:absolute;inset:0;z-index:9;box-shadow:inset 0 0 0 4px rgba(255,255,255,.85);pointer-events:none}
+.game-eat .food.hot img{filter:drop-shadow(0 0 10px rgba(255,255,255,.9)) drop-shadow(0 10px 9px rgba(0,20,70,.33))}
+.game-eat .modeBtn{position:absolute;z-index:10;left:50%;bottom:56px;width:95px;height:38px;margin-left:-47px;background:#fff;border:1px solid #3A3345;border-radius:8px;
+  font-size:15px;color:#222;line-height:36px;text-align:center}
+.game-eat .modeBtn:disabled{cursor:wait}
+.game-eat .upBtn{position:absolute;z-index:10;right:24px;bottom:56px;width:38px;height:38px;background:#fff;border:1px solid #3A3345;border-radius:8px;display:grid;place-items:center}
+.game-eat .upBtn svg{width:20px;height:20px}
+.game-eat .upBtn.busy svg{opacity:.25}
+.game-eat .upBtn.busy::after,.game-eat .tile.busy::after,.game-eat .making i{content:'';position:absolute;width:18px;height:18px;border:2px solid #3A3345;border-top-color:transparent;border-radius:50%;animation:mk-spin .8s linear infinite}
+@keyframes mk-spin{to{transform:rotate(360deg)}}
+.game-eat .making{position:absolute;z-index:12;left:50%;top:28px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #3A3345;border-radius:8px;padding:10px 18px 10px 14px;font-size:15px;font-weight:500;color:#222;white-space:nowrap;pointer-events:none}
+.game-eat .making i{position:relative;display:block;width:14px;height:14px}
+.game-eat .making[hidden]{display:none}
+.game-eat .upPanel{position:absolute;z-index:11;right:24px;bottom:104px;background:#fff;border:1px solid #3A3345;border-radius:8px;padding:10px}
+.game-eat .upPanel[hidden]{display:none}
+.game-eat .upGrid{display:grid;grid-template-columns:repeat(4,60px);gap:10px;max-height:min(280px,50vh);overflow:auto;padding:6px 6px 2px 2px}
+.game-eat .tile{position:relative;width:60px;height:60px;border-radius:6px;background:#F2F0E8;display:grid;place-items:center}
+.game-eat .tile img{width:52px;height:52px;object-fit:contain;-webkit-user-drag:none}
+.game-eat .tile.add{background:#fff;border:1px dashed #3A3345;cursor:pointer}
+.game-eat .tile .del{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#3A3345;display:grid;place-items:center;cursor:pointer}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-eat) { overflow: hidden; }
+.game-eat { font-family: var(--font-text); }
+/* 게임 화면은 사이트 헤더 바로 아래부터 */
+.game-eat #stage { top: var(--header-h); }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-eat) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-eat) .side-nav.is-open { transform: none; }

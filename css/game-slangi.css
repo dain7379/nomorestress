@@ -1,0 +1,252 @@
+/* =============================================================
+   NO MORE STRESS — 슬랑이 왁뿌 디자인 (game/game-slangi.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 사이트에 맞추는 설정 (헤더 아래 고정 · 메뉴 배경)
+   2. 위쪽 막대 (지금 슬랑이 · BEFORE/AFTER · RESET · SAVE · CUSTOMIZE)
+   3. 게임 화면 · 안내 문구 · 왁스 굳는 상태
+   4. 왼쪽 아래: 손 모드 · 돌리기
+   5. 아래 가운데: 왁스 막대 (색 · 투명도 · 광택)
+   6. 설정 패널 (CUSTOMIZE)
+   7. 모바일
+   모든 규칙은 .game-slangi 안에서만 적용돼요. (공통 헤더에 영향 없음)
+   ============================================================= */
+
+
+/* ---------- 1. 사이트에 맞추는 설정 ---------- */
+body:has(.game-slangi) { overflow: hidden; }
+.game-slangi .sl {
+  position: fixed;
+  top: var(--header-h); left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  background: var(--c-bg); color: var(--c-text);
+  font-family: var(--font-text);
+  user-select: none; -webkit-user-select: none;
+}
+.game-slangi .sl * { box-sizing: border-box; }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-slangi) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-slangi) .side-nav.is-open { transform: none; }
+
+
+/* ---------- 2. 위쪽 막대 ---------- */
+.game-slangi .sl__bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 24px;
+  padding: 12px clamp(16px, 3vw, 40px);
+  border-bottom: 1.5px solid var(--c-text-15);
+}
+.game-slangi .sl__now { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+.game-slangi .sl__now small { margin-left: 8px; font-weight: 500; color: var(--c-text-60); letter-spacing: 0; }
+.game-slangi .sl__btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-slangi .sl__btn {
+  height: 34px; padding: 0 16px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: transparent; color: var(--c-text);
+  font: 600 12px/1 var(--font-text); letter-spacing: .03em;
+  cursor: pointer; white-space: nowrap;
+  transition: background .2s, color .2s, transform .15s;
+}
+.game-slangi .sl__btn:hover { background: var(--c-white); }
+.game-slangi .sl__btn:active { transform: scale(.94); }
+.game-slangi .sl__btn[aria-pressed="true"],
+.game-slangi .sl__btn[aria-expanded="true"] { background: var(--c-text); color: var(--c-bg); }
+.game-slangi .sl__btn--wide { width: 100%; }
+
+
+/* ---------- 3. 게임 화면 · 안내 문구 ---------- */
+.game-slangi .sl__stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.game-slangi .sl__gl,
+.game-slangi .sl__gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.game-slangi .sl__gl canvas { cursor: grab; }
+.game-slangi .sl__gl.is-grabbing canvas { cursor: grabbing; }
+
+.game-slangi .sl__hint {
+  position: absolute; left: 50%; top: 14px; z-index: 2; margin: 0;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 9px 18px; border-radius: 999px;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 13px; text-align: center; word-break: keep-all;
+  pointer-events: none;
+  animation: sl-pop .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+.game-slangi .sl__hint[hidden],
+.game-slangi .sl__wax-state[hidden],
+.game-slangi .sl__compare[hidden] { display: none; }
+@keyframes sl-pop { from { opacity: 0; transform: translate(-50%, -8px) scale(.9); } }
+
+/* 왁스 굳는 상태 (게이지가 차오르는 알약 모양) */
+.game-slangi .sl__wax-state {
+  position: absolute; left: 50%; top: 62px; z-index: 2; margin: 0;
+  transform: translateX(-50%);
+  padding: 6px 14px; border-radius: 999px;
+  border: 1.5px solid var(--c-text);
+  background: linear-gradient(90deg, var(--c-accent) var(--p, 0%), var(--c-bg) var(--p, 0%));
+  font-size: 12px; font-weight: 600; white-space: nowrap;
+  pointer-events: none;
+}
+.game-slangi .sl__compare {
+  position: absolute; right: 16px; top: 14px; z-index: 2; margin: 0;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--c-point); color: var(--c-text);
+  font-size: 12px; font-weight: 700; letter-spacing: .06em;
+  pointer-events: none;
+}
+.game-slangi .sl__fallback {
+  position: absolute; inset: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 15px; line-height: 1.6; color: var(--c-text-60);
+}
+.game-slangi .sl__fallback[hidden] { display: none; }
+
+
+/* ---------- 4. 왼쪽 아래: 손 모드 · 돌리기 ---------- */
+.game-slangi .sl__hand {
+  position: absolute; left: 12px; bottom: 12px; z-index: 3;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+}
+.game-slangi .sl__seg { display: flex; flex-wrap: wrap; gap: 4px; }
+.game-slangi .sl__hand .sl__seg {
+  padding: 3px; border-radius: 999px;
+  background: var(--c-bg); border: 1.5px solid var(--c-text);
+}
+.game-slangi .sl__seg button {
+  height: 30px; padding: 0 13px;
+  border: 0; border-radius: 999px;
+  background: transparent; color: var(--c-text);
+  font: 600 12px/1 var(--font-text); white-space: nowrap; cursor: pointer;
+  transition: background .2s, color .2s;
+}
+.game-slangi .sl__seg button[aria-checked="true"] { background: var(--c-text); color: var(--c-bg); }
+.game-slangi .sl__turns { display: flex; flex-wrap: wrap; gap: 4px; }
+.game-slangi .sl__mini {
+  height: 28px; padding: 0 11px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: var(--c-bg); color: var(--c-text);
+  font: 600 11px/1 var(--font-text); white-space: nowrap; cursor: pointer;
+  transition: background .2s, transform .15s;
+}
+.game-slangi .sl__mini:hover { background: var(--c-white); }
+.game-slangi .sl__mini:active { transform: scale(.94); }
+
+
+/* ---------- 5. 아래 가운데: 왁스 막대 ---------- */
+.game-slangi .sl__waxbar {
+  position: absolute; right: 12px; bottom: 12px; z-index: 3;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 10px;
+  max-width: calc(100% - 24px);
+  padding: 7px 10px 7px 14px; border-radius: 22px;
+  background: var(--c-bg); border: 1.5px solid var(--c-text);
+}
+.game-slangi .sl__waxbar-title { margin: 0; font-size: 12px; font-weight: 800; letter-spacing: .1em; }
+.game-slangi .sl__dots { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-slangi .sl__dot {
+  width: 24px; height: 24px; padding: 0;
+  border: 1.5px solid var(--c-text-15); border-radius: 50%;
+  background: var(--dot); cursor: pointer;
+  transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s;
+}
+.game-slangi .sl__dot:hover { transform: scale(1.12); }
+.game-slangi .sl__dot[aria-checked="true"] { border-color: var(--c-text); box-shadow: 0 0 0 2px var(--c-bg), 0 0 0 3.5px var(--c-text); }
+.game-slangi .sl__picker {
+  position: relative; width: 24px; height: 24px; overflow: hidden;
+  border-radius: 50%; border: 1.5px dashed var(--c-text-60); cursor: pointer;
+}
+.game-slangi .sl__picker input { position: absolute; inset: -6px; width: 36px; height: 36px; border: 0; padding: 0; opacity: 0; cursor: pointer; }
+.game-slangi .sl__picker::after { content: '+'; position: absolute; inset: 0; display: grid; place-items: center; font-size: 15px; line-height: 1; pointer-events: none; }
+.game-slangi .sl__seg--sm button { height: 26px; padding: 0 10px; font-size: 11px; border: 1.5px solid var(--c-text-15); }
+.game-slangi .sl__seg--sm button[aria-checked="true"] { border-color: var(--c-text); }
+
+
+/* ---------- 6. 설정 패널 ---------- */
+.game-slangi .sl__panel {
+  position: absolute; top: 12px; right: 12px; bottom: 76px; z-index: 5;
+  width: min(300px, calc(100% - 24px));
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 18px 20px 22px;
+  background: var(--c-bg); color: var(--c-text);
+  border: 1.5px solid var(--c-text); border-radius: 18px;
+  animation: sl-panel .3s var(--ease-out, ease-out);
+  user-select: auto; -webkit-user-select: auto;
+}
+.game-slangi .sl__panel[hidden] { display: none; }
+@keyframes sl-panel { from { opacity: 0; transform: translateX(16px); } }
+.game-slangi .sl__panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.game-slangi .sl__panel-title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+.game-slangi .sl__close {
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--c-text); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.game-slangi .sl__close:hover { background: var(--c-text-15); }
+.game-slangi .sl__sec { padding: 14px 0; border-top: 1px solid var(--c-text-15); }
+.game-slangi .sl__label { display: flex; justify-content: space-between; margin: 0 0 9px; font-size: 13px; font-weight: 600; }
+.game-slangi .sl__label--sub { margin-top: 14px; }
+.game-slangi .sl__label output { font-weight: 400; color: var(--c-text-60); font-variant-numeric: tabular-nums; }
+.game-slangi .sl__note { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--c-text-60); }
+.game-slangi .sl__range { width: 100%; margin: 0; accent-color: var(--c-text); cursor: pointer; }
+
+/* 슬랑이 종류 (작은 3D 미리보기 그림 + 이름) */
+.game-slangi .sl__types { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.game-slangi .sl__type {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 4px 2px 7px; border: 1.5px solid transparent; border-radius: 12px;
+  background: transparent; color: var(--c-text);
+  font: 600 11px/1.2 var(--font-text); cursor: pointer;
+  transition: border-color .2s, background .2s, transform .25s cubic-bezier(.3, 1.6, .5, 1);
+}
+.game-slangi .sl__type:hover { transform: translateY(-2px); background: var(--c-white); }
+.game-slangi .sl__type[aria-checked="true"] { border-color: var(--c-text); background: var(--c-white); }
+.game-slangi .sl__type img,
+.game-slangi .sl__type .sl__type-ph { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+.game-slangi .sl__type .sl__type-ph { background: var(--c-text-15); }
+.game-slangi .sl__img-row { margin-top: 12px; }
+.game-slangi .sl__img-row[hidden] { display: none; }
+.game-slangi .sl__img-btn {
+  display: inline-flex; align-items: center; height: 30px; padding: 0 12px;
+  border: 1.5px dashed var(--c-text-60); border-radius: 999px;
+  font: 500 12px/1 var(--font-text); cursor: pointer;
+}
+.game-slangi .sl__img-btn:hover { border-color: var(--c-text); }
+
+.game-slangi .sl__color {
+  display: flex; align-items: center; gap: 10px; margin-top: 12px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.game-slangi .sl__color input {
+  width: 44px; height: 30px; padding: 0;
+  border: 1.5px solid var(--c-text-15); border-radius: 8px; background: none; cursor: pointer;
+}
+
+/* 속 재료 (이름 + 양 슬라이더) */
+.game-slangi .sl__mix { display: grid; gap: 10px; }
+.game-slangi .sl__mix-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) 34px; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; }
+.game-slangi .sl__mix-row output { font-weight: 400; color: var(--c-text-60); text-align: right; font-variant-numeric: tabular-nums; }
+
+
+/* ---------- 7. 모바일 ---------- */
+@media (max-width: 700px) {
+  .game-slangi .sl__bar { padding: 10px 14px; gap: 8px; }
+  .game-slangi .sl__btns { width: 100%; gap: 5px; }
+  .game-slangi .sl__btn { height: 32px; padding: 0 8px; font-size: 11px; flex: 1 1 auto; }
+  .game-slangi .sl__btn--wide { flex: none; }
+  /* 설정 패널은 아래에서 올라오는 시트로 */
+  .game-slangi .sl__panel {
+    top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 72%;
+    animation-name: sl-sheet;
+  }
+  @keyframes sl-sheet { from { opacity: 0; transform: translateY(20px); } }
+  .game-slangi .sl__hint { font-size: 12px; top: 10px; }
+  .game-slangi .sl__wax-state { top: 54px; }
+  /* 손 모드는 위 왼쪽, 왁스 막대는 아래 가득 */
+  .game-slangi .sl__hand { left: 8px; bottom: auto; top: 96px; }
+  .game-slangi .sl__turns { flex-direction: column; }
+  .game-slangi .sl__waxbar { left: 8px; right: 8px; bottom: 8px; justify-content: center; border-radius: 18px; padding: 7px 8px; }
+  .game-slangi .sl__types { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

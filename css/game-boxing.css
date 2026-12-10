@@ -1,0 +1,261 @@
+/* =============================================================
+   NO MORE STRESS — 복싱 · PUNCHING BAG GAME 디자인 (game/game-boxing.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-boxing 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요 · 게임 자체 헤더 · 메뉴 디자인을 뺐어요
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-boxing{
+  --font-display:"OkDanDan",sans-serif; --font-body:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --bg:#F2F0E8; --ink:#3A3345; --lav:#ACA0CC; --lime:#BDF162; --pink:#F4A6B8; --muted:#8B858C;
+  --char:#17151B; --conc:#2B2A2E; --red:#E2443B;
+  --hdr:clamp(48px,4.2vw,80px); --pad:clamp(18px,3.1vw,60px);
+}
+.game-boxing *{box-sizing:border-box}
+.game-boxing{margin:0;height:100%;background:var(--char);color:var(--ink);overflow:hidden}
+.game-boxing{font:16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased;font-synthesis:none}
+.game-boxing button{font:inherit;color:inherit;cursor:pointer}
+.game-boxing .font-display,.game-boxing .font-display *{font-family:var(--font-display);font-weight:400}
+.game-boxing :focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.game-boxing [hidden]{display:none!important}
+.game-boxing .stage{position:fixed;left:0;right:0;top:var(--hdr);bottom:0;overflow:hidden;overflow:clip;background:var(--char);touch-action:none}
+.game-boxing .stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.game-boxing .fx-layer{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.game-boxing .pop{position:absolute;transform:translate(-50%,-50%);font-size:30px;color:#fff;-webkit-text-stroke:5px var(--char);paint-order:stroke fill;white-space:nowrap;animation:bx-popUp .9s ease-out forwards}
+.game-boxing .pop.pts{font-size:24px;color:var(--lime)}
+.game-boxing .pop.big{font-size:clamp(40px,5vw,72px);color:var(--lime);-webkit-text-stroke:7px var(--char)}
+.game-boxing .pop.combo{font-size:clamp(34px,3.6vw,56px);color:#fff}
+.game-boxing .pop.red{color:#FF5A4E}
+.game-boxing .pop.pink{color:#FFB7CF}
+.game-boxing .pop.green{color:#B9F27A}
+@keyframes bx-popUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.5) rotate(var(--r,0deg))}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15) rotate(var(--r,0deg))}100%{opacity:0;transform:translate(-50%,-150%) scale(1) rotate(var(--r,0deg))}}
+.game-boxing .flash{position:absolute;inset:0;opacity:var(--a,.3);animation:bx-flash .45s ease-out forwards;mix-blend-mode:screen}
+@keyframes bx-flash{to{opacity:0}}
+.game-boxing .vign{position:absolute;inset:0;pointer-events:none;z-index:3;background:radial-gradient(ellipse at 50% 45%,transparent 55%,rgba(0,0,0,.55))}
+.game-boxing .screen{position:absolute;inset:0;z-index:9;pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+.game-boxing .screen>*{pointer-events:auto}
+.game-boxing .screen.out{opacity:0;transform:translateY(12px);pointer-events:none}
+.game-boxing .screen.out>*{pointer-events:none}
+.game-boxing .main{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:clamp(22px,5vh,64px) 20px clamp(22px,5vh,56px);text-align:center}
+.game-boxing .main .t-head{pointer-events:none}
+.game-boxing .brand{margin:0;font-size:clamp(56px,8.6vw,156px);line-height:.88;letter-spacing:.03em;color:var(--bg);text-shadow:0 7px 0 var(--red)}
+.game-boxing .sub{display:inline-block;margin:16px 0 0;font-size:clamp(18px,1.8vw,30px);letter-spacing:.08em;color:var(--char);background:var(--lime);padding:4px 16px 2px;border-radius:6px}
+.game-boxing .intro{margin:14px auto 0;max-width:520px;color:#D8D4CC;font-size:clamp(14px,1.05vw,17px);line-height:1.6}
+.game-boxing .modes{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.game-boxing .mode-btn{width:min(300px,42vw);min-height:104px;padding:16px 20px;border:2px solid var(--bg);border-radius:14px;background:rgba(23,21,27,.72);color:var(--bg);text-align:left;display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(4px);transition:transform .15s,background .2s,color .2s}
+.game-boxing .mode-btn b{font-size:clamp(22px,1.9vw,30px);letter-spacing:.05em;line-height:1}
+.game-boxing .mode-btn small{font-size:13px;color:#BDB8B0;line-height:1.45}
+.game-boxing .mode-btn:hover{background:var(--lime);color:var(--char);border-color:var(--lime);transform:translateY(-2px)}
+.game-boxing .mode-btn:hover small{color:#3A3345}
+.game-boxing .select{display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:clamp(16px,3.4vh,40px) 20px clamp(18px,4vh,44px)}
+.game-boxing .select .s-head{text-align:center;pointer-events:none}
+.game-boxing .s-title{margin:0;font-size:clamp(34px,3.6vw,60px);color:var(--bg);letter-spacing:.04em;line-height:1}
+.game-boxing .s-mode{display:inline-block;margin-top:8px;font-size:13px;letter-spacing:.12em;color:var(--char);background:var(--bg);padding:3px 12px 1px;border-radius:99px}
+.game-boxing .labels{position:absolute;inset:0;pointer-events:none}
+.game-boxing .bag-label{position:absolute;transform:translate(-50%,0);pointer-events:auto;min-width:150px;padding:10px 16px 8px;border:2px solid rgba(242,240,232,.55);border-radius:12px;background:rgba(23,21,27,.78);color:var(--bg);text-align:center;transition:.2s}
+.game-boxing .bag-label b{display:block;font-size:clamp(22px,1.8vw,30px);letter-spacing:.06em;line-height:1.05}
+.game-boxing .bag-label small{display:block;font-size:12px;color:#BDB8B0}
+.game-boxing .bag-label[aria-checked=true]{background:var(--lime);color:var(--char);border-color:var(--lime);transform:translate(-50%,0) scale(1.06)}
+.game-boxing .bag-label[aria-checked=true] small{color:#3A3345}
+.game-boxing .bag-label{min-width:180px;min-height:67px;display:flex;align-items:center;justify-content:center}
+.game-boxing .s-foot{display:flex;gap:12px}
+.game-boxing .go{height:56px;padding:0 30px;border:2px solid var(--char);border-radius:10px;background:var(--lime);font-size:20px;letter-spacing:.06em;display:inline-flex;align-items:center;gap:10px;box-shadow:0 5px 0 var(--char);transition:transform .15s,filter .2s}
+.game-boxing .go:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.game-boxing .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--char)}
+.game-boxing .go:disabled{background:#8d8a85;cursor:not-allowed}
+.game-boxing .ghost{height:56px;padding:0 22px;border:2px solid var(--bg);border-radius:10px;background:transparent;color:var(--bg);font-size:18px;letter-spacing:.06em}
+.game-boxing .ghost:hover{background:var(--bg);color:var(--char)}
+.game-boxing .hud{position:absolute;z-index:6;top:14px;left:16px;right:16px;display:flex;gap:6px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+.game-boxing .hud .grp{display:flex;gap:6px;flex-wrap:wrap}
+.game-boxing .chip{display:flex;align-items:baseline;gap:8px;background:rgba(242,240,232,.95);border:1.5px solid var(--char);border-radius:99px;padding:3px 14px 4px;white-space:nowrap}
+.game-boxing .chip small{font-size:10px;letter-spacing:.12em;color:var(--muted)}
+.game-boxing .chip b{font-size:21px;line-height:1.1;min-width:1.2em}
+.game-boxing .chip.time b{min-width:2em}
+.game-boxing .chip.warn{background:#FFD9D2;animation:bx-beat 1s infinite}
+.game-boxing .chip.hot{background:var(--lime)}
+@keyframes bx-beat{50%{transform:scale(1.06)}}
+.game-boxing .cbtn{pointer-events:auto;height:34px;padding:0 14px;border:1.5px solid var(--char);border-radius:99px;background:rgba(242,240,232,.95);font-size:13px;letter-spacing:.06em;white-space:nowrap}
+.game-boxing .cbtn.dark{background:var(--char);color:var(--bg);border-color:var(--bg)}
+.game-boxing .timebar{position:absolute;left:0;right:0;top:0;height:5px;z-index:6;background:rgba(255,255,255,.12)}
+.game-boxing .timebar i{display:block;height:100%;width:100%;background:var(--lime);transition:width .1s linear}
+.game-boxing .combo-big{position:absolute;z-index:5;right:clamp(16px,4vw,70px);top:50%;transform:translateY(-50%);text-align:right;color:var(--bg);pointer-events:none;opacity:0;transition:opacity .2s}
+.game-boxing .combo-big.on{opacity:1}
+.game-boxing .combo-big b{display:block;font-size:clamp(56px,7vw,120px);line-height:.9;color:var(--lime);text-shadow:0 5px 0 var(--char)}
+.game-boxing .combo-big small{font-size:clamp(14px,1.2vw,20px);letter-spacing:.2em}
+.game-boxing .combo-big.bump b{animation:bx-bump .25s ease}
+@keyframes bx-bump{40%{transform:scale(1.18)}}
+.game-boxing .hint{position:absolute;z-index:6;left:50%;bottom:22px;transform:translateX(-50%);color:var(--bg);font-size:14px;background:rgba(0,0,0,.5);padding:7px 16px;border-radius:99px;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.game-boxing .cam-prev{position:absolute;z-index:7;right:16px;bottom:16px;width:clamp(180px,17vw,280px);aspect-ratio:4/3;border:2px solid var(--bg);border-radius:14px;overflow:hidden;background:#000;box-shadow:0 6px 0 rgba(0,0,0,.4)}
+.game-boxing .cam-prev video,.game-boxing .cam-prev canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.game-boxing .cam-prev video{transform:scaleX(-1)}
+.game-boxing .cam-prev .tag{position:absolute;left:8px;top:6px;font-size:11px;letter-spacing:.12em;color:var(--char);background:var(--lime);padding:1px 8px;border-radius:99px;z-index:2}
+.game-boxing .cam-prev .st{position:absolute;left:0;right:0;bottom:0;font-size:11.5px;color:#fff;background:rgba(0,0,0,.6);padding:3px 8px;z-index:2}
+.game-boxing .overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;padding:20px;animation:bx-fade .35s ease both}
+.game-boxing .overlay.dim{background:rgba(10,9,12,.62)}
+@keyframes bx-fade{from{opacity:0}}
+.game-boxing .card{width:min(600px,100%);max-height:100%;overflow:auto;background:var(--bg);border:2px solid var(--char);border-radius:16px;padding:clamp(24px,3vw,40px);animation:bx-pop .4s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes bx-pop{from{transform:translateY(14px) scale(.97);opacity:0}}
+.game-boxing .kick{margin:0;font-size:14px;letter-spacing:.1em;color:#5a5266}
+.game-boxing .h2{margin:6px 0 0;font-size:clamp(30px,2.6vw,42px);line-height:1.05;letter-spacing:.02em}
+.game-boxing .card ul{margin:18px 0 0;padding-left:20px;display:grid;gap:6px;font-size:15px;color:#3f3849}
+.game-boxing .privacy{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#E2DFEC;font-size:13.5px;color:#4d4658}
+.game-boxing .status{margin:12px 0 0;font-size:14px;color:#4d4658;min-height:1.5em}
+.game-boxing .status .err{color:#c2412a;font-weight:600}
+.game-boxing .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+.game-boxing .card .go{font-family:var(--font-body);font-weight:600;font-size:17px;letter-spacing:0;box-shadow:none}
+.game-boxing .card .ghost{border-color:var(--char);color:var(--char);font-family:var(--font-body);font-size:16px;letter-spacing:0}
+.game-boxing .card .ghost:hover{background:#fff}
+.game-boxing #countNum{font-size:min(30vw,240px);color:var(--bg);text-shadow:7px 7px 0 var(--red)}
+.game-boxing #countNum.go-anim{animation:bx-cnt .8s ease both}
+@keyframes bx-cnt{from{transform:scale(1.8);opacity:0}30%{transform:scale(1);opacity:1}to{transform:scale(.85);opacity:.25}}
+.game-boxing .timeup{font-size:clamp(70px,10vw,170px);color:var(--bg);text-shadow:7px 7px 0 var(--red);animation:bx-cnt 1.4s ease both}
+.game-boxing .result{background:var(--char);color:var(--bg);border-color:var(--bg);text-align:center;width:min(500px,100%)}
+.game-boxing .result .over{display:block;font-size:clamp(46px,5vw,70px);color:var(--lime);line-height:1}
+.game-boxing .result .msg{margin:10px 0 0;font-size:16px;color:#E6E2DA}
+.game-boxing .result .fk{margin:16px 0 0;font-size:13px;letter-spacing:.14em;color:#A9A49C}
+.game-boxing .result .final{margin:0;font-size:clamp(64px,7vw,104px);line-height:1}
+.game-boxing .result dl{margin:12px 0 0;display:grid}
+.game-boxing .result dl div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #45414b;padding:9px 0}
+.game-boxing .result dt{font-size:14px;letter-spacing:.08em;color:#C9C4BC}
+.game-boxing .result dd{margin:0;font-size:26px;color:var(--lime)}
+.game-boxing .result .btns{justify-content:center;display:grid;grid-template-columns:1fr 1fr;margin-top:18px}
+.game-boxing .result .go{justify-content:center;font-family:var(--font-display);font-size:20px;letter-spacing:.06em;box-shadow:none}
+.game-boxing .result .ghost{color:var(--bg);border-color:var(--bg);font-family:var(--font-display);letter-spacing:.06em;font-size:20px}
+.game-boxing .result .ghost:hover{color:var(--char)}
+.game-boxing .toast{position:fixed;z-index:40;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--bg);color:var(--char);border:2px solid var(--char);padding:12px 20px;border-radius:12px;max-width:calc(100vw - 32px);font-size:14px;transition:.25s}
+.game-boxing .toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:700px){
+.game-boxing .mode-btn{width:100%}
+.game-boxing .chip{padding:2px 9px 3px}
+.game-boxing .chip small{font-size:8px}
+.game-boxing .chip b{font-size:16px}
+.game-boxing .bag-label{min-width:96px;min-height:39px;padding:6px 8px}
+.game-boxing .bag-label small{display:none}
+.game-boxing .cam-prev{width:130px}
+.game-boxing .combo-big{right:10px}
+.game-boxing .hint{white-space:normal;text-align:center;width:90vw;font-size:13px;border-radius:14px}
+.game-boxing .result .btns{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){
+.game-boxing *,.game-boxing *::before,.game-boxing *::after{animation-duration:.01ms!important;transition:none!important}
+}
+.game-boxing #pauseBox{display:flex;align-items:center;justify-content:center;padding:24px}
+.game-boxing #pauseBox[hidden]{display:none!important}
+.game-boxing .pause-card{width:min(380px,calc(100vw - 48px));margin:0 auto;display:flex;flex-direction:column;align-items:center;text-align:center;padding:36px 32px 32px}
+.game-boxing .pause-title{display:block;font-size:clamp(40px,5vw,52px);line-height:1;letter-spacing:.05em;color:var(--ink)}
+.game-boxing .pause-sub{margin:12px 0 0;font-size:16px;color:#5a5266}
+.game-boxing .pause-btns{width:100%;margin-top:26px;display:flex;flex-direction:column;gap:12px}
+.game-boxing .pause-btns button{width:100%;height:56px;margin:0;justify-content:center;display:flex;align-items:center;box-sizing:border-box}
+.game-boxing .card .pause-btns .ghost{border-color:var(--char);color:var(--char)}
+@media (max-width:420px){
+.game-boxing .pause-card{padding:28px 22px 24px}
+}
+.game-boxing .pause-btns button{font-family:var(--font-body);font-size:17px;font-weight:600;letter-spacing:0;padding:0 20px}
+.game-boxing .pop.mid{font-size:clamp(28px,3vw,42px);-webkit-text-stroke:6px var(--char)}
+.game-boxing .pop.bouncy{animation:bx-popBounce .95s cubic-bezier(.3,1.6,.5,1) forwards}
+.game-boxing .pop.shaky{animation:bx-popShake .9s ease-out forwards}
+.game-boxing .pop.sharp{animation:bx-popSharp .7s cubic-bezier(.1,.9,.2,1) forwards;font-style:italic}
+@keyframes bx-popBounce{0%{opacity:0;transform:translate(-50%,-20%) scale(.3) rotate(var(--r))}25%{opacity:1;transform:translate(-50%,-60%) scale(1.25,.85) rotate(var(--r))}40%{transform:translate(-50%,-50%) scale(.9,1.12) rotate(var(--r))}55%{transform:translate(-50%,-55%) scale(1.04) rotate(var(--r))}100%{opacity:0;transform:translate(-50%,-140%) scale(1) rotate(var(--r))}}
+@keyframes bx-popShake{0%{opacity:0;transform:translate(-50%,-50%) scale(1.6) rotate(var(--r))}12%{opacity:1;transform:translate(-54%,-50%) scale(1)}20%{transform:translate(-46%,-52%)}28%{transform:translate(-53%,-48%)}36%{transform:translate(-48%,-50%)}100%{opacity:0;transform:translate(-50%,-80%) scale(1.05)}}
+@keyframes bx-popSharp{0%{opacity:0;transform:translate(-50%,-50%) scale(2.2) skewX(-12deg)}14%{opacity:1;transform:translate(-50%,-50%) scale(1) skewX(-12deg)}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-75%) scale(1.15) skewX(-12deg)}}
+.game-boxing .veil{position:absolute;inset:0;z-index:5;background:#000;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.game-boxing .veil.on{opacity:.82}
+.game-boxing .goal-bar{position:absolute;z-index:6;left:50%;transform:translateX(-50%);top:60px;width:min(420px,70vw);text-align:center;pointer-events:none}
+.game-boxing .goal-bar small{font-size:12px;letter-spacing:.12em;color:var(--bg)}
+.game-boxing .gb-track{height:10px;margin-top:4px;border:1.5px solid var(--bg);border-radius:99px;background:rgba(23,21,27,.7);overflow:hidden}
+.game-boxing .gb-track i{display:block;height:100%;width:0;background:var(--lime);transition:width .25s ease}
+.game-boxing .survey{text-align:center;width:min(520px,100%);display:flex;flex-direction:column;align-items:center}
+.game-boxing .result .relief{font-size:clamp(88px,12vw,150px);color:var(--lime);line-height:.95;margin:4px 0 0}
+.game-boxing .result .relief small{font-size:.42em;margin-left:4px}
+.game-boxing .result .over{font-size:clamp(30px,3.2vw,44px)}
+.game-boxing .result .relief{font-size:clamp(72px,9vw,120px)}
+.game-boxing .result dl div{padding:7px 0}
+.game-boxing .result .fk{margin-top:10px}
+.game-boxing .hud-btns{display:flex;gap:6px;pointer-events:auto}
+.game-boxing .cbtn.stop{background:var(--red);color:#fff;border-color:var(--char);display:inline-flex;align-items:center;gap:7px;padding:0 16px;box-shadow:0 3px 0 var(--char)}
+.game-boxing .cbtn.stop i{width:10px;height:10px;border-radius:2px;background:#fff}
+.game-boxing .cbtn.stop:hover{filter:brightness(1.08)}
+.game-boxing .cbtn.stop:active{transform:translateY(2px);box-shadow:0 1px 0 var(--char)}
+.game-boxing .cbtn.stop:disabled{opacity:.5;cursor:default}
+.game-boxing .sv-q{font-size:clamp(26px,2.6vw,36px);letter-spacing:.03em;margin-top:8px}
+.game-boxing .sv-ko{margin:6px 0 0;font-size:16px;color:#4d4658;font-weight:600}
+.game-boxing .sv-num{display:block;margin-top:14px;font-size:clamp(84px,11vw,120px);line-height:.95;color:var(--char);text-shadow:0 6px 0 var(--lime)}
+.game-boxing .sv-line{margin:8px 0 0;font-size:15px;color:#4d4658;min-height:1.5em}
+.game-boxing .sv-range{-webkit-appearance:none;appearance:none;width:100%;max-width:420px;height:14px;margin:20px 0 0;border-radius:99px;border:2px solid var(--char);background:linear-gradient(90deg,var(--lime) var(--p,44%),#E2DFD6 var(--p,44%));cursor:pointer}
+.game-boxing .sv-range::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--char);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--char),0 3px 0 rgba(0,0,0,.25)}
+.game-boxing .sv-range::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--char);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--char)}
+.game-boxing .sv-range:focus-visible{outline:3px solid #8BC43A;outline-offset:6px}
+.game-boxing .sv-ticks{width:100%;max-width:420px;display:flex;justify-content:space-between;padding:0 8px;margin-top:6px;font-family:var(--font-display);font-size:12px;color:#8b858c}
+.game-boxing .sv-ends{width:100%;max-width:420px;display:flex;justify-content:space-between;margin:6px 0 0;font-size:13px;color:#5a5266}
+.game-boxing .sv-ends b{font-weight:400;color:var(--char)}
+.game-boxing .sv-done{margin-top:20px;width:100%;max-width:320px;justify-content:center;font-size:22px!important;letter-spacing:.08em!important}
+.game-boxing .result .sub2{margin-top:6px}
+.game-boxing .result .relief small{font-size:.32em;margin-left:8px;color:var(--bg)}
+.game-boxing .result .msg{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--bg)}
+.game-boxing .result .btns.res3{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.game-boxing .result .res3 .go{grid-column:1 / -1;font-size:18px}
+.game-boxing .result .res3 .ghost{font-size:16px}
+@media (max-width:700px){
+.game-boxing .result .btns.res3{grid-template-columns:1fr}
+.game-boxing .cbtn.stop{padding:0 12px}
+}
+.game-boxing .veil.soft{opacity:.5}
+.game-boxing .result .go{color:var(--char)}
+.game-boxing .result .btns.res3{grid-template-columns:1fr}
+.game-boxing .result .res3 button{height:52px}
+@media (max-width:700px){
+.game-boxing .goal-bar{top:auto;bottom:96px}
+}
+.game-boxing .cam-prev{transition:opacity .3s ease,transform .3s ease,visibility 0s}
+.game-boxing .cam-prev.off{opacity:0;transform:translateY(10px) scale(.96);visibility:hidden;pointer-events:none;transition:opacity .3s ease,transform .3s ease,visibility 0s .3s}
+.game-boxing .cam-toggle{--w:clamp(180px,17vw,280px);position:absolute;z-index:8;right:16px;bottom:calc(16px + var(--w) * .75 + 10px);height:30px;padding:0 12px;display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--char);border-radius:99px;background:rgba(242,240,232,.95);color:var(--char);font-size:12px;letter-spacing:.08em;transition:bottom .3s ease,background .2s}
+.game-boxing .cam-toggle i{width:8px;height:8px;border-radius:50%;background:#8BC43A;box-shadow:0 0 0 3px rgba(189,241,98,.45)}
+.game-boxing .cam-toggle b{font-weight:400;min-width:2.1em;text-align:left}
+.game-boxing .cam-toggle[aria-pressed=false]{bottom:16px;background:var(--char);color:var(--bg);border-color:var(--bg)}
+.game-boxing .cam-toggle[aria-pressed=false] i{background:#8B858C;box-shadow:none}
+.game-boxing .cam-toggle:hover{filter:brightness(1.05)}
+@media (max-width:700px){
+.game-boxing .cam-toggle{--w:130px;right:16px;font-size:11px;height:28px}
+}
+@media (max-width:700px){
+.game-boxing .stage.cam-on .goal-bar{left:16px;transform:none;width:calc(100vw - 180px)}
+.game-boxing .stage.cam-on .hint{left:16px;transform:none;width:calc(100vw - 180px);bottom:140px}
+}
+.game-boxing .mode-btn{min-height:76px;align-items:center;justify-content:center;text-align:center;gap:6px}
+.game-boxing .mode-btn small{font-size:11px;letter-spacing:.16em;font-family:var(--font-display);color:#9C968E}
+.game-boxing .intro{margin-top:16px}
+.game-boxing .cam-one{margin:14px 0 0;font-size:15px;color:#3f3849}
+.game-boxing .privacy{font-size:12.5px;padding:9px 12px}
+.game-boxing .sv-ends{max-width:420px;margin-top:8px;font-size:12px;color:#8b858c}
+.game-boxing .cam-prev .st{text-align:center;font-size:11px}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-boxing) { overflow: hidden; }
+/* 게임 화면은 사이트 헤더 바로 아래부터 화면 끝까지 */
+.game-boxing.page { position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0; height: auto; min-height: 0; }
+.game-boxing {
+  --hdr: var(--header-h);            /* 게임 헤더 대신 사이트 헤더 높이 */
+  --font-display: var(--font-title); /* 큰 글씨: OkDandan */
+  --font-body: var(--font-text);     /* 나머지: Pretendard */
+}
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-boxing) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-boxing) .side-nav.is-open { transform: none; }
+/* 효과음 버튼 (원래는 게임 자체 메뉴 안에 있었어요) → 게임 화면 왼쪽 아래 */
+.game-boxing .snd-wrap { position: absolute; z-index: 8; left: 16px; bottom: 16px; }
+/* 휴대폰: 첫 화면 · 샌드백 고르기에서는 오른쪽 위(모드 버튼과 겹치지 않게), 게임 중에는 왼쪽 아래(오른쪽 위는 PAUSE · STOP) */
+@media (max-width: 700px) {
+  .game-boxing .snd-wrap { left: auto; right: 10px; top: 10px; bottom: auto; }
+  .game-boxing .stage:has(#hud:not([hidden])) .snd-wrap { left: 10px; right: auto; top: auto; bottom: 10px; }
+  .game-boxing .stage:has(#selectScreen:not(.out)) .snd-wrap { display: none; }   /* 샌드백 고르기 화면에서는 제목과 겹쳐서 잠깐 숨겨요 */
+}

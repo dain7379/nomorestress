@@ -1,0 +1,61 @@
+/* =============================================================
+   NO MORE STRESS — 비눗방울 불기 · BUBBLE BLOW — 웹캠 × 손 × 입 디자인 (game/game-bubbles.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-bubbles 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-bubbles *{box-sizing:border-box;margin:0;padding:0}
+.game-bubbles{height:100%;overflow:hidden;background:#2688FF;font-family:Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.game-bubbles button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+.game-bubbles #stage{position:fixed;top:81px;left:0;right:0;bottom:0;background:#2688FF;overflow:hidden;touch-action:none}
+.game-bubbles #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0}
+.game-bubbles #cam.on{opacity:1}
+.game-bubbles canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.game-bubbles #gl{z-index:2}
+.game-bubbles #occ{z-index:3}
+.game-bubbles #fx{z-index:4}
+.game-bubbles .modeBtn{position:absolute;z-index:10;left:50%;bottom:56px;width:95px;height:38px;margin-left:-47px;background:#fff;border:1px solid #3A3345;border-radius:8px;
+  font-size:15px;color:#222;line-height:36px;text-align:center}
+.game-bubbles .modeBtn:disabled{cursor:wait}
+.game-bubbles #stage.off{background:#F2F0E8}
+.game-bubbles #bg{position:absolute;inset:0;z-index:0;background:#F2F0E8 center/cover no-repeat;opacity:0;transition:opacity .35s}
+.game-bubbles #stage.off #bg{opacity:1}
+.game-bubbles #hint{position:absolute;z-index:9;left:50%;bottom:110px;transform:translateX(-50%);padding:9px 18px;background:rgba(255,255,255,.92);
+  border:1px solid #3A3345;border-radius:999px;font-size:15px;line-height:1.2;color:#222;white-space:nowrap;pointer-events:none;
+  font-family:Inter,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;opacity:0;transition:opacity .4s}
+.game-bubbles #hint.show{opacity:1}
+.game-bubbles #hint.show.dim{opacity:.3}
+.game-bubbles #bgPicker{position:fixed;z-index:15;right:40px;bottom:52px;display:none;gap:8px;align-items:center;padding:6px;background:rgba(255,255,255,.85);
+  border:1px solid #3A3345;border-radius:10px;max-width:calc(50vw - 100px);overflow-x:auto;scrollbar-width:thin}
+.game-bubbles #bgPicker.show{display:flex}
+.game-bubbles .bgTile{position:relative;flex:0 0 auto;width:64px;height:36px;border-radius:6px;border:1px solid #3A3345;background:#ddd center/cover no-repeat;outline:2px solid transparent;outline-offset:1px}
+.game-bubbles .bgTile.sel{outline-color:#000}
+.game-bubbles .bgTile .del{position:absolute;top:-1px;right:-1px;width:18px;height:18px;border-radius:0 6px 0 6px;background:#fff;border-left:1px solid #3A3345;border-bottom:1px solid #3A3345;
+  font-size:13px;line-height:16px;text-align:center;color:#222}
+.game-bubbles .bgTile .del:hover{background:#ffe0e0}
+.game-bubbles .bgAdd{flex:0 0 auto;width:36px;height:36px;border-radius:6px;border:1px dashed #3A3345;background:#fff;font-size:22px;line-height:32px;color:#222}
+.game-bubbles .bgAdd:hover{background:#F2F0E8}
+@media (max-width:760px){
+.game-bubbles #bgPicker{left:12px;right:12px;bottom:104px;max-width:none;justify-content:flex-start}
+.game-bubbles #hint{font-size:14px}
+.game-bubbles #stage.off #hint{bottom:162px}
+}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-bubbles) { overflow: hidden; }
+.game-bubbles { font-family: var(--font-text); }
+/* 게임 화면은 사이트 헤더 바로 아래부터 */
+.game-bubbles #stage { top: var(--header-h); }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-bubbles) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-bubbles) .side-nav.is-open { transform: none; }

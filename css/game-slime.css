@@ -1,0 +1,560 @@
+/* =============================================================
+   NO MORE STRESS — 3D 슬라임 게임 디자인 (game/game-slime.html 전용)
+   -------------------------------------------------------------
+   모든 규칙은 .slime 안에서만 적용돼요. (공통 헤더에 영향 없음)
+   목차
+   1. 전체 배치 (무대 + 꾸미기 패널)
+   2. 무대 — 3D 화면 · 위쪽 버튼 · 안내 글자
+   3. 무대 — 만지는 법 안내 (도구 막대 대신)
+   4. 공통 작은 부품 (칩 버튼 · 슬라이더 · 색 동그라미)
+   5. 패널 — 탭 · 각 탭 내용
+   6. 전체 화면
+   7. 모바일 (화면 폭 900px 이하)
+   8. 캠(AR) 모드 — 웹캠 배경 · 손 그림 · 상태 표시 · 미리보기
+   ============================================================= */
+
+
+/* ---------- 1. 전체 배치 ---------- */
+.slime .slime__layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 32px var(--side-pad, 32px) 80px;
+  box-sizing: border-box;
+  color: var(--c-text);
+}
+
+
+/* ---------- 2. 무대 — 3D 화면 · 위쪽 버튼 · 안내 글자 ---------- */
+.slime .slime__stage {
+  position: relative;
+  height: calc(100vh - var(--header-h, 72px) - 64px);
+  height: calc(100dvh - var(--header-h, 72px) - 64px);
+  min-height: 480px;
+  border-radius: 28px;
+  overflow: hidden;
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1.5px rgb(58 51 69 / .08);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;   /* 휴대폰에서 길게 눌러도 메뉴가 뜨지 않게 */
+}
+.slime .slime__canvas,
+.slime .slime__canvas canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;           /* 터치로 만질 때 화면이 스크롤되지 않게 */
+  cursor: grab;
+}
+.slime .slime__canvas.is-grabbing canvas { cursor: grabbing; }
+
+/* 자르기 도구로 그을 때 보이는 선 */
+.slime .slime__cutline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.slime .slime__cutline line {
+  stroke: var(--c-text);
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  stroke-linecap: round;
+  opacity: 0;
+  transition: opacity .2s ease;
+}
+.slime .slime__cutline.is-on line { opacity: .7; }
+
+.slime .slime__top {
+  position: absolute;
+  top: 18px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: flex-end;   /* 게임 목록으로 가기는 위쪽 공통 헤더의 GAME HOME 버튼을 써요 */
+  align-items: center;
+  gap: 12px;
+  pointer-events: none;
+}
+.slime .slime__top > * { pointer-events: auto; }
+.slime .slime__back {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--c-text);
+  text-decoration: none;
+  transition: transform .25s ease;
+}
+.slime .slime__back:hover { transform: translateX(-4px); }
+.slime .slime__top-btns { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-left: auto; min-width: 0; }
+.slime .slime__top { gap: 8px; align-items: flex-start; }
+
+.slime .slime__hint {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: calc(100% - 40px);
+  font-size: 13px;
+  color: var(--c-point);
+  text-align: center;
+  word-break: keep-all;
+  pointer-events: none;
+}
+.slime .slime__loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  font-size: 15px;
+  color: var(--c-point);
+  pointer-events: none;
+  transition: opacity .4s ease;
+}
+.slime .slime__loading.is-done { opacity: 0; }
+
+
+/* ---------- 3. 무대 — 만지는 법 안내 (도구 막대 대신) ---------- */
+.slime .slime__bottom {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.slime .slime__guide {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px 6px;
+  max-width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: 22px;
+  background: rgb(242 240 232 / .86);   /* 배경색(#F2F0E8)을 살짝 비치게 */
+  box-shadow: 0 0 0 1.5px rgb(58 51 69 / .15);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.slime .slime__guide li {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  padding: 3px 8px;
+  font-size: 11px;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+.slime .slime__guide li[hidden] { display: none; }
+.slime .slime__guide b { font-weight: 700; color: var(--c-point); }
+/* 지금 하는 동작이 위쪽 안내 글자에 잠깐 떠요 */
+.slime .slime__hint.is-action { color: var(--c-text); font-weight: 700; }
+
+
+/* ---------- 4. 공통 작은 부품 ---------- */
+.slime .slime__chip {
+  padding: 8px 14px;
+  border: 1.5px solid var(--c-text);
+  border-radius: 999px;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .25s cubic-bezier(.34, 1.56, .64, 1);
+}
+.slime .slime__chip:hover { transform: translateY(-2px); }
+.slime .slime__chip.is-on,
+.slime .slime__chip--fill { background: var(--c-text); color: var(--c-bg); }
+.slime .slime__chip:disabled { opacity: .4; cursor: default; transform: none; }
+
+.slime .slime__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.slime .slime__label {
+  margin: 28px 0 12px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: var(--c-point);
+}
+.slime .slime__note {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--c-text);
+  opacity: .75;
+  word-break: keep-all;
+}
+.slime .slime__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.slime .slime__range {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.slime .slime__range input {
+  width: 100%;
+  accent-color: var(--c-text);
+}
+
+.slime .slime__colors {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+.slime .slime__colors .slime__note { margin: 0; font-size: 12px; }
+.slime .slime__color {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px var(--c-text);
+  cursor: pointer;
+  transition: transform .25s cubic-bezier(.34, 1.56, .64, 1);
+}
+.slime .slime__color:hover { transform: scale(1.08); }
+.slime .slime__color[hidden] { display: none; }
+.slime .slime__color input {
+  position: absolute;
+  inset: -8px;
+  width: calc(100% + 16px);
+  height: calc(100% + 16px);
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+
+/* ---------- 5. 패널 — 탭 · 각 탭 내용 ---------- */
+.slime .slime__panel {
+  position: sticky;
+  top: calc(var(--header-h, 72px) + 24px);
+  align-self: start;
+  max-height: calc(100vh - var(--header-h, 72px) - 56px);
+  overflow-y: auto;
+  padding-right: 6px;
+  scrollbar-width: thin;
+}
+.slime .slime__tabs {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding-bottom: 14px;
+  background: var(--c-bg);
+  border-bottom: 1px solid var(--c-text);
+}
+.slime .slime__tab {
+  flex: 1 1 auto;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease;
+}
+.slime .slime__tab.is-on { background: var(--c-text); color: var(--c-bg); }
+.slime .slime__body { display: none; padding: 6px 0 24px; }
+.slime .slime__body.is-on { display: block; }
+.slime .slime__body > .slime__note:first-child { margin-top: 20px; }
+.slime .slime__body > .slime__chip { margin-top: 4px; }
+
+/* 파츠 고르기 칸 */
+.slime .slime__parts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.slime .slime__part {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px 8px;
+  border: 0;
+  border-radius: 16px;
+  background: transparent;
+  color: var(--c-text);
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .2s ease, transform .3s cubic-bezier(.34, 1.56, .64, 1);
+}
+.slime .slime__part:hover { background: rgb(172 160 204 / .18); transform: translateY(-3px); }
+.slime .slime__part img,
+.slime .slime__part .slime__part-ph {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+}
+.slime .slime__part .slime__part-ph { background: rgb(172 160 204 / .18); }
+.slime .slime__part-edit {
+  margin-top: 8px;
+  padding-top: 4px;
+  border-top: 1px solid rgb(58 51 69 / .15);
+}
+
+/* 이미지 올리기 */
+.slime .slime__upload {
+  display: inline-block;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform .25s ease;
+}
+.slime .slime__upload:hover { transform: translateY(-2px); }
+.slime .slime__upload input { display: none; }
+.slime .slime__imgs {
+  display: grid;
+  gap: 12px;
+  margin-top: 16px;
+}
+.slime .slime__img {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+}
+.slime .slime__img img {
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  object-fit: cover;
+  box-shadow: 0 0 0 1.5px rgb(58 51 69 / .15);
+}
+.slime .slime__img .slime__chips .slime__chip { padding: 6px 10px; font-size: 12px; }
+.slime [data-body="image"] > .slime__chip { margin-top: 18px; }
+
+/* 저장 목록 */
+.slime .slime__saves {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.slime .slime__save {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px rgb(58 51 69 / .15);
+}
+.slime .slime__save button.slime__save-load {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.slime .slime__save img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.slime .slime__save-del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--c-text);
+  color: var(--c-bg);
+  font-size: 14px;
+  line-height: 24px;
+  cursor: pointer;
+}
+.slime .slime__save-time {
+  margin: 0;
+  padding: 4px 6px 6px;
+  font-size: 11px;
+  text-align: center;
+}
+
+
+/* ---------- 6. 전체 화면 ----------
+   브라우저 전체 화면을 못 쓰는 휴대폰(아이폰 등)은 is-full 로 화면을 덮어요. */
+.slime .slime__stage:fullscreen { border-radius: 0; height: 100%; }
+.slime .slime__stage.is-full {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  height: 100%;
+  min-height: 0;
+  border-radius: 0;
+}
+
+
+/* ---------- 7. 모바일 (화면 폭 900px 이하) ----------
+   무대가 위, 꾸미기 패널이 아래로 와요. */
+@media (max-width: 900px) {
+  .slime .slime__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding: 16px var(--side-pad, 16px) 64px;
+  }
+  .slime .slime__stage {
+    height: 64vh;
+    height: 64dvh;
+    min-height: 400px;
+    border-radius: 22px;
+  }
+  .slime .slime__panel {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    padding-right: 0;
+  }
+  .slime .slime__tabs { top: var(--header-h, 64px); }
+  .slime .slime__bottom { bottom: 10px; padding: 0 8px; }
+  .slime .slime__guide { padding: 6px 8px; gap: 2px 4px; }
+  .slime .slime__guide li { padding: 2px 5px; font-size: 10px; }
+  .slime .slime__top { top: 14px; left: 14px; right: 14px; }
+  .slime .slime__top .slime__chip { padding: 6px 10px; font-size: 12px; }
+  .slime .slime__hint { top: 52px; font-size: 11.5px; line-height: 1.5; }
+  .slime .slime__parts { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  .slime .slime__parts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .slime .slime__saves { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+
+/* ---------- 8. 캠(AR) 모드 ----------
+   겹치는 순서: 웹캠 영상(맨 뒤) → 3D 슬라임 · 테이블 → 손 · 팔 그림 → 버튼 · 안내 */
+.slime .slime__camvideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);        /* 거울처럼 좌우 반전 */
+  display: none;
+  pointer-events: none;
+}
+.slime .slime__stage.is-cam .slime__camvideo { display: block; }
+.slime .slime__stage.is-cam { background: var(--c-text); }
+.slime .slime__handlayer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;         /* 손 그림은 보기만, 마우스는 아래 슬라임으로 */
+}
+
+/* 캠 위에서도 글자가 잘 보이게 */
+.slime .slime__stage.is-cam .slime__hint {
+  color: var(--c-text);
+  background: rgb(242 240 232 / .82);
+  border-radius: 999px;
+  padding: 5px 12px 6px;
+}
+.slime .slime__stage.is-cam .slime__top .slime__chip { background: var(--c-bg); }
+
+/* 손 인식 상태 */
+.slime .slime__camstat {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgb(242 240 232 / .9);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+.slime .slime__camstat[hidden] { display: none; }
+.slime .slime__camstat i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-point);
+  transition: background .2s ease, transform .2s ease;
+}
+.slime .slime__camstat[data-n="1"] i,
+.slime .slime__camstat[data-n="2"] i { background: var(--c-accent); transform: scale(1.25); }
+
+/* 안내 (권한 · 손이 안 보일 때) */
+.slime .slime__camtip {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  max-width: min(420px, calc(100% - 40px));
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 18px;
+  background: rgb(242 240 232 / .94);
+  color: var(--c-text);
+  font-size: 13.5px;
+  line-height: 1.6;
+  text-align: center;
+  pointer-events: none;
+}
+.slime .slime__camtip[hidden] { display: none; }
+
+/* 미리보기 (손 마디 확인용) */
+.slime .slime__pip {
+  position: absolute;
+  left: 16px;
+  bottom: 64px;
+  width: 192px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1.5px rgb(242 240 232 / .9);
+  pointer-events: none;
+}
+.slime .slime__pip[hidden] { display: none; }
+.slime .slime__pip canvas { display: block; width: 100%; height: auto; }
+
+.slime .slime__artools[hidden] { display: none; }
+.slime .slime__guide[hidden] { display: none; }
+
+@media (max-width: 900px) {
+  /* 휴대폰: 버튼이 여러 줄이 되니 미리보기는 왼쪽 위, 안내 글자는 조금 아래로 */
+  .slime .slime__pip { width: 104px; left: 10px; top: 104px; bottom: auto; }
+  .slime .slime__camstat { padding: 5px 10px; font-size: 11.5px; }
+  .slime .slime__stage.is-cam .slime__hint { top: 176px; max-width: calc(100% - 28px); }
+  .slime .slime__stage.is-cam .slime__top .slime__chip { padding: 5px 9px; font-size: 11.5px; }
+}

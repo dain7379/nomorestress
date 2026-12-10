@@ -1,0 +1,237 @@
+/* =============================================================
+   NO MORE STRESS — 쇼핑하기 디자인 (game/game-shop.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 기본 (모두 .game-shop 안에서만 적용돼요)
+   2. 매장
+   3. 버튼 (옆 매대 ‹ › 포함)
+   4. 장바구니 패널
+   5. 모달 공통
+   6. CAM ON
+   7. 사이트에 맞추는 설정 (메뉴 배경)
+   8. 모바일
+   ============================================================= */
+
+/* ---------- 1. 기본 ---------- */
+.game-shop *{box-sizing:border-box;margin:0;padding:0}
+.game-shop{--ink:#3A3345;--lav:#ACA0CC;--lav2:#E9E4F5;--ivory:#F2F0E8;--paper:#FFFBF1}
+.game-shop{height:100%;overflow:hidden;background:#EFE7E6;font-family:var(--font-text);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none;color:#222}
+.game-shop button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+.game-shop button:disabled{cursor:default}
+.game-shop input{font:inherit;color:inherit}
+
+/* ---------- 2. 매장 ---------- */
+.game-shop #stage{position:fixed;top:var(--header-h);left:0;right:0;bottom:0;overflow:hidden;touch-action:none;background:#EFE7E6}
+.game-shop #store{position:absolute;left:0;top:0;width:100px;height:100px;background:url("../assets/images/shop/store.jpg") center/100% 100% no-repeat}
+.game-shop #shelf{position:absolute;inset:0}
+.game-shop .product{position:absolute;transform-origin:50% 100%;transition:transform .25s cubic-bezier(.3,1.4,.5,1);cursor:pointer;z-index:2}
+.game-shop .product img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;-webkit-user-drag:none;pointer-events:none;
+  filter:drop-shadow(0 6px 5px rgba(90,70,90,.22)) drop-shadow(0 1px 1px rgba(90,70,90,.18))}
+.game-shop .product.hov{transform:scale(1.09);z-index:5}
+.game-shop .product.bump img{animation:shop-bump .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes shop-bump{0%{transform:translateY(0)}35%{transform:translateY(-14%) scale(1.04)}70%{transform:translateY(2%)}100%{transform:none}}
+.game-shop .tip{position:absolute;left:50%;bottom:calc(100% + 10px);transform:translate(-50%,6px) scale(.92);opacity:0;pointer-events:none;white-space:nowrap;
+  background:var(--lav2);border:1px solid var(--ink);border-radius:12px;padding:8px 14px;text-align:center;transition:opacity .18s,transform .18s;z-index:6}
+.game-shop .tip b{display:block;font-size:14px;font-weight:600;color:#2B2633}
+.game-shop .tip span{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#6A5F8A}
+.game-shop .tip::after{content:'';position:absolute;left:50%;top:100%;width:10px;height:10px;background:var(--lav2);border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);transform:translate(-50%,-5px) rotate(45deg)}
+.game-shop .product.hov .tip{opacity:1;transform:translate(-50%,0) scale(1)}
+.game-shop .plus1{position:absolute;z-index:40;pointer-events:none;font-weight:700;font-size:20px;color:#7D6BB8;text-shadow:0 2px 0 #fff,0 0 8px #fff;animation:shop-plus1 .9s ease-out forwards}
+@keyframes shop-plus1{0%{opacity:0;transform:translate(-50%,0) scale(.6)}20%{opacity:1;transform:translate(-50%,-14px) scale(1.15)}100%{opacity:0;transform:translate(-50%,-56px) scale(1)}}
+.game-shop .flyer{position:absolute;z-index:45;pointer-events:none;object-fit:contain}
+
+/* 확장 진열대 (상품이 많아지면 매대 양옆에 생성) */
+.game-shop .stand{position:absolute;z-index:1;pointer-events:none}
+.game-shop .stand::before,
+.game-shop .stand::after{content:'';position:absolute;top:0;bottom:0;width:7%;background:linear-gradient(90deg,#EDE6DF,#FFFDF8 45%,#E4DCD3);border-radius:4px}
+.game-shop .stand::before{left:0}.game-shop .stand::after{right:0}
+.game-shop .stand i{position:absolute;left:-2%;right:-2%;height:5%;min-height:8px;background:linear-gradient(#FFFFFF,#EFE8E0 60%,#DCD3C9);border-radius:5px;box-shadow:0 6px 10px rgba(90,70,60,.18)}
+/* ---------- 3. 버튼 (기존 SUNPLEWE 스타일: 흰 바탕 · 1px #3A3345 · 8px) ---------- */
+.game-shop .sBtn{background:#fff;border:1px solid var(--ink);border-radius:8px;font-size:15px;color:#222;transition:filter .15s,transform .15s,background .15s}
+.game-shop .modeBtn{position:absolute;z-index:20;left:50%;bottom:56px;width:95px;height:38px;margin-left:-47px;line-height:36px;text-align:center}
+.game-shop .modeBtn:disabled{cursor:wait}
+.game-shop .cartBtn{position:absolute;z-index:20;right:24px;top:20px;width:54px;height:54px;display:grid;place-items:center}
+.game-shop .cartBtn svg{width:30px;height:30px}
+.game-shop .cartBtn .badge{position:absolute;right:-8px;top:-8px;min-width:24px;height:24px;padding:0 6px;border-radius:12px;background:var(--lav);border:1px solid var(--ink);color:#fff;font-size:13px;font-weight:700;line-height:22px;text-align:center}
+.game-shop .cartBtn .badge[hidden]{display:none}
+.game-shop .cartBtn.pop{animation:shop-cpop .45s cubic-bezier(.3,1.6,.5,1)}
+@keyframes shop-cpop{40%{transform:scale(1.18) rotate(-6deg)}100%{transform:none}}
+.game-shop .addBtn{position:absolute;z-index:20;right:24px;bottom:56px;height:38px;padding:0 14px 0 10px;display:flex;align-items:center;gap:6px;border-radius:19px;background:var(--ivory)}
+.game-shop .addBtn svg{width:18px;height:18px}
+.game-shop .mainBtn{background:var(--lav);border:1px solid var(--ink);border-radius:10px;color:#fff;font-weight:600;font-size:16px;height:46px;transition:filter .15s,transform .15s}
+.game-shop .mainBtn:not(:disabled):hover,
+.game-shop .mainBtn.hh{filter:brightness(1.08)}
+.game-shop .mainBtn:disabled{background:#D8D3E4;color:#fff;border-color:#B7B0C7}
+.game-shop .sBtn:not(:disabled):hover,
+.game-shop .sBtn.hh{background:#F6F3FC}
+.game-shop .hh{outline:3px solid rgba(172,160,204,.85);outline-offset:2px}
+
+/* 옆 매대로 넘기기 (‹ › 버튼 · 위쪽 점은 지금 매대 위치) */
+.game-shop .pgBtn{position:absolute;z-index:20;top:50%;width:52px;height:52px;margin-top:-26px;border-radius:50%;display:grid;place-items:center;box-shadow:0 6px 16px rgba(60,40,90,.18)}
+.game-shop .pgBtn svg{width:22px;height:22px}
+.game-shop .pgBtn.prev{left:24px}
+.game-shop .pgBtn.next{right:24px}
+.game-shop .pgBtn[hidden]{display:none}
+.game-shop .pgDots{position:absolute;z-index:20;left:50%;top:22px;transform:translateX(-50%);display:flex;gap:8px;padding:7px 10px;border-radius:12px;background:rgba(255,255,255,.75);border:1px solid var(--ink)}
+.game-shop .pgDots[hidden]{display:none}
+.game-shop .pgDots i{width:8px;height:8px;border-radius:50%;background:#D6CFE6;transition:background .2s,transform .2s}
+.game-shop .pgDots i.on{background:var(--lav);transform:scale(1.25)}
+
+/* ---------- 4. 장바구니 패널 ---------- */
+.game-shop .cart{position:absolute;z-index:25;right:24px;top:86px;width:380px;max-height:calc(100% - 170px);display:flex;flex-direction:column;background:#fff;border:1px solid var(--ink);border-radius:14px;
+  box-shadow:0 18px 40px rgba(60,40,90,.18);transform-origin:calc(100% - 27px) -10px;transition:opacity .2s,transform .2s}
+.game-shop .cart[hidden]{display:flex;opacity:0;transform:scale(.92);pointer-events:none}
+.game-shop .cartHead{display:flex;align-items:center;justify-content:space-between;padding:16px 18px 12px;font-size:17px;font-weight:700}
+.game-shop .x{width:30px;height:30px;border-radius:8px;display:grid;place-items:center}
+.game-shop .x svg{width:16px;height:16px}
+.game-shop .cartList{overflow:auto;padding:0 14px;flex:1;min-height:80px}
+.game-shop .row{display:grid;grid-template-columns:58px 1fr auto;gap:10px;align-items:center;padding:10px 4px;border-top:1px solid #EEE9F5}
+.game-shop .row .th{width:58px;height:58px;border-radius:10px;background:var(--ivory);display:grid;place-items:center}
+.game-shop .row .th img{max-width:48px;max-height:48px;object-fit:contain}
+.game-shop .row .nm{font-size:14px;font-weight:600;line-height:1.25;word-break:keep-all}
+.game-shop .row .pr{font-size:12px;color:#8A80A6;margin-top:2px}
+.game-shop .row .qty{display:flex;align-items:center;gap:6px;margin-top:6px}
+.game-shop .row .qty button{width:26px;height:26px;border-radius:7px;font-size:16px;line-height:24px;padding:0}
+.game-shop .row .qty span{min-width:22px;text-align:center;font-size:14px;font-weight:600}
+.game-shop .row .rt{display:flex;flex-direction:column;align-items:flex-end;gap:10px}
+.game-shop .row .sub{font-size:14px;font-weight:700;white-space:nowrap}
+.game-shop .row .del{width:26px;height:26px;border-radius:7px;display:grid;place-items:center}
+.game-shop .row .del svg{width:14px;height:14px}
+.game-shop .empty{display:grid;place-items:center;padding:30px 0 26px}
+.game-shop .empty svg{width:64px;height:64px;opacity:.35}
+.game-shop .cartFoot{padding:12px 18px 18px;border-top:1px solid #E6E0F0}
+.game-shop .sum{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:14px;color:#5E5966}
+.game-shop .sum b{font-size:20px;color:#2B2633}
+.game-shop .cartFoot .mainBtn{width:100%}
+
+/* ---------- 5. 모달 공통 ---------- */
+.game-shop .dim{position:absolute;inset:0;z-index:30;background:rgba(58,51,69,.32);display:grid;place-items:center;transition:opacity .25s}
+.game-shop .dim[hidden]{display:grid;opacity:0;pointer-events:none}
+.game-shop .dim[hidden] > *{transform:translateY(20px) scale(.96)}
+.game-shop .dim > *{transition:transform .3s cubic-bezier(.3,1.3,.5,1)}
+
+/* 영수증 */
+.game-shop .receipt{position:relative;width:340px;max-height:calc(100% - 40px);display:flex;flex-direction:column;background:var(--paper);padding:30px 26px 26px;color:#3B3442;
+  filter:drop-shadow(0 16px 30px rgba(60,40,90,.25))}
+.game-shop .receipt::before,
+.game-shop .receipt::after{content:'';position:absolute;left:0;right:0;height:9px;
+  background:linear-gradient(45deg,transparent 50%,var(--paper) 50%) 0 0/14px 9px repeat-x,linear-gradient(-45deg,transparent 50%,var(--paper) 50%) 0 0/14px 9px repeat-x}
+.game-shop .receipt::before{top:-8.5px}
+.game-shop .receipt::after{bottom:-8.5px;transform:scaleY(-1)}
+.game-shop .rLogo{text-align:center}
+.game-shop .rLogo .okdT{display:inline;font-family:var(--font-title);font-size:26px;letter-spacing:.06em;color:#5E5966}
+
+.game-shop .rSub{text-align:center;font-size:12px;letter-spacing:.28em;margin-top:8px;color:#6E6580}
+.game-shop .rDate{text-align:center;font-size:12px;color:#8C8399;margin-top:6px;font-variant-numeric:tabular-nums}
+.game-shop .rHr{border:0;border-top:1.5px dashed #BDB3CC;margin:16px 0}
+.game-shop .rItems{overflow:auto;flex:1;min-height:40px}
+.game-shop .rIt{margin-bottom:12px}
+.game-shop .rIt .n{font-size:14px;font-weight:600}
+.game-shop .rIt .l{display:flex;justify-content:space-between;font-size:13px;color:#6E6580;margin-top:3px;font-variant-numeric:tabular-nums}
+.game-shop .rIt .l b{color:#3B3442;font-weight:600}
+.game-shop .rTot{display:flex;justify-content:space-between;align-items:baseline;font-weight:800;letter-spacing:.06em}
+.game-shop .rTot span{font-size:15px}.game-shop .rTot b{font-size:22px;letter-spacing:0}
+.game-shop .rCnt{font-size:12px;color:#8C8399;margin-top:4px;text-align:right}
+.game-shop .barcode{height:38px;margin:18px auto 6px;width:200px;background:repeating-linear-gradient(90deg,#3B3442 0 2px,transparent 2px 4px,#3B3442 4px 5px,transparent 5px 8px,#3B3442 8px 11px,transparent 11px 13px)}
+.game-shop .thanks{text-align:center;font-size:11px;letter-spacing:.3em;color:#8C8399;margin-bottom:16px}
+.game-shop .receipt .mainBtn{width:100%}
+.game-shop .receipt .x{position:absolute;right:10px;top:10px}
+
+/* 구매 완료 */
+.game-shop .done{position:absolute;inset:0;z-index:35;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:40px;
+  background:radial-gradient(ellipse at 50% 40%,rgba(255,252,244,.96),rgba(233,228,245,.96));transition:opacity .4s}
+.game-shop .done[hidden]{display:flex;opacity:0;pointer-events:none}
+.game-shop .done canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.game-shop .doneT{position:relative;font-family:var(--font-title);font-weight:normal;font-size:clamp(40px,6.4vw,96px);color:#6A5BA0;letter-spacing:.02em;text-align:center;
+  opacity:0;transform:translateY(24px) scale(.9)}
+
+.game-shop .done.show .doneT{animation:shop-rise .9s cubic-bezier(.2,1.2,.3,1) .1s forwards}
+@keyframes shop-rise{to{opacity:1;transform:none}}
+.game-shop .doneBtns{position:relative;display:flex;gap:16px;opacity:0}
+.game-shop .done.show .doneBtns{animation:shop-rise .6s ease .6s forwards}
+.game-shop .doneBtns button{width:170px;height:50px;font-size:16px;font-weight:600}
+.game-shop .doneBtns .sBtn{border-radius:10px}
+
+/* 상품 추가 */
+.game-shop .addM{position:relative;width:400px;background:#fff;border:1px solid var(--ink);border-radius:16px;padding:20px 22px 22px;box-shadow:0 18px 40px rgba(60,40,90,.2)}
+.game-shop .addM h3{font-size:17px;font-weight:700;margin-bottom:16px}
+.game-shop .addM .x{position:absolute;right:12px;top:12px}
+.game-shop .pick{height:230px;border:1.5px dashed #B9AFD0;border-radius:14px;background:#FAF8FD;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
+.game-shop .pick svg{width:56px;height:56px}
+.game-shop .pick .sBtn{height:40px;padding:0 18px}
+.game-shop .pick.drag{background:var(--lav2)}
+.game-shop .loading{height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px}
+.game-shop .loading p{font-size:16px;font-weight:600;color:#6A5BA0}
+.game-shop .box{width:70px;height:70px;animation:shop-hop 1s cubic-bezier(.4,0,.4,1) infinite}
+@keyframes shop-hop{0%,100%{transform:translateY(0) scale(1.06,.94)}45%{transform:translateY(-22px) scale(.96,1.04) rotate(-4deg)}55%{transform:translateY(-22px) rotate(4deg)}}
+.game-shop .shadowDot{width:50px;height:8px;border-radius:50%;background:rgba(106,91,160,.2);margin-top:-14px;animation:shop-sh 1s cubic-bezier(.4,0,.4,1) infinite}
+@keyframes shop-sh{45%,55%{transform:scale(.6);opacity:.5}}
+.game-shop .dots i{display:inline-block;width:6px;height:6px;margin:0 3px;border-radius:50%;background:var(--lav);animation:shop-dot 1s infinite}
+.game-shop .dots i:nth-child(2){animation-delay:.15s}.game-shop .dots i:nth-child(3){animation-delay:.3s}
+@keyframes shop-dot{50%{transform:translateY(-6px);opacity:.5}}
+.game-shop .formV .prev{height:190px;border-radius:14px;display:grid;place-items:center;margin-bottom:14px;
+  background:repeating-conic-gradient(#F1EEF7 0 25%,#fff 0 50%) 0 0/18px 18px;border:1px solid #E6E0F0}
+.game-shop .formV .prev img{max-width:85%;max-height:170px;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(90,70,90,.2))}
+.game-shop .field{display:flex;align-items:center;height:46px;border:1px solid #CFC7DE;border-radius:10px;padding:0 14px;margin-bottom:10px;background:#fff}
+.game-shop .field:focus-within{border-color:var(--lav);box-shadow:0 0 0 3px rgba(172,160,204,.25)}
+.game-shop .field input{flex:1;border:0;outline:0;background:none;font-size:15px;min-width:0}
+.game-shop .field span{color:#6A5BA0;font-weight:600;margin-left:6px}
+.game-shop .formV .mainBtn{width:100%;margin-top:6px}
+.game-shop [hidden].v{display:none!important}
+
+/* 사용자 상품: 수정 · 삭제 버튼 (상품에 올렸을 때만) */
+.game-shop .ptools{position:absolute;right:-18px;top:50%;display:flex;flex-direction:column;gap:6px;opacity:0;transform:translateY(-50%) scale(.8);transition:opacity .15s,transform .15s;pointer-events:none;z-index:7}
+.game-shop .product.hov .ptools{opacity:1;transform:translateY(-50%);pointer-events:auto}
+.game-shop .ptools button{width:30px;height:30px;border-radius:50%;background:#fff;border:1px solid var(--ink);display:grid;place-items:center;box-shadow:0 3px 8px rgba(60,40,90,.15)}
+.game-shop .ptools button svg{width:14px;height:14px}
+.game-shop .ptools button:hover,
+.game-shop .ptools button.hh{background:var(--lav2)}
+.game-shop .ptools .pDel:hover,
+.game-shop .ptools .pDel.hh{background:#FFE1E7}
+.game-shop .prev{position:relative}
+.game-shop .reBtn{position:absolute;right:10px;bottom:10px;height:30px;padding:0 12px;font-size:13px;border-radius:15px}
+.game-shop .confirm{width:300px;background:#fff;border:1px solid var(--ink);border-radius:16px;padding:22px;text-align:center;box-shadow:0 18px 40px rgba(60,40,90,.2)}
+.game-shop .cTh{width:90px;height:90px;margin:0 auto 12px;border-radius:14px;background:var(--ivory);display:grid;place-items:center}
+.game-shop .cTh img{max-width:76px;max-height:76px;object-fit:contain}
+.game-shop .confirm p{font-size:15px;font-weight:600;margin-bottom:18px;word-break:keep-all}
+.game-shop .cBtns{display:flex;gap:10px}
+.game-shop .cBtns button{flex:1;height:44px;font-size:15px}
+.game-shop .cBtns .sBtn{border-radius:10px}
+/* ---------- 6. CAM ON ---------- */
+.game-shop #cam{position:absolute;z-index:21;left:24px;bottom:56px;width:224px;height:126px;object-fit:cover;transform:scaleX(-1);border:1px solid var(--ink);border-radius:10px;background:#222;display:none}
+.game-shop #stage.on #cam{display:block}
+.game-shop .fing{position:absolute;z-index:60;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:3px solid #fff;background:rgba(172,160,204,.55);
+  box-shadow:0 0 0 1.5px var(--ink),0 4px 12px rgba(60,40,90,.3);pointer-events:none;display:none;transition:transform .12s,background .12s}
+.game-shop .fing.on{display:block}
+.game-shop .fing.pinch{background:rgba(125,107,184,.95)}
+
+/* ---------- 7. 사이트에 맞추는 설정 ---------- */
+body:has(.game-shop){overflow:hidden}
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-shop) .side-nav{
+  width:min(320px,100vw);
+  background:var(--c-bg);
+  border-right:1.5px solid var(--c-line);
+  transform:translateX(-101%);
+  transition:transform .45s var(--ease-out);
+}
+body:has(.game-shop) .side-nav.is-open{transform:none}
+
+/* ---------- 8. 모바일 ---------- */
+@media (max-width:600px){
+  .game-shop .cartBtn{right:14px;top:14px;width:46px;height:46px}
+  .game-shop .cart{right:14px;left:14px;top:72px;width:auto;max-height:calc(100% - 150px)}
+  .game-shop .modeBtn{bottom:28px}
+  .game-shop .addBtn{right:14px;bottom:28px}
+  .game-shop #cam{left:14px;bottom:80px;width:128px;height:72px}
+  .game-shop .receipt{width:calc(100% - 40px);max-width:340px}
+  .game-shop .addM{width:calc(100% - 28px);max-width:400px}
+  .game-shop .doneBtns{flex-direction:column;gap:10px}
+  .game-shop .tip{white-space:normal;width:max-content;max-width:150px}
+  .game-shop .pgBtn{width:42px;height:42px;margin-top:-21px}
+  .game-shop .pgBtn.prev{left:10px}
+  .game-shop .pgBtn.next{right:10px}
+  .game-shop .pgDots{top:22px}
+  /* 세로로 긴 화면: 매장 사진 위아래 빈 곳을 같은 사진(흐리게)으로 채워요 */
+  .game-shop #stage::before{content:'';position:absolute;inset:-20px;background:url("../assets/images/shop/store.jpg") center/cover no-repeat;filter:blur(14px);opacity:.75;pointer-events:none}
+}

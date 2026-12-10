@@ -1,0 +1,229 @@
+/* =============================================================
+   NO MORE STRESS — 그래피티 · GRAFFITI STUDIO 디자인 (game/game-graffiti.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-graffiti 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요 · 게임 자체 헤더 · 메뉴 디자인을 뺐어요
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-graffiti{
+  --font-display:"OkDanDan",sans-serif; --font-body:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --bg:#F2F0E8; --ink:#3A3345; --lav:#ACA0CC; --lime:#BDF162; --muted:rgba(58,51,69,.6);
+  --hdr:clamp(48px,4.2vw,80px); --pad:clamp(18px,3.1vw,60px);
+}
+.game-graffiti *{box-sizing:border-box}
+.game-graffiti{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+.game-graffiti{font:16px/1.5 var(--font-body);-webkit-font-smoothing:antialiased;font-synthesis:none}
+.game-graffiti button{font:inherit;color:inherit;cursor:pointer}
+.game-graffiti .font-display,.game-graffiti .font-display *{font-family:var(--font-display);font-weight:400}
+.game-graffiti :focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.game-graffiti [hidden]{display:none!important}
+@keyframes gr-pop{from{transform:translateY(14px) scale(.97);opacity:0}}
+.game-graffiti .toast{position:fixed;z-index:40;left:50%;bottom:90px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--bg);color:var(--ink);border:2px solid var(--ink);padding:12px 20px;border-radius:12px;max-width:calc(100vw - 32px);font-size:14px;transition:.25s}
+.game-graffiti .toast.on{opacity:1;transform:translate(-50%,0)}
+.game-graffiti .stage{position:fixed;left:0;right:0;top:var(--hdr);bottom:0;overflow:hidden;background:var(--bg)}
+.game-graffiti .screen{position:absolute;inset:0;transition:opacity .35s ease}
+.game-graffiti .pick{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(18px,3.4vh,38px);padding:24px 20px;text-align:center;overflow:auto}
+.game-graffiti .brand{margin:0;font-size:clamp(52px,6.6vw,118px);line-height:.9;letter-spacing:.03em;color:var(--ink);text-shadow:0 7px 0 var(--lav)}
+.game-graffiti .sub{display:inline-block;margin:18px 0 0;font-size:clamp(16px,1.5vw,24px);letter-spacing:.08em;color:var(--ink);background:var(--lime);padding:4px 16px 2px;border-radius:6px}
+.game-graffiti .intro{margin:12px auto 0;max-width:560px;color:var(--ink);font-size:clamp(14px,1.05vw,16px)}
+.game-graffiti .locs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.2vw,18px);width:min(1300px,100%)}
+.game-graffiti .loc{display:flex;flex-direction:column;align-items:stretch;gap:10px;padding:10px 10px 14px;border:2px solid rgba(58,51,69,.22);border-radius:14px;background:var(--bg);color:var(--ink);text-align:left;transition:transform .18s,border-color .2s,background .2s}
+.game-graffiti .loc .thumb{width:100%;aspect-ratio:16/9;border-radius:8px;overflow:hidden;box-shadow:0 6px 14px rgba(58,51,69,.25)}
+.game-graffiti .loc .thumb canvas{display:block;width:100%;height:100%}
+.game-graffiti .loc .ln{display:flex;align-items:baseline;gap:8px;padding:0 4px}
+.game-graffiti .loc .ln span{font-size:14px;color:var(--bg);background:var(--ink);border-radius:99px;padding:1px 8px 0}
+.game-graffiti .loc .ln b{font-size:clamp(16px,1.3vw,22px);letter-spacing:.04em;line-height:1.1}
+.game-graffiti .loc small{padding:0 4px;font-size:13px;color:var(--muted);line-height:1.45}
+.game-graffiti .loc:hover{transform:translateY(-3px);border-color:var(--ink)}
+.game-graffiti .loc[aria-checked=true]{background:var(--lime);border-color:var(--ink)}
+.game-graffiti .loc[aria-checked=true] small{color:var(--ink)}
+.game-graffiti .go{height:56px;padding:0 36px;border:2px solid var(--ink);border-radius:10px;background:var(--lime);color:var(--ink);font-size:22px;letter-spacing:.06em;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 5px 0 var(--ink);transition:transform .15s,filter .2s}
+.game-graffiti .go:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.game-graffiti .go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.game-graffiti .go:disabled{background:rgba(172,160,204,.35);color:var(--muted);border-color:var(--lav);cursor:not-allowed;box-shadow:none}
+.game-graffiti .studio{position:absolute;inset:0;display:grid;grid-template-columns:86px minmax(0,1fr) 276px;grid-template-rows:58px minmax(0,1fr) 62px;background:var(--ink)}
+.game-graffiti .topbar{grid-column:1 / -1;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;padding:0 14px;background:var(--bg);border-bottom:2px solid var(--ink)}
+.game-graffiti .lname{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.game-graffiti .lname span{font-size:14px;background:var(--ink);color:var(--bg);border-radius:99px;padding:2px 9px 0}
+.game-graffiti .lname b{font-size:clamp(18px,1.6vw,26px);letter-spacing:.05em}
+.game-graffiti .acts{justify-self:end;display:flex;gap:6px}
+.game-graffiti .cbtn{height:36px;padding:0 14px;border:1.5px solid var(--ink);border-radius:99px;background:var(--bg);color:var(--ink);font-size:13px;letter-spacing:.06em;white-space:nowrap;display:inline-flex;align-items:center;gap:7px;transition:background .15s,transform .1s}
+.game-graffiti .cbtn:hover{background:var(--lav)}
+.game-graffiti .cbtn:active{transform:translateY(1px)}
+.game-graffiti .cbtn:disabled{opacity:.4;cursor:default;background:var(--bg)}
+.game-graffiti .cbtn svg{width:14px;height:14px}
+.game-graffiti .cbtn.dark{background:var(--ink);color:var(--bg)}
+.game-graffiti .cbtn.dark:hover{background:var(--ink);opacity:.88}
+.game-graffiti .cbtn.save{background:var(--lime);box-shadow:0 3px 0 var(--ink)}
+.game-graffiti .cbtn.save:hover{background:var(--lime);filter:brightness(1.05)}
+.game-graffiti .topbar>.cbtn{justify-self:start}
+.game-graffiti .tools{grid-row:2 / 4;background:var(--bg);border-right:2px solid var(--ink);display:flex;flex-direction:column;gap:6px;padding:10px 8px;overflow:auto}
+.game-graffiti .tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:9px 4px 7px;border:1.5px solid transparent;border-radius:12px;background:transparent;color:var(--ink);transition:background .15s,border-color .15s}
+.game-graffiti .tool svg{width:30px;height:30px}
+.game-graffiti .tool span{font-size:11px;letter-spacing:.06em}
+.game-graffiti .tool:hover{background:rgba(172,160,204,.3)}
+.game-graffiti .tool[aria-pressed=true]{background:var(--lime);border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.game-graffiti .tool kbd{font:10px var(--font-body);color:var(--muted);margin-top:-2px}
+.game-graffiti .wallbox{grid-column:2;grid-row:2;position:relative;display:grid;place-items:center;padding:16px;min-width:0;min-height:0}
+.game-graffiti #view{display:block;border-radius:6px;box-shadow:0 14px 40px rgba(0,0,0,.45);touch-action:none;cursor:none}
+.game-graffiti .panel{grid-column:3;grid-row:2 / 4;background:var(--bg);border-left:2px solid var(--ink);overflow:auto;padding:16px 16px 20px;display:flex;flex-direction:column;gap:16px}
+.game-graffiti .p-head b{display:block;font-size:26px;letter-spacing:.05em;line-height:1}
+.game-graffiti .p-head small{display:block;margin-top:6px;font-size:13px;color:var(--muted);line-height:1.5}
+.game-graffiti .sec{display:flex;flex-direction:column;gap:10px}
+.game-graffiti .sec>h4{margin:0;font:400 12px var(--font-display);letter-spacing:.12em;color:var(--muted)}
+.game-graffiti .sl{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px;font-weight:600}
+.game-graffiti .sl output{font:400 13px var(--font-display);color:var(--ink)}
+.game-graffiti .sl input{grid-column:1 / -1}
+.game-graffiti input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;border:1.5px solid var(--ink);background:linear-gradient(90deg,var(--lime) var(--p,50%),rgba(172,160,204,.35) var(--p,50%));cursor:pointer;margin:4px 0}
+.game-graffiti input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:var(--ink);border:3px solid var(--bg);box-shadow:0 0 0 1.5px var(--ink)}
+.game-graffiti input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+.game-graffiti .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.game-graffiti .asset{aspect-ratio:1;border:1.5px solid rgba(58,51,69,.25);border-radius:10px;background:rgba(172,160,204,.18);padding:6px;display:grid;place-items:center;position:relative}
+.game-graffiti .asset canvas{width:100%;height:100%;object-fit:contain}
+.game-graffiti .asset small{position:absolute;left:0;right:0;bottom:2px;font-size:10px;font-weight:600;color:var(--ink);opacity:0;transition:opacity .15s}
+.game-graffiti .asset:hover{border-color:var(--ink)}
+.game-graffiti .asset:hover small{opacity:1}
+.game-graffiti .asset[aria-pressed=true]{background:var(--lime);border-color:var(--ink);box-shadow:0 3px 0 var(--ink)}
+.game-graffiti .asset.stc canvas{filter:brightness(0) saturate(0);opacity:.85}
+.game-graffiti .asset.up{border-style:dashed;border-color:var(--ink);background:var(--bg);display:flex;flex-direction:column;gap:2px;padding:4px}
+.game-graffiti .asset.up i{font-style:normal;font-size:24px;line-height:1}
+.game-graffiti .asset.up b{font:400 10px var(--font-display);letter-spacing:.08em}
+.game-graffiti .asset.up:hover{background:rgba(189,241,98,.35)}
+.game-graffiti .asset .x{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);background:var(--bg);font-size:11px;line-height:1;display:none;place-items:center;padding:0}
+.game-graffiti .asset:hover .x{display:grid}
+.game-graffiti .snd-btn[aria-pressed=false]{opacity:.55}
+.game-graffiti .snd-btn[aria-pressed=false] .w{display:none}
+.game-graffiti .chips{display:flex;flex-direction:column;gap:6px}
+.game-graffiti .chip{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border:1.5px solid var(--ink);border-radius:10px;background:var(--bg);font-size:13.5px;font-weight:600;text-align:left}
+.game-graffiti .chip em{font:normal 10.5px var(--font-display);letter-spacing:.08em;background:var(--ink);color:var(--bg);border-radius:99px;padding:2px 8px 1px}
+.game-graffiti .chip:hover{background:rgba(172,160,204,.3)}
+.game-graffiti .chip[aria-pressed=true]{background:var(--lime);box-shadow:0 3px 0 var(--ink)}
+.game-graffiti .selbox{border:1.5px dashed var(--ink);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.game-graffiti .row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.game-graffiti .row2 .cbtn{justify-content:center}
+.game-graffiti .tip{margin:0;font-size:12.5px;color:var(--muted);line-height:1.55}
+.game-graffiti .colorbar{grid-column:2;grid-row:3;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--bg);border-top:2px solid var(--ink);min-width:0;overflow-x:auto}
+.game-graffiti .cl{font-size:12px;letter-spacing:.12em;color:var(--muted)}
+.game-graffiti .sw{display:flex;gap:7px}
+.game-graffiti .swc{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);padding:0;flex:none;transition:transform .12s}
+.game-graffiti .swc:hover{transform:scale(1.1)}
+.game-graffiti .swc[aria-checked=true]{transform:scale(1.15);box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--lime),0 0 0 7.5px var(--ink)}
+.game-graffiti .picker{position:relative;width:32px;height:32px;border-radius:50%;border:2px dashed var(--ink);display:grid;place-items:center;cursor:pointer;flex:none;background:conic-gradient(from 0deg,var(--lav),var(--lime),var(--bg),var(--lav))}
+.game-graffiti .picker input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.game-graffiti .picker span{font-size:18px;line-height:1;pointer-events:none}
+.game-graffiti .picker.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--lime),0 0 0 7.5px var(--ink);border-style:solid}
+.game-graffiti .curc{margin-left:auto;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 5px;border:1.5px solid var(--ink);border-radius:99px;flex:none}
+.game-graffiti .curc i{width:26px;height:26px;border-radius:50%;border:2px solid var(--ink)}
+.game-graffiti .curc b{font-size:14px;letter-spacing:.06em}
+.game-graffiti .modes{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:-6px}
+.game-graffiti .mode{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:210px;padding:10px 20px;border:2px solid rgba(58,51,69,.22);border-radius:12px;background:var(--bg);color:var(--ink)}
+.game-graffiti .mode b{font-size:19px;letter-spacing:.05em;line-height:1.1}
+.game-graffiti .mode small{font-size:11px;letter-spacing:.14em;color:var(--muted)}
+.game-graffiti .mode:hover{border-color:var(--ink)}
+.game-graffiti .mode[aria-checked=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.game-graffiti .mode[aria-checked=true] small{color:var(--lime)}
+.game-graffiti #camVideo,.game-graffiti .cam-badge,.game-graffiti .opt-btn,.game-graffiti .m-only{display:none}
+@media (max-width:1100px){
+.game-graffiti .studio{grid-template-columns:72px minmax(0,1fr) 236px}
+.game-graffiti .tool span{font-size:9.5px}
+.game-graffiti .tool kbd{display:none}
+.game-graffiti .locs{grid-template-columns:repeat(2,minmax(0,1fr));width:min(760px,100%)}
+.game-graffiti .pick{justify-content:flex-start}
+.game-graffiti .acts .cbtn{padding:0 10px}
+}
+@media (max-width:760px){
+.game-graffiti .lname b{font-size:15px}
+.game-graffiti .acts .cbtn{font-size:0;padding:0 9px}
+.game-graffiti .acts .cbtn svg{width:16px;height:16px}
+.game-graffiti .snd-btn span{display:none}
+.game-graffiti .acts #clearBtn{font-size:11px}
+}
+@media (prefers-reduced-motion:reduce){
+.game-graffiti *,.game-graffiti *::before,.game-graffiti *::after{animation-duration:.01ms!important;transition:none!important}
+}
+.game-graffiti .studio.cam{display:block;background:#000}
+.game-graffiti .studio.cam .wallbox{position:absolute;inset:0;padding:0;display:block;overflow:hidden}
+.game-graffiti .studio.cam #camVideo{display:block;position:absolute;transform:scaleX(-1);object-fit:fill;background:#000}
+.game-graffiti .studio.cam #view{position:absolute;border-radius:0;box-shadow:none;background:transparent}
+.game-graffiti .studio.cam .topbar,.game-graffiti .studio.cam .tools,.game-graffiti .studio.cam .colorbar,.game-graffiti .studio.cam .panel{position:absolute;z-index:6;background:rgba(242,240,232,.8);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1.5px solid var(--ink)}
+.game-graffiti .studio.cam .topbar{top:12px;left:12px;right:12px;height:52px;border-radius:16px;padding:0 10px}
+.game-graffiti .studio.cam .lname b{font-size:clamp(15px,1.3vw,20px)}
+.game-graffiti .studio.cam .cam-badge{display:inline-flex;align-items:center;gap:6px;font-style:normal;font-size:12px;letter-spacing:.1em;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);border-radius:99px;padding:2px 10px 1px}
+.game-graffiti .studio.cam .cam-badge::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--ink);animation:gr-blink 1.4s infinite}
+@keyframes gr-blink{50%{opacity:.25}}
+.game-graffiti .studio.cam .opt-btn{display:inline-flex}
+.game-graffiti .studio.cam .opt-btn[aria-pressed=true]{background:var(--lav)}
+.game-graffiti .studio.cam .cbtn{height:34px;background:rgba(242,240,232,.9)}
+.game-graffiti .studio.cam .cbtn.save{background:var(--lime)}
+.game-graffiti .studio.cam .cbtn.dark{background:var(--ink)}
+.game-graffiti .studio.cam .cbtn:disabled{background:rgba(242,240,232,.6)}
+.game-graffiti .studio.cam .tools{left:12px;top:76px;bottom:auto;border-radius:16px;padding:6px;gap:2px;overflow:visible}
+.game-graffiti .studio.cam .tool{padding:7px 4px 5px;width:62px}
+.game-graffiti .studio.cam .tool svg{width:24px;height:24px}
+.game-graffiti .studio.cam .tool span{font-size:9.5px}
+.game-graffiti .studio.cam .tool kbd{display:none}
+.game-graffiti .studio.cam .panel{right:12px;top:76px;bottom:auto;width:258px;max-height:calc(100% - 160px);border-radius:16px;padding:14px;gap:12px}
+.game-graffiti .studio.cam.opts-off .panel{display:none}
+.game-graffiti .studio.cam .panel .p-head b{font-size:21px}
+.game-graffiti .studio.cam .panel .grid{gap:6px}
+.game-graffiti .studio.cam .colorbar{left:50%;bottom:12px;transform:translateX(-50%);height:54px;width:max-content;max-width:calc(100% - 24px);border-radius:99px;padding:0 8px 0 18px;gap:10px}
+.game-graffiti .studio.cam .swc{width:28px;height:28px}
+.game-graffiti .studio.cam .picker{width:28px;height:28px}
+.game-graffiti .studio.cam .curc{margin-left:6px;background:rgba(242,240,232,.9)}
+.game-graffiti .cam-gate{position:absolute;inset:0;z-index:8;display:grid;place-items:center;padding:20px;background:rgba(58,51,69,.55)}
+.game-graffiti .gate-card{width:min(440px,100%);background:var(--bg);border:2px solid var(--ink);border-radius:16px;padding:26px 24px;text-align:center;animation:gr-pop .35s ease both}
+.game-graffiti .gate-card .kick{margin:0;font-size:13px;letter-spacing:.12em;color:var(--muted)}
+.game-graffiti .gate-card h2{margin:6px 0 8px;font-size:22px;line-height:1.3;font-weight:600}
+.game-graffiti .gate-msg{margin:0;font-size:14.5px;line-height:1.6}
+.game-graffiti .gate-note{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5}
+.game-graffiti .gate-btns{display:flex;gap:8px;justify-content:center;margin-top:18px}
+.game-graffiti .gate-btns .cbtn{height:40px;padding:0 20px;font-size:14px}
+.game-graffiti .cam-status{position:absolute;z-index:6;left:50%;bottom:80px;transform:translateX(-50%);display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:13.5px;font-weight:600;color:var(--ink);background:rgba(242,240,232,.88);border:1.5px solid var(--ink);border-radius:99px;padding:6px 14px 6px 8px;pointer-events:none;transition:opacity .3s}
+.game-graffiti .cam-status i{width:20px;height:20px;border-radius:50%;border:2px solid var(--ink);background:var(--bg);flex:none}
+.game-graffiti .cam-status.draw i{background:var(--lime)}
+.game-graffiti .cam-status.lost i{background:var(--lav)}
+@media (max-width:760px){
+.game-graffiti .studio.cam .topbar{height:48px;left:8px;right:8px;top:8px}
+.game-graffiti .studio.cam .lname span,.game-graffiti .studio.cam #lName{display:none}
+.game-graffiti .studio.cam .topbar{display:flex;justify-content:space-between;padding:0 6px;gap:4px}
+.game-graffiti .studio.cam .acts{gap:4px}
+.game-graffiti .studio.cam .acts .cbtn{height:32px;padding:0 8px}
+.game-graffiti .studio.cam .acts{gap:3px}
+.game-graffiti .studio.cam .acts #undoBtn,.game-graffiti .studio.cam .acts #redoBtn,.game-graffiti .studio.cam .acts #saveBtn,.game-graffiti .studio.cam .acts #sndBtn{padding:0 7px}
+.game-graffiti .studio.cam .acts #clearBtn{font-size:0;padding:0 7px}
+.game-graffiti .studio.cam .m-only{display:block}
+.game-graffiti .studio.cam .acts #optBtn{font-size:9px;letter-spacing:.02em;padding:0 6px}
+.game-graffiti .studio.cam #backBtn{font-size:0;padding:0 10px;gap:0}
+.game-graffiti .studio.cam .cam-badge{font-size:10px;padding:2px 7px 1px}
+.game-graffiti .studio.cam .tools{top:auto;left:8px;right:8px;bottom:70px;flex-direction:row;justify-content:space-between;border-radius:14px;padding:4px}
+.game-graffiti .studio.cam .tool{width:auto;flex:1}
+.game-graffiti .studio.cam .panel{left:8px;right:8px;width:auto;top:64px;max-height:42%}
+.game-graffiti .studio.cam .colorbar{left:8px;right:8px;bottom:8px;transform:none;width:auto;border-radius:14px;padding:0 10px}
+.game-graffiti .studio.cam .colorbar .cl,.game-graffiti .studio.cam .curc b{display:none}
+.game-graffiti .studio.cam .swc,.game-graffiti .studio.cam .picker{width:24px;height:24px}
+.game-graffiti .cam-status{bottom:140px}
+.game-graffiti .modes .mode{min-width:0;flex:1}
+}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-graffiti) { overflow: hidden; }
+/* 게임 화면은 사이트 헤더 바로 아래부터 화면 끝까지 */
+.game-graffiti.page { position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0; height: auto; min-height: 0; }
+.game-graffiti {
+  --hdr: var(--header-h);            /* 게임 헤더 대신 사이트 헤더 높이 */
+  --font-display: var(--font-title); /* 큰 글씨: OkDandan */
+  --font-body: var(--font-text);     /* 나머지: Pretendard */
+}
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-graffiti) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-graffiti) .side-nav.is-open { transform: none; }

@@ -1,0 +1,252 @@
+/* =============================================================
+   NO MORE STRESS — 물건 부수기 · CRUSH IT! 디자인 (game/game-smash.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-smash 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-smash{
+  --font-display:"OkDanDan",sans-serif; --font-body:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  --bg:#F2F0E8; --ink:#3A3345; --lav:#ACA0CC; --lime:#BDF162; --pink:#F4A6B8; --yellow:#FFD45E; --muted:#8B858C; --steel:#5E616B; --coral:#FF8E6E;
+  --pad:clamp(14px,2.4vw,40px);
+}
+.game-smash *{box-sizing:border-box}
+.game-smash{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+.game-smash{font:15px/1.45 var(--font-body);-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);user-select:none;-webkit-user-select:none}
+.game-smash button{font:inherit;color:inherit;cursor:pointer}
+.game-smash .font-display{font-family:var(--font-display);font-weight:400}
+.game-smash .mono{font-family:var(--mono);letter-spacing:.06em}
+.game-smash :focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+.game-smash [hidden]{display:none!important}
+.game-smash .bar{min-width:0;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:clamp(10px,1.4vh,16px) var(--pad);border-bottom:2px solid var(--ink);background:var(--bg)}
+.game-smash .brand{display:flex;align-items:baseline;gap:14px;min-width:0}
+.game-smash .logo{margin:0;font-size:clamp(26px,2.6vw,40px);line-height:1;letter-spacing:.03em;color:var(--ink);text-shadow:0 3px 0 var(--lime);white-space:nowrap}
+.game-smash .brand .tag{font-size:11px;color:#6a6370;white-space:nowrap}
+.game-smash .stats{display:flex;align-items:center;gap:8px}
+.game-smash .stat{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-width:104px;height:52px;padding:6px 14px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;position:relative;overflow:hidden}
+.game-smash .stat small{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;color:var(--muted);line-height:1}
+.game-smash .stat b{font-family:var(--font-display);font-weight:400;font-size:26px;line-height:1.05;margin-top:4px;font-variant-numeric:tabular-nums}
+.game-smash .stat.bump b{animation:cr-bump .35s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes cr-bump{40%{transform:scale(1.25)}}
+.game-smash .stat.time .tbar{position:absolute;left:0;right:0;bottom:0;height:4px;background:rgba(58,51,69,.08)}
+.game-smash .stat.time .tbar i{display:block;height:100%;width:100%;background:var(--lime);transition:width .2s linear}
+.game-smash .stat.time.warn{background:#FFE6DF;animation:cr-beat .5s infinite}
+.game-smash .stat.time.warn .tbar i{background:var(--coral)}
+@keyframes cr-beat{50%{transform:scale(1.04)}}
+.game-smash .stat.best b{color:#6a4fb5}
+.game-smash .cbtn{height:52px;padding:0 16px;border:1.5px solid var(--ink);border-radius:14px;background:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.08em}
+.game-smash .cbtn b{font-weight:700}
+.game-smash .cbtn.dark{background:var(--ink);color:var(--lime);font-family:var(--font-display);font-size:15px;letter-spacing:.08em}
+.game-smash .cbtn:hover{background:var(--lime);color:var(--ink)}
+.game-smash .cbtn:disabled{opacity:.4;cursor:not-allowed;background:#fff}
+.game-smash .stage{position:relative;overflow:hidden;touch-action:none;min-height:0;background:radial-gradient(120% 90% at 50% 38%,#FBFAF5 0%,#F2F0E8 55%,#E7E3D7 100%);transition:background .4s}
+.game-smash .stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.game-smash .stage.playing{cursor:none}
+.game-smash .trail{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.game-smash .fx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+.game-smash .stage::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:repeating-linear-gradient(115deg,rgba(189,241,98,.0) 0 40px,rgba(189,241,98,.1) 40px 80px),radial-gradient(90% 70% at 50% 50%,rgba(244,166,184,.14),rgba(255,212,94,.12));z-index:0}
+.game-smash .stage.frenzy::before{opacity:1;animation:cr-frz 1.2s linear infinite}
+@keyframes cr-frz{to{background-position:113px 0,0 0}}
+.game-smash .miss-flash{position:absolute;left:0;right:0;bottom:0;height:34%;z-index:3;pointer-events:none;background:linear-gradient(to top,rgba(255,90,70,.32),rgba(255,90,70,0));animation:cr-flash .45s ease-out forwards}
+.game-smash .flash{position:absolute;inset:0;background:#fff;opacity:var(--a,.3);animation:cr-flash .4s ease-out forwards}
+.game-smash .flash.gold{background:radial-gradient(circle at 50% 50%,#FFE58A,#FFD45E 40%,rgba(255,212,94,0))}
+@keyframes cr-flash{to{opacity:0}}
+.game-smash .cur{position:absolute;z-index:6;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0}
+.game-smash .stage.playing .cur{opacity:1}
+.game-smash .cur i{position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(255,255,255,.7)}
+.game-smash .cur i::before,.game-smash .cur i::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:3px;margin:-1.5px 0 0 -5px;background:var(--ink);border-radius:2px}
+.game-smash .cur i::after{transform:rotate(90deg)}
+.game-smash .cur.down i{transform:scale(.78);background:var(--lime)}
+.game-smash .cur .boom{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:4px solid var(--lime);opacity:0}
+.game-smash .cur .boom.go{animation:cr-boom .35s ease-out}
+@keyframes cr-boom{0%{opacity:1;transform:scale(.4)}100%{opacity:0;transform:scale(1.6)}}
+.game-smash .combo{position:absolute;z-index:5;left:50%;top:16px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;padding:6px 8px 6px 16px;border-radius:99px;background:rgba(255,255,255,.92);border:2px solid var(--ink);box-shadow:0 4px 0 var(--ink);opacity:0;transition:opacity .2s}
+.game-smash .combo.on{opacity:1}
+.game-smash .combo small{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--muted)}
+.game-smash .combo b{font-family:var(--font-display);font-weight:400;font-size:28px;line-height:1;min-width:1.4ch;text-align:center}
+.game-smash .combo em{font-style:normal;font-family:var(--font-display);font-size:18px;padding:4px 12px 3px;border-radius:99px;background:var(--ink);color:#fff}
+.game-smash .combo.m2 em{background:var(--lav);color:var(--ink)}
+.game-smash .combo.m3 em{background:var(--pink);color:var(--ink)}
+.game-smash .combo.m5 em{background:var(--lime);color:var(--ink)}
+.game-smash .combo.bump{animation:cr-cbump .3s cubic-bezier(.2,.9,.3,1.4)}
+@keyframes cr-cbump{40%{transform:translateX(-50%) scale(1.14)}}
+.game-smash .frenzy-tag{position:absolute;z-index:5;left:50%;top:76px;transform:translateX(-50%);padding:5px 14px 4px;border-radius:99px;background:var(--ink);color:var(--lime);font-family:var(--mono);font-size:11px;letter-spacing:.16em;border:2px solid var(--lime)}
+.game-smash .frenzy-tag i{display:block;height:3px;margin-top:4px;border-radius:2px;background:var(--lime);transform-origin:left}
+.game-smash .pop{position:absolute;transform:translate(-50%,-50%);font-family:var(--font-display);font-size:30px;color:var(--lime);-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;white-space:nowrap;animation:cr-popUp 1s cubic-bezier(.2,.9,.3,1) forwards}
+.game-smash .pop.gold{color:var(--yellow);font-size:38px}
+.game-smash .pop.miss{color:#fff;font-size:22px;-webkit-text-stroke:5px #E2443B}
+.game-smash .pop.crit{color:#fff;font-size:22px;-webkit-text-stroke:5px var(--ink)}
+.game-smash .pop.big{font-size:clamp(46px,6vw,92px);color:var(--yellow);-webkit-text-stroke:8px var(--ink);animation:cr-bigPop 1.2s cubic-bezier(.2,.9,.3,1) forwards}
+.game-smash .pop.big.nice{color:var(--lime)}
+.game-smash .pop.big.great{color:var(--pink)}
+.game-smash .pop.big.amazing{color:var(--yellow)}
+.game-smash .pop.big.unstop{color:#9FD3EE}
+.game-smash .pop.big.frenzy{color:var(--lime)}
+.game-smash .pop.big.goldb{color:var(--yellow)}
+@keyframes cr-popUp{0%{opacity:0;transform:translate(-50%,-30%) scale(.5)}18%{opacity:1;transform:translate(-50%,-55%) scale(1.15)}70%{opacity:1;transform:translate(-50%,-95%) scale(1)}100%{opacity:0;transform:translate(-50%,-130%) scale(.95)}}
+@keyframes cr-bigPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4) rotate(-6deg)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(-3deg)}72%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(-3deg)}100%{opacity:0;transform:translate(-50%,-62%) scale(1.04) rotate(-3deg)}}
+.game-smash .overlay{position:absolute;inset:0;z-index:10;display:grid;place-items:center;padding:20px}
+.game-smash .overlay.dim{background:rgba(20,16,30,.45)}
+.game-smash .card{width:min(620px,100%);max-height:100%;overflow:auto;background:var(--bg);border:2px solid var(--ink);border-radius:16px;padding:clamp(24px,3vw,40px);animation:cr-pop .4s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes cr-pop{from{transform:translateY(14px) scale(.97);opacity:0}}
+.game-smash .btns{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:22px}
+.game-smash .go{height:56px;padding:0 30px;border:2px solid var(--ink);border-radius:10px;background:var(--lime);font-weight:600;font-size:17px;display:inline-flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s,filter .2s}
+.game-smash .go:hover{filter:brightness(1.05);transform:translateY(-1px)}
+.game-smash .ghost{height:56px;padding:0 22px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);font-size:16px;display:inline-flex;align-items:center;justify-content:center}
+.game-smash .ghost:hover{background:#fff}
+.game-smash .start{background:rgba(242,240,232,.9);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);overflow:auto}
+.game-smash .start-in{text-align:center;width:min(980px,100%);animation:cr-rise .5s cubic-bezier(.2,.9,.3,1.1) both}
+@keyframes cr-rise{from{transform:translateY(16px);opacity:0}}
+.game-smash .start-logo{margin:0;font-size:clamp(60px,8.5vw,132px);line-height:.92;letter-spacing:.03em;color:var(--ink);text-shadow:0 7px 0 var(--lime)}
+.game-smash .start-tag{display:inline-block;margin:16px 0 0;padding:4px 14px 2px;border-radius:6px;background:var(--lime);font-size:13px}
+.game-smash .intro{margin:16px auto 0;max-width:560px;font-size:15px;color:#4d4658}
+.game-smash .rules{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:14px}
+.game-smash .rules span{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 6px;border-radius:99px;background:#fff;border:1.5px solid var(--ink);font-size:12.5px}
+.game-smash .rules b{padding:2px 9px;border-radius:99px;background:var(--ink);color:var(--lime);font-family:var(--mono);font-size:10px;letter-spacing:.1em;font-weight:600}
+.game-smash .objs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:22px auto 0;max-width:860px}
+.game-smash .obj{display:flex;flex-direction:column;align-items:center;padding:6px 4px 7px;border:1.5px solid var(--ink);border-radius:12px;background:#fff;position:relative}
+.game-smash .obj img{width:100%;aspect-ratio:16/11;object-fit:contain;filter:drop-shadow(0 3px 3px rgba(58,51,69,.18))}
+.game-smash .obj b{font-family:var(--font-display);font-weight:400;font-size:11px;letter-spacing:.03em;line-height:1.15;text-align:center}
+.game-smash .obj span{font-family:var(--mono);font-size:9.5px;color:var(--steel);letter-spacing:.08em}
+.game-smash .obj.t-high{background:#FDF2F6}
+.game-smash .obj.t-normal{background:#F5F3FB}
+.game-smash .obj.t-rare{background:linear-gradient(160deg,#FFF4C9,#FFE58A)}
+.game-smash .obj.t-rare::before{content:"RARE";position:absolute;top:-9px;padding:1px 8px;border-radius:99px;background:var(--ink);color:var(--yellow);font-family:var(--mono);font-size:9px;letter-spacing:.14em}
+.game-smash .start-row{display:flex;justify-content:center;align-items:center;gap:14px;margin-top:24px}
+.game-smash .start-big{height:64px;padding:0 64px;font-family:var(--font-display);font-size:28px;letter-spacing:.08em;font-weight:400;box-shadow:0 5px 0 var(--ink)}
+.game-smash .start-big:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.game-smash .best-pill{padding:8px 14px;border-radius:12px;border:1.5px solid var(--ink);background:#fff;font-family:var(--mono);font-size:11px;letter-spacing:.1em}
+.game-smash .best-pill b{font-family:var(--font-display);font-weight:400;font-size:20px;margin-left:6px;color:#6a4fb5}
+.game-smash #countNum{font-family:var(--font-display);font-size:min(30vw,240px);color:var(--ink);text-shadow:6px 6px 0 var(--lime)}
+.game-smash #countNum.go-anim{animation:cr-cnt .8s ease both}
+@keyframes cr-cnt{from{transform:scale(1.8);opacity:0}30%{transform:scale(1);opacity:1}to{transform:scale(.85);opacity:.25}}
+.game-smash .paused{text-align:center;width:min(380px,100%)}
+.game-smash .paused b{font-family:var(--font-display);font-weight:400;font-size:46px;letter-spacing:.05em}
+.game-smash .paused p{color:#5a5266;margin:6px 0 0}
+.game-smash .paused .btns{display:grid;justify-content:stretch}
+.game-smash .end{background:var(--ink);color:#fff;text-align:center;width:min(480px,100%)}
+.game-smash .end .over{display:block;font-family:var(--font-display);font-size:clamp(48px,5vw,72px);color:var(--lime);line-height:1}
+.game-smash .end .fk{margin:14px 0 0;font-family:var(--font-display);font-size:13px;letter-spacing:.14em;color:#c9c3d2}
+.game-smash .end .final{margin:0;font-family:var(--font-display);font-size:clamp(64px,7vw,100px);line-height:1}
+.game-smash .end .newbest{display:inline-block;margin-top:6px;padding:3px 12px 2px;border-radius:99px;background:var(--yellow);color:var(--ink);font-family:var(--mono);font-size:11px;letter-spacing:.14em;animation:cr-beat .8s infinite}
+.game-smash .end dl{margin:14px 0 0;display:grid;gap:0}
+.game-smash .end dl div{display:flex;justify-content:space-between;align-items:center;border-top:1px solid #5a5266;padding:9px 0}
+.game-smash .end dt{font-family:var(--font-display);font-size:14px;letter-spacing:.08em;color:#c9c3d2}
+.game-smash .end dd{margin:0;font-family:var(--font-display);font-size:26px;color:var(--lime)}
+.game-smash .end .btns{justify-content:center;display:grid;margin-top:16px}
+.game-smash .end .ghost{color:var(--ink)}
+.game-smash .toast{position:fixed;z-index:20;left:50%;top:84px;transform:translate(-50%,-10px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;transition:.25s}
+.game-smash .toast.on{opacity:1;transform:translate(-50%,0)}
+@media (max-width:980px){
+.game-smash .objs{grid-template-columns:repeat(4,minmax(0,1fr))}
+.game-smash .brand .tag{display:none}
+.game-smash .stat{min-width:0;padding:5px 10px}
+.game-smash .stat b{font-size:20px}
+}
+@media (max-width:620px){
+.game-smash .bar{flex-direction:column;gap:8px}
+.game-smash .stats{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto auto;gap:5px}
+.game-smash .stat{height:42px}
+.game-smash .cbtn{height:42px;padding:0 8px}
+.game-smash .objs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.game-smash .start-big{padding:0 40px}
+}
+@media (prefers-reduced-motion:reduce){
+.game-smash *,.game-smash *::before,.game-smash *::after{animation-duration:.01ms!important;transition:none!important}
+}
+.game-smash .modes{display:flex;justify-content:center;gap:12px;margin-top:20px;flex-wrap:wrap}
+.game-smash .mode-card{width:min(300px,46%);display:flex;align-items:center;gap:12px;padding:12px 16px;border:2.5px solid var(--ink);border-radius:18px;background:#fff;box-shadow:0 5px 0 var(--ink);text-align:left;transition:transform .15s,box-shadow .15s,background .2s}
+.game-smash .mode-card:hover{transform:translateY(-3px);box-shadow:0 8px 0 var(--ink)}
+.game-smash .mode-card:active{transform:translateY(3px);box-shadow:0 2px 0 var(--ink)}
+.game-smash .mode-card[aria-pressed="true"]{background:#F2FBDF;outline:3px solid var(--lime);outline-offset:3px}
+.game-smash .mode-card.cam[aria-pressed="true"]{background:#FDE8EE;outline-color:var(--pink)}
+.game-smash .mode-card svg{flex:0 0 auto;width:46px;height:46px}
+.game-smash .mc-t{display:flex;flex-direction:column;gap:2px}
+.game-smash .mc-t b{font-size:21px;letter-spacing:.04em;color:var(--ink)}
+.game-smash .mc-t span{font-size:13px;color:#4d4658}
+.game-smash .start-row{margin-top:20px}
+.game-smash .cam-check{z-index:11}
+.game-smash .cam-card{width:min(560px,100%);max-height:100%;overflow:auto;text-align:left;background:var(--bg);border:2.5px solid var(--ink);border-radius:20px;padding:clamp(22px,3vw,34px);box-shadow:0 6px 0 var(--lav);animation:cr-rise .4s cubic-bezier(.2,.9,.3,1.1) both}
+.game-smash .cam-card .kick{margin:0;font-size:11px;color:#5a5266}
+.game-smash .cam-card h2{margin:6px 0 0;font-size:clamp(28px,2.6vw,38px);line-height:1.05;color:var(--ink)}
+.game-smash .steps{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+.game-smash .steps li{display:flex;gap:12px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#fff;border:1.5px solid rgba(58,51,69,.15)}
+.game-smash .steps .n{flex:0 0 auto;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--lime);font-size:11px}
+.game-smash .steps b{display:block;font-size:14.5px}
+.game-smash .steps small{font-size:12.5px;color:#5d5664}
+.game-smash .privacy{margin:14px 0 0;padding:11px 13px;border-radius:10px;background:#E2DFEC;font-size:12.5px;color:#4d4658}
+.game-smash .cam-card .status{margin:12px 0 0;font-size:13.5px;color:#4d4658;min-height:1.5em}
+.game-smash .cam-card .status .err{color:#c2412a;font-weight:600}
+.game-smash .cam-card .btns{justify-content:flex-end;margin-top:18px}
+.game-smash .cam-full{position:absolute;inset:0;z-index:0;overflow:hidden;background:#1d1b22}
+.game-smash .cam-full video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.game-smash .cam-full::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(242,240,232,.18),rgba(242,240,232,0) 30%,rgba(58,51,69,.12));pointer-events:none}
+body.cam-live .game-smash .stage canvas.gl{z-index:1}
+body.cam-live .game-smash .stage::before{z-index:1}
+.game-smash .cam-chip{position:absolute;z-index:5;left:16px;bottom:16px;display:none;align-items:center;gap:8px}
+body.cam-live .game-smash .cam-chip{display:flex}
+.game-smash .cam-chip .st{display:flex;align-items:center;gap:7px;padding:6px 12px 5px;border-radius:99px;background:rgba(242,240,232,.94);border:2px solid var(--ink);font-size:11px;letter-spacing:.06em;white-space:nowrap}
+.game-smash .cam-chip .st em{font-style:normal}
+.game-smash .cam-chip .st i{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:#bdb7c2}
+.game-smash .cam-chip .st.cam i{background:#FFD45E}
+.game-smash .cam-chip .st.on i{background:#7BEA6A;box-shadow:0 0 0 3px rgba(123,234,106,.3)}
+.game-smash .cam-chip .st.err i{background:#E2443B}
+.game-smash .cam-chip .how{padding:6px 11px 5px;border-radius:99px;background:var(--ink);color:var(--lime);font-size:10px;letter-spacing:.1em}
+.game-smash .hand-hint{position:absolute;z-index:5;left:50%;bottom:22px;transform:translateX(-50%);margin:0;padding:7px 16px 6px;border-radius:99px;background:var(--ink);color:var(--lime);font-size:12px;letter-spacing:.06em;animation:cr-hintBlink 1.6s ease-in-out infinite}
+@keyframes cr-hintBlink{50%{opacity:.55}}
+.game-smash .hand-trail{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.game-smash .hand-cur{position:absolute;z-index:6;left:0;top:0;width:0;height:0;pointer-events:none;opacity:0;transition:opacity .2s;--s:0}
+.game-smash .hand-cur.on{opacity:1}
+.game-smash .hand-cur i{position:absolute;left:-26px;top:-26px;width:52px;height:52px;border-radius:50%;border:3px solid var(--ink);background:rgba(255,255,255,.45);box-shadow:0 0 0 3px rgba(255,255,255,.75),0 4px 12px rgba(58,51,69,.25);transform:scale(calc(1 + var(--s) * .25));transition:background .12s}
+.game-smash .hand-cur::after{content:"";position:absolute;left:-34px;top:-34px;width:68px;height:68px;border-radius:50%;box-sizing:border-box;border:3px solid var(--lime);opacity:calc(var(--s) * .9);transform:scale(calc(.8 + var(--s) * .35))}
+.game-smash .hand-cur.swing i{background:var(--lime)}
+.game-smash .hand-cur.hit i{animation:cr-handHit .28s ease-out}
+.game-smash .hand-cur.lost{opacity:.35}
+@keyframes cr-handHit{0%{transform:scale(1.5);background:var(--pink)}100%{transform:scale(1)}}
+.game-smash .pop.hit{font-size:24px;color:#fff;-webkit-text-stroke:5px var(--ink)}
+.game-smash .pop.hit.p1{font-size:30px;color:var(--pink)}
+.game-smash .pop.hit.p2{font-size:36px;color:var(--yellow);-webkit-text-stroke:6px var(--ink)}
+body[data-mode="webcam"] .game-smash .cur{display:none}
+body[data-mode="webcam"] .game-smash .stage.playing{cursor:default}
+.game-smash .survey{text-align:center;width:min(520px,100%);display:flex;flex-direction:column;align-items:center}
+.game-smash .sv-q{margin:8px 0 0;font-size:clamp(26px,2.6vw,36px);font-weight:400;letter-spacing:.03em;line-height:1.1;color:var(--ink)}
+.game-smash .sv-ko{margin:6px 0 0;font-size:16px;color:#4d4658;font-weight:600}
+.game-smash .sv-num{display:block;margin-top:14px;font-size:clamp(84px,11vw,120px);line-height:.95;color:var(--ink);text-shadow:0 6px 0 var(--lime)}
+.game-smash .sv-line{margin:8px 0 0;font-size:15px;color:#4d4658;min-height:1.5em}
+.game-smash .sv-range{-webkit-appearance:none;appearance:none;width:100%;max-width:420px;height:14px;margin:20px 0 0;border-radius:99px;border:2px solid var(--ink);background:linear-gradient(90deg,var(--lime) var(--p,44%),#E2DFD6 var(--p,44%));cursor:pointer}
+.game-smash .sv-range::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink),0 3px 0 rgba(0,0,0,.25)}
+.game-smash .sv-range::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--ink);border:4px solid var(--bg);box-shadow:0 0 0 2px var(--ink)}
+.game-smash .sv-range:focus-visible{outline:3px solid #8BC43A;outline-offset:6px}
+.game-smash .sv-ends{width:100%;max-width:420px;display:flex;justify-content:space-between;margin:6px 0 0;font-size:13px;color:#5a5266}
+.game-smash .sv-done{margin-top:20px;width:100%;max-width:320px;justify-content:center;font-size:22px!important;letter-spacing:.08em!important;font-weight:400}
+.game-smash .result .over{font-size:clamp(40px,4.2vw,60px)}
+.game-smash .result .sub2{margin-top:6px}
+.game-smash .result .relief{font-size:clamp(80px,10vw,130px);color:var(--lime);line-height:.95;margin:4px 0 0}
+.game-smash .result .relief small{font-size:.32em;margin-left:8px;color:var(--bg)}
+.game-smash .result .msg{margin:10px 0 0;font-size:17px;font-weight:600;color:var(--bg)}
+.game-smash .result dd{display:inline-flex;align-items:center;gap:8px}
+.game-smash .result dd .newbest{margin:0;font-family:var(--mono);font-size:9.5px}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-smash) { overflow: hidden; }
+/* 게임 화면은 사이트 헤더 바로 아래부터 화면 끝까지 */
+.game-smash.page { position: fixed; top: var(--header-h); left: 0; right: 0; bottom: 0; height: auto; min-height: 0; }
+.game-smash {
+  --hdr: var(--header-h);            /* 게임 헤더 대신 사이트 헤더 높이 */
+  --font-display: var(--font-title); /* 큰 글씨: OkDandan */
+  --font-body: var(--font-text);     /* 나머지: Pretendard */
+}
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-smash) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-smash) .side-nav.is-open { transform: none; }

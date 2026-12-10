@@ -1,0 +1,303 @@
+/* =============================================================
+   NO MORE STRESS — 팝잇 · POP IT 디자인 (game/game-popit.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 사이트에 맞추는 설정 (헤더 아래 고정 · 메뉴 배경)
+   2. 위쪽 막대 (지금 보이는 면 · RESET · SOUND · CUSTOMIZE)
+   3. 게임 화면 · 위쪽 가운데 FLIP / AUTO FLIP · 안내 문구
+   4. 설정 패널 (CUSTOMIZE)
+   5. (게임 화면 위 효과 캔버스 — 손 커서)
+   6. WEBCAM MODE — 시작 전 미리보기 · 안내
+   7. WEBCAM MODE — 게임 중 작은 웹캠 창 · 일시정지 · 안내 문구
+   8. 모바일
+   모든 규칙은 .game-popit 안에서만 적용돼요. (공통 헤더에 영향 없음)
+   ============================================================= */
+
+
+/* ---------- 1. 사이트에 맞추는 설정 ---------- */
+body:has(.game-popit) { overflow: hidden; }
+.game-popit .pi {
+  position: fixed;
+  top: var(--header-h); left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  background: var(--c-bg); color: var(--c-text);
+  font-family: var(--font-text);
+  user-select: none; -webkit-user-select: none;
+}
+.game-popit .pi * { box-sizing: border-box; }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-popit) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-popit) .side-nav.is-open { transform: none; }
+
+
+/* ---------- 2. 위쪽 막대 ---------- */
+.game-popit .pi__bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 24px;
+  padding: 12px clamp(16px, 3vw, 40px);
+  border-bottom: 1.5px solid var(--c-text-15);
+}
+.game-popit .pi__face { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .06em; }
+.game-popit .pi__btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-popit .pi__btn {
+  height: 34px; padding: 0 16px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: transparent; color: var(--c-text);
+  font: 600 12px/1 var(--font-text); letter-spacing: .03em;
+  cursor: pointer; white-space: nowrap;
+  transition: background .2s, color .2s, transform .15s;
+}
+.game-popit .pi__btn:hover { background: var(--c-white); }
+.game-popit .pi__btn:active { transform: scale(.94); }
+.game-popit .pi__btn[aria-pressed="true"],
+.game-popit .pi__btn[aria-expanded="true"] { background: var(--c-text); color: var(--c-bg); }
+
+
+/* ---------- 3. 게임 화면 · 안내 문구 ---------- */
+.game-popit .pi__stage { position: relative; flex: 1; min-height: 0; overflow: hidden; touch-action: none; }
+.game-popit .pi__gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.game-popit .pi__flipbar {
+  position: absolute; left: 50%; top: 14px; z-index: 3;
+  display: flex; align-items: center; gap: 6px;
+  transform: translateX(-50%);
+}
+.game-popit .pi__flip {
+  height: 44px; padding: 0 30px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: var(--c-accent); color: var(--c-text);
+  font: 700 15px/1 var(--font-text); letter-spacing: .08em;
+  cursor: pointer; white-space: nowrap;
+  transition: transform .2s cubic-bezier(.3, 1.6, .5, 1), opacity .2s;
+}
+.game-popit .pi__flip:hover { transform: scale(1.05); }
+.game-popit .pi__flip:active { transform: scale(.94); }
+.game-popit .pi__flip:disabled { opacity: .5; cursor: default; transform: none; }
+.game-popit .pi__auto {
+  height: 32px; padding: 0 12px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: var(--c-bg); color: var(--c-text);
+  font: 600 11px/1 var(--font-text); letter-spacing: .04em;
+  cursor: pointer; white-space: nowrap;
+  transition: background .2s, color .2s, transform .15s;
+}
+.game-popit .pi__auto:active { transform: scale(.94); }
+.game-popit .pi__auto[aria-pressed="true"] { background: var(--c-text); color: var(--c-bg); }
+.game-popit .pi__hint {
+  position: absolute; left: 50%; top: 70px; z-index: 2; margin: 0;
+  transform: translateX(-50%);
+  padding: 9px 18px; border-radius: 999px;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 13px; white-space: nowrap; pointer-events: none;
+  animation: pi-hint .35s cubic-bezier(.3, 1.5, .5, 1);
+}
+.game-popit .pi__hint[hidden] { display: none; }
+@keyframes pi-hint { from { opacity: 0; transform: translate(-50%, -8px) scale(.9); } }
+.game-popit .pi__fallback {
+  position: absolute; inset: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 15px; line-height: 1.6; color: var(--c-text-60);
+}
+.game-popit .pi__fallback[hidden] { display: none; }
+
+
+/* ---------- 4. 설정 패널 ---------- */
+.game-popit .pi__panel {
+  position: absolute; top: 12px; right: 12px; bottom: 12px; z-index: 5;
+  width: min(300px, calc(100% - 24px));
+  overflow-y: auto; overscroll-behavior: contain;
+  padding: 18px 20px 22px;
+  background: var(--c-bg); color: var(--c-text);
+  border: 1.5px solid var(--c-text); border-radius: 18px;
+  animation: pi-panel .3s var(--ease-out, ease-out);
+  user-select: auto; -webkit-user-select: auto;
+}
+.game-popit .pi__panel[hidden] { display: none; }
+@keyframes pi-panel { from { opacity: 0; transform: translateX(16px); } }
+.game-popit .pi__panel-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.game-popit .pi__panel-title { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; }
+.game-popit .pi__close {
+  width: 32px; height: 32px; border: 0; border-radius: 50%;
+  background: transparent; color: var(--c-text); font-size: 24px; line-height: 1; cursor: pointer;
+}
+.game-popit .pi__close:hover { background: var(--c-text-15); }
+.game-popit .pi__sec { padding: 14px 0; border-top: 1px solid var(--c-text-15); }
+.game-popit .pi__label { display: flex; justify-content: space-between; margin: 0 0 9px; font-size: 13px; font-weight: 600; }
+.game-popit .pi__label--sub { margin-top: 14px; }
+.game-popit .pi__label output { font-weight: 400; color: var(--c-text-60); font-variant-numeric: tabular-nums; }
+.game-popit .pi__note { margin: 8px 0 0; font-size: 11px; line-height: 1.5; color: var(--c-text-60); }
+.game-popit .pi__range { width: 100%; margin: 0; accent-color: var(--c-text); cursor: pointer; }
+.game-popit .pi__seg { display: flex; flex-wrap: wrap; gap: 6px; }
+.game-popit .pi__img-row { margin-top: 12px; }
+.game-popit .pi__img-row[hidden] { display: none; }
+.game-popit .pi__seg button,
+.game-popit .pi__img-btn {
+  height: 30px; padding: 0 12px;
+  border: 1.5px solid var(--c-text-15); border-radius: 999px;
+  background: transparent; color: var(--c-text);
+  font: 500 12px/1 var(--font-text); cursor: pointer;
+  transition: border-color .2s, background .2s, color .2s;
+}
+.game-popit .pi__seg button:hover,
+.game-popit .pi__img-btn:hover { border-color: var(--c-text); }
+.game-popit .pi__seg button[aria-checked="true"] { background: var(--c-text); border-color: var(--c-text); color: var(--c-bg); }
+.game-popit .pi__img-btn { border-style: dashed; border-color: var(--c-text-60); }
+.game-popit .pi__color {
+  display: flex; align-items: center; gap: 10px; margin-top: 12px;
+  font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.game-popit .pi__color[hidden] { display: none; }
+.game-popit .pi__color input {
+  width: 44px; height: 30px; padding: 0;
+  border: 1.5px solid var(--c-text-15); border-radius: 8px; background: none; cursor: pointer;
+}
+
+
+/* ---------- 5. 효과 캔버스 (손 커서) ---------- */
+.game-popit .pi__fx { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; z-index: 1; }
+
+
+/* ---------- 6. WEBCAM MODE — 시작 전 미리보기 · 안내 ---------- */
+.game-popit .pi__setup {
+  position: absolute; inset: 0; z-index: 4;
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(12px, 3vw, 32px);
+  overflow-y: auto; overscroll-behavior: contain;
+  background: rgb(242 240 232 / 0.94);
+  user-select: auto; -webkit-user-select: auto;
+}
+.game-popit .pi__setup[hidden] { display: none; }
+.game-popit .pi__setup-card {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: clamp(18px, 3vw, 36px); align-items: start;
+  width: min(980px, 100%); margin: auto;
+}
+.game-popit .pi__setup-preview { min-width: 0; }
+/* 웹캠 화면 — 거울처럼 좌우 반전 */
+.game-popit .pi__camview {
+  position: relative; width: 100%; aspect-ratio: 4 / 3;
+  border-radius: 16px; overflow: hidden;
+  background: var(--c-text);
+}
+.game-popit .pi__camview video {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: fill; transform: scaleX(-1);
+}
+.game-popit .pi__camview canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.game-popit .pi__cam-empty {
+  position: absolute; inset: 0; margin: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: var(--c-bg); font-size: 14px; opacity: .7;
+}
+.game-popit .pi__cam-empty[hidden] { display: none; }
+
+.game-popit .pi__setup-kick { margin: 0 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .08em; color: var(--c-point); }
+.game-popit .pi__setup-title { margin: 0 0 16px; font-size: clamp(20px, 2.4vw, 26px); font-weight: 700; line-height: 1.3; }
+.game-popit .pi__setup-status {
+  display: flex; flex-wrap: wrap; gap: 8px 20px;
+  margin: 0; padding: 12px 0; list-style: none;
+  border-top: 1px solid var(--c-text-15); border-bottom: 1px solid var(--c-text-15);
+}
+.game-popit .pi__setup-status li { display: flex; flex-direction: column; gap: 2px; }
+.game-popit .pi__setup-status span { font-size: 11px; color: var(--c-text-60); }
+.game-popit .pi__setup-status b { font-size: 15px; font-weight: 600; }
+.game-popit .pi__setup-msg { margin: 10px 0 0; font-size: 13px; line-height: 1.6; color: var(--c-text); }
+.game-popit .pi__setup-msg:empty { display: none; }
+.game-popit .pi__tuto { margin: 14px 0 0; padding: 0; list-style: none; counter-reset: tuto; }
+.game-popit .pi__tuto li {
+  position: relative; padding: 9px 0 9px 30px;
+  display: flex; flex-direction: column; gap: 3px;
+  counter-increment: tuto;
+}
+.game-popit .pi__tuto li::before {
+  content: counter(tuto); position: absolute; left: 0; top: 9px;
+  width: 20px; height: 20px; border-radius: 50%;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 11px; font-weight: 700; line-height: 20px; text-align: center;
+}
+.game-popit .pi__tuto b { font-size: 13px; letter-spacing: .04em; }
+.game-popit .pi__tuto span { font-size: 13px; line-height: 1.55; color: var(--c-text-60); }
+.game-popit .pi__setup-note { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--c-text-60); }
+.game-popit .pi__setup-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.game-popit .pi__btn--go { background: var(--c-text); color: var(--c-bg); }
+.game-popit .pi__btn--go:hover { background: var(--c-text); filter: brightness(1.2); }
+.game-popit .pi__btn--ghost { border-color: var(--c-text-15); }
+.game-popit .pi__btn:disabled { opacity: .45; cursor: default; transform: none; filter: none; }
+.game-popit .pi__btn--go:disabled { background: transparent; color: var(--c-text); }
+
+
+/* ---------- 7. WEBCAM MODE — 게임 중 작은 웹캠 창 · 일시정지 · 안내 문구 ---------- */
+.game-popit .pi__dock {
+  position: absolute; left: 12px; bottom: 12px; z-index: 3;
+  display: flex; align-items: flex-end; gap: 8px;
+  pointer-events: none;
+}
+.game-popit .pi__dock[hidden] { display: none; }
+.game-popit .pi__pip { width: clamp(120px, 16vw, 200px); pointer-events: none; }
+.game-popit .pi__pip[hidden] { display: none; }
+.game-popit .pi__pip .bw__camview { border-radius: 12px; border: 1.5px solid var(--c-text); opacity: .92; }
+.game-popit .pi__dock-tools { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; pointer-events: auto; }
+.game-popit .pi__chip {
+  padding: 5px 10px; border-radius: 999px;
+  background: var(--c-bg); border: 1.5px solid var(--c-text-15);
+  font-size: 11px; font-weight: 600; white-space: nowrap;
+}
+.game-popit .pi__chip.is-on { border-color: var(--c-text); background: var(--c-accent); }
+.game-popit .pi__mini {
+  height: 28px; padding: 0 11px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: var(--c-bg); color: var(--c-text);
+  font: 600 11px/1 var(--font-text); letter-spacing: .03em; white-space: nowrap; cursor: pointer;
+  transition: background .2s, color .2s, transform .15s;
+}
+.game-popit .pi__mini:active { transform: scale(.94); }
+.game-popit .pi__mini[aria-pressed="true"] { background: var(--c-text); color: var(--c-bg); }
+
+.game-popit .pi__toast {
+  position: absolute; left: 50%; top: 116px; z-index: 3; margin: 0;
+  transform: translateX(-50%);
+  padding: 8px 16px; border-radius: 999px;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 13px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis;
+  pointer-events: none;
+  animation: pi-toast .3s var(--ease-out, ease-out);
+}
+.game-popit .pi__toast[hidden] { display: none; }
+@keyframes pi-toast { from { opacity: 0; transform: translate(-50%, -8px); } }
+
+.game-popit .pi__paused {
+  position: absolute; inset: 0; z-index: 4;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+  background: rgb(242 240 232 / 0.72);
+}
+.game-popit .pi__paused[hidden] { display: none; }
+.game-popit .pi__paused-title { margin: 0; font-size: clamp(24px, 4vw, 36px); font-weight: 700; letter-spacing: .08em; }
+.game-popit .pi__play.is-webcam .bw__gl { cursor: crosshair; }
+
+
+/* ---------- 8. 모바일 ---------- */
+@media (max-width: 700px) {
+  .game-popit .pi__bar { padding: 10px 14px; gap: 8px; }
+  .game-popit .pi__btns { width: 100%; gap: 5px; }
+  .game-popit .pi__btn { height: 32px; padding: 0 8px; font-size: 11px; flex: 1 1 auto; }
+  /* 설정 패널은 아래에서 올라오는 시트로 */
+  .game-popit .pi__panel {
+    top: auto; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 72%;
+    animation-name: pi-sheet;
+  }
+  @keyframes pi-sheet { from { opacity: 0; transform: translateY(20px); } }
+  .game-popit .pi__hint { font-size: 12px; top: 62px; }
+  .game-popit .pi__flipbar { top: 10px; }
+  .game-popit .pi__flip { height: 40px; padding: 0 24px; font-size: 14px; }
+  .game-popit .pi__setup { align-items: flex-start; }
+  .game-popit .pi__setup-card { grid-template-columns: 1fr; }
+  .game-popit .pi__setup-btns .pi__btn { flex: 1 1 auto; }
+  .game-popit .pi__dock { left: 8px; bottom: 8px; }
+  .game-popit .pi__pip { width: 104px; }
+  .game-popit .pi__toast { font-size: 12px; white-space: normal; text-align: center; }
+}

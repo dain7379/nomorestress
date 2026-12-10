@@ -1,0 +1,155 @@
+/* =============================================================
+   NO MORE STRESS — 말 달리자 · ROCKSTAR CAM 디자인 (game/game-rock.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-rock 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-rock{
+  --blue:#2684F8; --ivory:#F3F2E9; --ink:#121212; --yellow:#FFC21A; --orange:#FF8A00; --pink:#FF2D95; --red:#FF3B30;
+  --hdr:70px;
+  --sans:"Pretendard Variable", Pretendard, sans-serif;
+  --pixel:var(--sans);
+  --punk:"Okdandan", var(--sans);
+}
+.game-rock *{box-sizing:border-box;margin:0;padding:0}
+.game-rock{height:100%;overflow:hidden;background:var(--blue);font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+.game-rock button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.game-rock [hidden]{display:none !important}
+.game-rock #menu{position:fixed;top:var(--hdr);left:0;width:min(360px,100vw);z-index:59;background:var(--ivory);border-right:2px solid var(--ink);
+  border-bottom:2px solid var(--ink);padding:20px 22px 22px;font-size:14px;line-height:1.55}
+.game-rock .mrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:2px dashed #c9c6b6}
+.game-rock .mrow label{font-weight:700}
+.game-rock .mrow input[type=range]{width:130px;accent-color:var(--orange)}
+.game-rock .mrow input[type=checkbox]{width:20px;height:20px;accent-color:var(--orange)}
+.game-rock .mbtn{border:1px solid var(--ink);background:#fff;padding:7px 12px;font-weight:700}
+.game-rock #stage{position:fixed;top:var(--hdr);left:0;right:0;bottom:0;overflow:hidden;background:var(--blue)}
+.game-rock #shake{position:absolute;inset:0;will-change:transform}
+.game-rock canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block}
+.game-rock #frame{position:absolute;inset:0;z-index:1;opacity:0;transition:opacity .6s;background:#000}
+.game-rock #frame.on{opacity:1}
+.game-rock #frame video{width:100%;height:100%;object-fit:cover;transform:scaleX(-1);display:block}
+.game-rock #bg{z-index:2;mix-blend-mode:screen;pointer-events:none}
+.game-rock #gl{z-index:3;pointer-events:none}
+.game-rock #fx{z-index:5;pointer-events:none}
+.game-rock #scene{position:absolute;z-index:0;background:url("../assets/images/rock-stage.jpg") center/100% 100% no-repeat;transition:filter .5s;display:none}
+.game-rock #stage.off #scene{display:block}
+.game-rock #stage.off{background:#160c22}
+.game-rock #front{z-index:4;pointer-events:none}
+.game-rock #hint{position:absolute;z-index:14;transform:translate(-50%,0);pointer-events:none;white-space:nowrap;padding:8px 16px;border-radius:999px;
+  background:rgba(20,10,32,.55);border:1px solid rgba(255,255,255,.55);color:#fff;font:600 15px var(--sans);letter-spacing:.01em;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);transition:opacity .4s;animation:rk-hintBob 1.6s ease-in-out infinite}
+.game-rock #hint.hide{opacity:0}
+@keyframes rk-hintBob{50%{margin-top:-5px}}
+.game-rock #stage.off #gl{cursor:pointer}
+.game-rock #cta{position:absolute;z-index:35;left:50%;bottom:5.4%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center}
+.game-rock .btn{background:#fff;border:1px solid #222;border-radius:8px;padding:8px 15px;font-size:15px;line-height:1.3;color:#222;transition:background .15s}
+.game-rock .btn:hover{background:#f1f1f1}
+.game-rock .btn:disabled{opacity:.6;cursor:wait}
+.game-rock .panel{position:absolute;z-index:12;background:var(--ivory);border:1px solid var(--ink);font:600 11px/1.6 var(--sans)}
+.game-rock #hud{left:20px;bottom:20px;width:330px;padding:12px 14px 13px;border-radius:16px}
+.game-rock #hud .np{display:flex;align-items:center;gap:8px;color:#777}
+.game-rock #hud .np i{display:inline-block;width:8px;height:8px;background:var(--red);animation:blink .8s steps(1) infinite}
+.game-rock #hud .track{display:flex;align-items:center;gap:8px;width:100%;text-align:left;font-family:var(--punk);font-size:22px;line-height:1.2;margin:5px 0 8px;letter-spacing:.01em}
+.game-rock #hud .track .tname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-rock #hud .track .caret{flex:none;width:24px;height:24px;border:1px solid var(--ink);border-radius:7px;background:#fff;display:grid;place-items:center;transition:transform .2s}
+.game-rock #hud .track .caret svg{width:10px;height:10px}
+.game-rock #hud .track.open .caret{transform:rotate(180deg)}
+.game-rock #tlist{position:absolute;left:-1px;right:-1px;bottom:calc(100% + 8px);background:var(--ivory);border:1px solid var(--ink);border-radius:14px;padding:6px;max-height:300px;overflow:auto;
+  box-shadow:0 12px 30px rgba(0,0,0,.25)}
+.game-rock #tlist button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:9px 10px;border-radius:10px;font:600 13px/1.3 var(--sans);color:#333}
+.game-rock #tlist button:hover{background:#e9e6da}
+.game-rock #tlist button.cur{background:var(--ink);color:#fff}
+.game-rock #tlist button i{flex:none;width:18px;font-style:normal;text-align:center;opacity:.7}
+.game-rock #tlist button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-rock #tlist button .del{flex:none;width:24px;height:24px;border-radius:7px;display:grid;place-items:center;font-style:normal;font-size:16px;line-height:1;color:#777}
+.game-rock #tlist button .del:hover{background:#FF3B30;color:#fff}
+.game-rock #tlist button.cur .del{color:#ccc}
+.game-rock #tlist .add{border-top:1px dashed #c9c6b6;border-radius:0 0 10px 10px;margin-top:4px;color:#666}
+.game-rock #hud .track small{font:8px var(--pixel);color:#888;display:block;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.game-rock .bar{position:relative;height:10px;border:1px solid var(--ink);background:#fff;cursor:pointer;border-radius:6px;overflow:hidden}
+.game-rock .bar>div{position:absolute;left:0;top:0;bottom:0;background:var(--orange);width:0}
+.game-rock #prog{margin-bottom:6px}
+.game-rock .trow{display:flex;justify-content:space-between;color:#555}
+.game-rock .ctrls{display:flex;align-items:center;gap:7px;margin:9px 0 11px}
+.game-rock .cb{width:34px;height:30px;border:1px solid var(--ink);background:#fff;display:grid;place-items:center;border-radius:8px}
+.game-rock .cb:active{background:#eee}
+.game-rock .cb svg{width:14px;height:14px}
+.game-rock .cb.wide{width:auto;padding:0 8px;font:700 11px var(--sans)}
+.game-rock #vol{flex:1;min-width:60px;accent-color:var(--orange)}
+.game-rock .gauge{height:16px;border:1px solid var(--ink);background:#fff;position:relative;overflow:hidden;border-radius:8px}
+.game-rock .gauge>div{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#2684F8 0%,#8a5cff 30%,#FF2D95 60%,#FFC21A 85%,#fff 100%);background-size:330px 100%}
+.game-rock .gauge .tick{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.35}
+.game-rock .grow{display:flex;justify-content:space-between;align-items:baseline;margin:2px 0 5px}
+.game-rock #gnum{font-size:13px;font-weight:700}
+.game-rock #lvl{font-family:var(--punk);font-size:22px;line-height:1.1;margin-top:7px}
+.game-rock #lvl span{display:inline-block;border:1px solid var(--ink);border-radius:6px;padding:1px 6px;font:700 10px var(--sans);vertical-align:4px;margin-right:6px}
+@media (max-width:820px){
+.game-rock #hud{left:10px;bottom:10px;width:min(300px,calc(100vw - 20px))}
+}
+.game-rock .pop.mouth{animation:rk-popMouth 1.5s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes rk-popMouth{0%{opacity:0;transform:translate(-50%,-50%) scale(.15)}14%{opacity:1}38%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(1.05)}
+  80%{opacity:1;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 14px)) scale(1)}100%{opacity:0;transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy) - 30px)) scale(1)}}
+.game-rock .pop{position:absolute;z-index:11;pointer-events:none;white-space:nowrap;font-family:var(--punk);font-size:clamp(40px,6vw,88px);line-height:1;
+  color:#fff;transform:translate(-50%,-50%);animation:rk-pop 1.4s ease-out forwards}
+@keyframes rk-pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.85)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.game-rock #legend{position:absolute;z-index:13;left:50%;bottom:16%;pointer-events:none;white-space:nowrap;text-align:center;
+  font-family:var(--punk);font-size:clamp(48px,9vw,140px);line-height:1;color:#fff;opacity:0;transform:translateX(-50%)}
+.game-rock #legend.on{animation:rk-legend 3.4s ease-out forwards}
+.game-rock #legend span{display:inline-block;animation:rk-hue .35s linear infinite;
+}
+@keyframes rk-legend{0%{opacity:0;transform:translateX(-50%) scale(3) rotate(-8deg)}12%{opacity:1;transform:translateX(-50%) scale(.9) rotate(3deg)}
+  20%{transform:translateX(-50%) scale(1.05) rotate(-2deg)}85%{opacity:1;transform:translateX(-50%) scale(1) rotate(-2deg)}100%{opacity:0;transform:translateX(-50%) scale(1.2) rotate(-2deg)}}
+@keyframes rk-hue{0%{color:#FFC21A}25%{color:#FF2D95}50%{color:#5CFF8B}75%{color:#7FC1FF}100%{color:#FFC21A}}
+.game-rock #toasts{position:absolute;z-index:40;top:16px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;align-items:center;width:min(560px,92vw);pointer-events:none}
+.game-rock .toast{background:var(--ivory);border:1px solid var(--ink);padding:10px 14px;font-size:14px;font-weight:700;line-height:1.45;
+  animation:rk-tin .25s ease-out;pointer-events:auto}
+.game-rock .toast.err{background:#FFE1DE}
+.game-rock .toast.warn{background:#FFF1C2}
+@keyframes rk-tin{from{transform:translateY(-14px);opacity:0}}
+.game-rock #end{position:absolute;inset:0;z-index:30;background:rgba(10,24,60,.62);display:grid;place-items:center;padding:20px}
+.game-rock .endp{background:var(--ivory);border:1px solid var(--ink);width:min(560px,96vw);padding:28px 30px 26px;text-align:center;
+  animation:rk-tin .4s cubic-bezier(.2,.9,.3,1.3)}
+.game-rock .endp h2{font:400 clamp(26px,4vw,38px)/1.15 var(--punk);margin-bottom:18px}
+.game-rock .endp .lbl{font:600 12px var(--sans);color:#777}
+.game-rock #endScore{font-family:var(--punk);font-size:clamp(64px,13vw,108px);line-height:1.05;color:var(--orange);margin:6px 0 14px}
+.game-rock .stats{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid var(--ink);border-left:1px solid var(--ink);margin-bottom:20px;text-align:left}
+.game-rock .stats div{border-right:1px solid var(--ink);border-bottom:1px solid var(--ink);padding:9px 11px}
+.game-rock .stats b{display:block;font-family:var(--sans);font-weight:700;font-size:20px;margin-top:3px}
+.game-rock .stats span{font:700 12px var(--sans);color:#666}
+.game-rock .endp .btn{font-size:16px;padding:10px 22px}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-rock) { overflow: hidden; }
+.game-rock { font-family: var(--font-text); }
+/* 게임 화면은 사이트 헤더 바로 아래부터 */
+.game-rock #stage { top: var(--header-h); }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-rock) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-rock) .side-nav.is-open { transform: none; }
+/* 게임 설정 버튼 (원래는 게임 헤더의 햄버거 버튼이었어요) */
+.game-rock {
+  --hdr: var(--header-h);          /* 게임 헤더 대신 사이트 헤더 높이 */
+  --sans: var(--font-text);        /* 글꼴: Pretendard */
+  --pixel: var(--font-text);
+  --punk: var(--font-title);       /* 큰 글씨: OkDandan */
+}
+.game-rock #menuBtn { position: absolute; z-index: 36; top: 16px; left: 16px; }
+.game-rock #menu { top: calc(var(--header-h) + 60px); left: 16px; border: 2px solid var(--ink); }
+@media (max-width: 820px) {
+  .game-rock #menuBtn { top: 10px; left: 10px; }
+  .game-rock #menu { left: 10px; width: min(360px, calc(100vw - 20px)); }
+}
+/* 좁은 휴대폰 화면: 아래 음악 패널과 겹치지 않게 CAM ON 버튼을 오른쪽 위로 */
+@media (max-width: 640px) {
+  .game-rock #cta { top: 10px; bottom: auto; left: auto; right: 10px; transform: none; }
+}

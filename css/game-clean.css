@@ -1,0 +1,80 @@
+/* =============================================================
+   NO MORE STRESS — 청소 · 정리하기 디자인 (game/game-clean.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 기본 (모두 .game-clean 안에서만 적용돼요)
+   2. 게임 화면 (창문 · 카메라 · 캔버스)
+   3. CAM ON / OFF 버튼
+   4. 아이템 목록 (가방 버튼 · 먼지털이 · 걸레 칸)
+   5. CLEAR! · 안내 말풍선
+   6. 사이트에 맞추는 설정 (헤더 높이 · 메뉴 배경)
+   7. 모바일
+   ============================================================= */
+
+/* ---------- 1. 기본 ---------- */
+.game-clean *{box-sizing:border-box;margin:0;padding:0}
+.game-clean{height:100%;overflow:hidden;background:#2688FF;font-family:var(--font-text);-webkit-font-smoothing:antialiased;user-select:none;-webkit-user-select:none}
+.game-clean button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+
+/* ---------- 2. 게임 화면 ---------- */
+.game-clean #stage{position:fixed;top:var(--header-h);left:0;right:0;bottom:0;background:#2688FF;overflow:hidden;touch-action:none}
+.game-clean #stage.off{background:#F2F0E8}
+.game-clean #stage.holding{cursor:none}
+.game-clean #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;z-index:1}
+.game-clean #cam.on{opacity:1}
+.game-clean canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.game-clean #bg{z-index:0;display:none}
+.game-clean #stage.off #bg{display:block}
+.game-clean #dirt{z-index:2}
+.game-clean #fx{z-index:5}
+
+/* ---------- 3. CAM ON / OFF 버튼 (하나로 토글) ---------- */
+.game-clean .modeBtn{position:absolute;z-index:10;left:50%;bottom:56px;width:95px;height:38px;margin-left:-47px;background:#fff;border:1px solid #3A3345;border-radius:8px;
+  font-size:15px;color:#222;line-height:36px;text-align:center}
+.game-clean .modeBtn:disabled{cursor:wait}
+.game-clean #stage.holding .modeBtn,
+.game-clean #stage.holding .bagBtn,
+.game-clean #stage.holding .tile{cursor:pointer}
+
+/* ---------- 4. 아이템 목록 (오른쪽 아래 가방) ---------- */
+.game-clean .bagBtn{position:absolute;z-index:10;right:24px;bottom:56px;width:38px;height:38px;background:#fff;border:1px solid #3A3345;border-radius:8px;display:grid;place-items:center;transition:transform .15s}
+.game-clean .bagBtn svg{width:21px;height:21px}
+.game-clean .bagBtn.on{background:#F2F0E8}
+.game-clean .bagBtn.hot,
+.game-clean .tile.hot{transform:scale(1.08);box-shadow:0 0 0 3px rgba(255,255,255,.9)}
+.game-clean .bagPanel{position:absolute;z-index:11;right:24px;bottom:104px;display:flex;gap:10px;padding:10px;background:#fff;border:1px solid #3A3345;border-radius:8px}
+.game-clean .bagPanel[hidden]{display:none}
+.game-clean .tile{position:relative;width:92px;height:92px;cursor:pointer;border-radius:6px;background:#F2F0E8;display:grid;place-items:center;transition:transform .15s,opacity .2s}
+.game-clean .tile img{width:86px;height:86px;object-fit:contain;-webkit-user-drag:none;pointer-events:none}
+.game-clean .tile:hover{transform:translateY(-3px)}
+.game-clean .tile.out{opacity:.35}
+
+/* ---------- 5. CLEAR! (옥단단) · 안내 말풍선 ---------- */
+.game-clean .clear{position:absolute;z-index:8;left:50%;top:50%;transform:translate(-50%,-50%) scale(.3);opacity:0;pointer-events:none;white-space:nowrap;
+  font-family:var(--font-title);font-weight:normal;font-size:clamp(64px,13vw,200px);line-height:1;letter-spacing:.03em;color:#FFFDF5;
+  text-shadow:0 0 16px rgba(255,255,255,.7),0 0 44px rgba(255,248,220,.5),0 6px 30px rgba(30,45,90,.38)}
+.game-clean .clear.show{animation:clean-pop .9s cubic-bezier(.2,.9,.25,1) forwards}
+@keyframes clean-pop{0%{opacity:0;transform:translate(-50%,-30%) scale(.3)}45%{opacity:1;transform:translate(-50%,-62%) scale(1.12)}70%{transform:translate(-50%,-47%) scale(.96)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.game-clean .toast{position:absolute;z-index:12;left:50%;top:28px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;white-space:nowrap;background:#fff;border:1px solid #3A3345;border-radius:8px;padding:10px 18px;font-size:15px;font-weight:500;color:#222;transition:opacity .3s,transform .3s}
+.game-clean .toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- 6. 사이트에 맞추는 설정 ---------- */
+body:has(.game-clean){overflow:hidden}
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-clean) .side-nav{
+  width:min(320px,100vw);
+  background:var(--c-bg);
+  border-right:1.5px solid var(--c-line);
+  transform:translateX(-101%);
+  transition:transform .45s var(--ease-out);
+}
+body:has(.game-clean) .side-nav.is-open{transform:none}
+
+/* ---------- 7. 모바일 ---------- */
+@media (max-width:600px){
+  .game-clean .modeBtn{bottom:28px}
+  .game-clean .bagBtn{right:14px;bottom:28px}
+  .game-clean .bagPanel{right:14px;bottom:76px}
+  .game-clean .tile{width:76px;height:76px}
+  .game-clean .tile img{width:70px;height:70px}
+}

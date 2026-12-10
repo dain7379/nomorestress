@@ -1,0 +1,69 @@
+/* =============================================================
+   NO MORE STRESS — 탁구 · TABLE TENNIS 디자인 (game/game-tennis.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 게임 원래 디자인 (모두 .game-tennis 안에서만 적용돼요)
+   2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   ============================================================= */
+
+/* ---------- 1. 게임 원래 디자인 ---------- */
+.game-tennis *{box-sizing:border-box;margin:0;padding:0}
+.game-tennis{height:100%;overflow:hidden;background:#2688FF;font-family:Inter,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
+.game-tennis button{font:inherit;cursor:pointer;background:none;border:0;color:inherit}
+.game-tennis{user-select:none;-webkit-user-select:none}
+.game-tennis #stage{position:fixed;top:81px;left:0;right:0;bottom:0;background:#2688FF;overflow:hidden;touch-action:none}
+.game-tennis #stage.off{background:#C9A7D8}
+.game-tennis #room{position:absolute;z-index:0;display:none;background-size:100% 100%;background-repeat:no-repeat}
+.game-tennis #stage.off #room{display:block}
+.game-tennis .sc{position:absolute;top:28.85%;height:6.12%;width:3.2%;border-radius:2px;background:linear-gradient(#6C5C76,#62536C);display:grid;place-items:center;
+  box-shadow:inset 0 0 0 1px rgba(40,30,50,.25);perspective:200px}
+.game-tennis .sc::after{content:'';position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(40,30,50,.35)}
+.game-tennis .sc b{display:block;font-family:Inter,"Helvetica Neue",Arial,sans-serif;font-weight:600;color:#ECD6F0;line-height:1;letter-spacing:-.02em;transform-origin:50% 50%}
+.game-tennis .sc.two b{font-size:.74em}
+.game-tennis .sc.flip b{animation:tt-flip .45s cubic-bezier(.3,1.4,.5,1)}
+@keyframes tt-flip{0%{transform:rotateX(90deg);opacity:.2}100%{transform:none;opacity:1}}
+.game-tennis #scP{left:72.75%}
+.game-tennis #scO{left:78.25%}
+.game-tennis .win{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;background:radial-gradient(ellipse at 50% 45%,rgba(255,240,250,.45),rgba(90,60,130,.38));transition:opacity .35s}
+.game-tennis .win[hidden]{display:flex;opacity:0;pointer-events:none}
+.game-tennis .win canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.game-tennis .winT{position:relative;font-family:var(--font-title);font-size:clamp(110px,17vw,240px);line-height:1;color:#FFF7FC;letter-spacing:.02em;
+  -webkit-text-stroke:3px #B07FD6;paint-order:stroke fill;text-shadow:0 10px 0 #C79BE6,0 18px 30px rgba(80,40,120,.35);opacity:0;transform:scale(.3) rotate(-8deg)}
+.game-tennis .win.show .winT{animation:tt-winPop .8s cubic-bezier(.2,1.6,.4,1) forwards}
+.game-tennis .win.lose .winT{color:#F4EEF9;-webkit-text-stroke-color:#8E86A8;text-shadow:0 10px 0 #A79FC2,0 18px 30px rgba(60,50,90,.3)}
+@keyframes tt-winPop{0%{opacity:0;transform:scale(.3) rotate(-8deg)}60%{opacity:1;transform:scale(1.12) rotate(3deg)}80%{transform:scale(.96) rotate(-1deg)}100%{opacity:1;transform:none}}
+.game-tennis .win.show .winT{animation:tt-winPop .8s cubic-bezier(.2,1.6,.4,1) forwards,tt-bob 2.4s ease-in-out .9s infinite}
+@keyframes tt-bob{50%{transform:translateY(-8px) rotate(1deg)}}
+.game-tennis .winBtns{position:relative;display:flex;gap:14px;opacity:0}
+.game-tennis .win.show .winBtns{animation:tt-fadeUp .5s ease .55s forwards}
+@keyframes tt-fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.game-tennis .winBtns button{min-width:130px;height:42px;padding:0 18px;background:#fff;border:1px solid #3A3345;border-radius:8px;font-size:15px;color:#222;letter-spacing:.04em;transition:transform .15s,background .15s}
+.game-tennis .winBtns button:hover{transform:translateY(-2px)}
+.game-tennis .winBtns .again{background:#C9B6EE}
+.game-tennis .winBtns .again:hover{background:#D6C6F3}
+.game-tennis #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;z-index:1}
+.game-tennis #cam.on{opacity:1}
+.game-tennis canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.game-tennis #sh{z-index:2}
+.game-tennis #gl{z-index:3}
+.game-tennis #occ{z-index:4}
+.game-tennis #fx{z-index:5}
+.game-tennis .modeBtn{position:absolute;z-index:10;left:50%;bottom:56px;width:95px;height:38px;margin-left:-47px;background:#fff;border:1px solid #3A3345;border-radius:8px;
+  font-size:15px;color:#222;line-height:36px;text-align:center}
+.game-tennis .modeBtn:disabled{cursor:wait}
+
+
+/* ---------- 2. 사이트에 맞추는 설정 ---------- */
+body:has(.game-tennis) { overflow: hidden; }
+.game-tennis { font-family: var(--font-text); }
+/* 게임 화면은 사이트 헤더 바로 아래부터 */
+.game-tennis #stage { top: var(--header-h); }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-tennis) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-tennis) .side-nav.is-open { transform: none; }

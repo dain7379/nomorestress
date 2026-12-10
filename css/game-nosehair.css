@@ -1,0 +1,121 @@
+/* =============================================================
+   NO MORE STRESS — 코털 뽑기 · NOSE HAIR 디자인 (game/game-nosehair.html 전용)
+   -------------------------------------------------------------
+   목차
+   1. 사이트에 맞추는 설정 (헤더 아래 고정 · 메뉴 배경)
+   2. 위쪽 막대 — 통계 · 버튼
+   3. 게임 화면 (캔버스 · 숨겨 둔 웹캠 영상)
+   4. 안내 문구 · 캠 상태 · 손 인식 상태 · 알림
+   5. 모바일
+   모든 규칙은 .game-nosehair 안에서만 적용돼요. (공통 헤더에 영향 없음)
+   ============================================================= */
+
+
+/* ---------- 1. 사이트에 맞추는 설정 ---------- */
+body:has(.game-nosehair) { overflow: hidden; }
+.game-nosehair .nh {
+  position: fixed;
+  top: var(--header-h); left: 0; right: 0; bottom: 0;
+  display: flex; flex-direction: column;
+  background: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--font-text);
+  user-select: none; -webkit-user-select: none;
+}
+.game-nosehair .nh * { box-sizing: border-box; }
+/* 넓은 화면에서도 햄버거 메뉴 뒤에 배경을 깔아 게임 화면과 겹치지 않게 */
+body:has(.game-nosehair) .side-nav {
+  width: min(320px, 100vw);
+  background: var(--c-bg);
+  border-right: 1.5px solid var(--c-line);
+  transform: translateX(-101%);
+  transition: transform .45s var(--ease-out);
+}
+body:has(.game-nosehair) .side-nav.is-open { transform: none; }
+
+
+/* ---------- 2. 위쪽 막대 — 통계 · 버튼 ---------- */
+.game-nosehair .nh__bar {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px 24px;
+  padding: 12px clamp(16px, 3vw, 40px);
+  border-bottom: 1.5px solid var(--c-text-15);
+}
+.game-nosehair .nh__stats { display: flex; gap: 28px; margin: 0; padding: 0; list-style: none; }
+.game-nosehair .nh__stats li { display: flex; flex-direction: column; gap: 2px; }
+.game-nosehair .nh__stats span { font-size: 11px; letter-spacing: .04em; color: var(--c-text-60); }
+.game-nosehair .nh__stats b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+.game-nosehair .nh__btns { display: flex; flex-wrap: wrap; gap: 8px; }
+.game-nosehair .nh__btn {
+  height: 38px; padding: 0 16px;
+  border: 1.5px solid var(--c-text); border-radius: 10px;
+  background: var(--c-bg); color: var(--c-text);
+  font-size: 13px; font-weight: 600; letter-spacing: .04em;
+  transition: background-color .2s ease, color .2s ease, transform .15s ease;
+}
+.game-nosehair .nh__btn:hover { transform: translateY(-1px); }
+.game-nosehair .nh__btn[aria-pressed="true"] { background: var(--c-text); color: var(--c-bg); }
+
+
+/* ---------- 3. 게임 화면 ---------- */
+.game-nosehair .nh__play { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.game-nosehair .nh__canvas {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block;
+  touch-action: none;
+}
+/* 영상은 캔버스에 그려서 보여줘요. 휴대폰에서도 재생되도록 아주 작게 숨겨 둬요 */
+.game-nosehair .nh__video {
+  position: absolute; left: 0; top: 0;
+  width: 2px; height: 2px;
+  opacity: 0; pointer-events: none;
+}
+
+
+/* ---------- 4. 안내 문구 · 캠 상태 · 알림 ---------- */
+.game-nosehair .nh__hint {
+  position: absolute; left: 50%; bottom: 28px;
+  margin: 0; padding: 8px 16px;
+  transform: translateX(-50%);
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: var(--c-bg);
+  font-size: 14px; white-space: nowrap;
+  pointer-events: none;
+  animation: nh-bob 1.6s ease-in-out infinite;
+  transition: opacity .4s ease;
+}
+.game-nosehair .nh__hint.is-out { opacity: 0; animation: none; }
+@keyframes nh-bob { 50% { transform: translate(-50%, -4px); } }
+
+.game-nosehair .nh__chip {
+  position: absolute; left: 16px; top: 16px;
+  margin: 0; padding: 6px 12px;
+  border: 1.5px solid var(--c-text); border-radius: 999px;
+  background: var(--c-bg);
+  font-size: 13px;
+  pointer-events: none;
+}
+.game-nosehair .nh__chip--hand { top: 56px; }   /* 얼굴 상태 바로 아래 */
+.game-nosehair .nh__toast {
+  position: absolute; left: 50%; top: 16px;
+  max-width: calc(100% - 32px);
+  margin: 0; padding: 10px 16px;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  background: var(--c-text); color: var(--c-bg);
+  font-size: 14px; text-align: center; word-break: keep-all;
+}
+.game-nosehair .nh__chip[hidden],
+.game-nosehair .nh__toast[hidden] { display: none; }
+
+
+/* ---------- 5. 모바일 ---------- */
+@media (max-width: 600px) {
+  .game-nosehair .nh__bar { padding: 10px 14px; }
+  .game-nosehair .nh__btn { height: 34px; padding: 0 12px; font-size: 12px; }
+  .game-nosehair .nh__hint { bottom: 18px; font-size: 13px; }
+  .game-nosehair .nh__chip { left: 10px; top: 10px; font-size: 12px; }
+  .game-nosehair .nh__chip--hand { top: 44px; }
+}
