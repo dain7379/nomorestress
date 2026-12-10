@@ -448,6 +448,7 @@ window.addEventListener('scroll', spy, { passive: true });
 const PAGES = ['home', 'analyze', 'solution', 'chart'];
 let gtoastTimer;
 function showPage(page) {
+  if (page === 'game') { location.href = 'game.html'; return; }   // [GAME 이식] GAME 은 따로 된 페이지(game.html)로 이동
   if (!PAGES.includes(page)) {
     $('#gtoast').classList.add('show');
     clearTimeout(gtoastTimer); gtoastTimer = setTimeout(() => $('#gtoast').classList.remove('show'), 1800);
@@ -506,6 +507,7 @@ function renderResult({ type = 'smash', name = USER.name, score = null } = {}) {
   const T = RESULT_TYPES[type], S = STRESS_TYPES[type];
   if (!T || !S) { console.error(`[result] 알 수 없는 유형: "${type}" — 사용 가능: ${Object.keys(RESULT_TYPES).join(', ')}`); return; }
   currentResult = { type, name, score };
+  try { localStorage.setItem('nms-rec-type', S.release); } catch (e) {}   // [GAME 이식] GAME 메인이 추천 유형(SMASH 등)을 먼저 보여주도록 저장
   const fill = str => String(str || '').replaceAll('{name}', name);
   $('#arName').textContent = name;
   $('#arType').textContent = S.ko;
