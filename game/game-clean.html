@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TIDY UP — NO MORE STRESS</title>
+  <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="../css/game-clean.css?v=20261207a">
+</head>
+<body>
+
+  <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
+       파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
+
+  <!-- GAME — 청소 · 정리하기 (창문 닦기)
+       게임 코드는 js/game-clean.js, 창문 밖 풍경 사진은 assets/images/clean-window.jpg
+       이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
+       헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
+  <main class="page game-clean">
+    <div id="stage" class="off">
+      <canvas id="bg" class="layer"></canvas>
+      <video id="cam" playsinline muted></video>
+      <canvas id="dirt" class="layer"></canvas>
+      <canvas id="fx" class="layer"></canvas>
+      <div id="clear" class="clear">CLEAR!</div>
+      <div id="toast" class="toast"></div>
+      <button id="camBtn" class="modeBtn" type="button">CAM ON</button>
+      <!-- 가방 버튼: 누르면 아이템 목록(먼지털이 · 걸레)이 열리고 닫혀요 -->
+      <button id="bagBtn" class="bagBtn" type="button" aria-label="아이템 목록"><svg viewBox="0 0 24 24" fill="none" stroke="#222" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5h16l-1.2 11a1.6 1.6 0 0 1-1.6 1.5H6.8a1.6 1.6 0 0 1-1.6-1.5z"/><path d="M8.5 8.5V7a3.5 3.5 0 0 1 7 0v1.5"/><path d="M9 13h6"/></svg></button>
+      <div id="bagPanel" class="bagPanel" hidden>
+        <button id="tileDuster" class="tile" type="button" aria-label="먼지털이"><img alt=""></button>
+        <button id="tileCloth" class="tile" type="button" aria-label="걸레"><img alt=""></button>
+      </div>
+    </div>
+
+    <!-- 시작 선택창: 캠 켜고 / 캠 없이 (디자인: css/game-common.css 4번 구역, 동작: js/game-common.js 3번 구역) -->
+    <div class="game-start" id="gameStart" data-cam-click="#camBtn">
+      <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
+        <p class="game-start__kick">TIDY UP · CAM CHECK</p>
+        <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
+        <ul class="game-start__list">
+          <li>창문에 쌓인 먼지 · 거미줄 · 얼룩을 깨끗이 닦아 보세요. 먼지털이는 먼지와 거미줄, 걸레는 얼룩을 지워요.</li>
+          <li><b>캠 없이 하기</b>: 오른쪽 아래 가방에서 도구를 골라 들고, 누른 채 문질러요. 도구 칸을 다시 누르면 넣어요.</li>
+          <li><b>캠 켜고 하기</b>: 도구 칸을 누르거나 손가락으로 집으면 도구가 손을 따라와요. 손을 움직여 닦아요.</li>
+        </ul>
+        <p class="game-start__privacy">캠을 켜면 카메라 권한을 요청해요. 영상은 이 브라우저 화면에만 보이고, 녹화하거나 어디에도 저장·전송하지 않아요. 손 움직임도 이 브라우저 안에서만 분석해요. 아래 CAM OFF 버튼으로 언제든 끌 수 있어요.</p>
+        <div class="game-start__btns">
+          <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
+          <button class="game-start__ghost" type="button" data-mode="screen">캠 없이 하기</button>
+          <button class="game-start__go" type="button" data-mode="cam">캠 켜고 하기</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
+  <script type="module" src="../js/game-clean.js?v=20261208i"></script>
+</body>
+</html>

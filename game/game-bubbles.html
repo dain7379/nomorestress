@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BUBBLE BLOW — 웹캠 × 손 × 입 — NO MORE STRESS</title>
+  <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="../css/game-bubbles.css?v=20261208i">
+  <!-- 3D(Three.js)와 손·얼굴 인식(MediaPipe) 프로그램 주소 — 버전 고정 -->
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+    "@mediapipe/tasks-vision": "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs"
+  }
+}
+</script>
+</head>
+<body>
+
+  <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
+       파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
+
+  <!-- GAME · ENJOY — 비눗방울 불기 (BUBBLE BLOW — 웹캠 × 손 × 입)
+       게임 코드는 js/game-bubbles.js, 디자인은 css/game-bubbles.css
+       이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
+       헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
+  <main class="page game-bubbles">
+    <div id="stage">
+      <div id="bg"></div>
+      <video id="cam" playsinline muted></video>
+      <canvas id="gl" class="layer"></canvas>
+      <canvas id="occ" class="layer"></canvas>
+      <canvas id="fx" class="layer"></canvas>
+      <div id="hint">비눗방울 스틱을 입에 갖다 대세요</div>
+      <button id="camBtn" class="modeBtn">CAM ON</button>
+    </div>
+    <div id="bgPicker" aria-label="배경 선택">
+      <button class="bgAdd" id="bgAdd" title="배경 이미지 추가" aria-label="배경 이미지 추가">+</button>
+      <input type="file" id="bgFile" accept="image/*" multiple hidden>
+    </div>
+    <!-- 시작 선택창: 캠 켜고 / 캠 없이 (디자인: css/game-common.css 4번 구역, 동작: js/game-common.js 3번 구역) -->
+    <div class="game-start" id="gameStart" data-cam-click="#camBtn">
+      <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
+        <p class="game-start__kick">BUBBLE BLOW · CAM CHECK</p>
+        <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
+        <ul class="game-start__list">
+          <li><b>캠 없이 하기</b>: <b>스페이스 바</b>를 누르면 비눗방울이 나와요. 떠다니는 비눗방울은 마우스로 톡 터뜨려요. 아래 사진 칸에서 배경도 바꿀 수 있어요.</li>
+          <li><b>캠 켜고 하기</b>: 손을 쥐어 비눗방울 막대를 잡고, 고리를 입 앞에 갖다 대면 비눗방울이 나와요. 손가락으로 톡 터뜨려요.</li>
+        </ul>
+        <p class="game-start__privacy">캠을 켜면 카메라 권한을 요청해요. 영상은 이 브라우저 화면에만 보이고, 녹화하거나 어디에도 저장·전송하지 않아요. 손 · 입 움직임도 이 브라우저 안에서만 분석해요. 아래 CAM OFF 버튼으로 언제든 끌 수 있어요.</p>
+        <div class="game-start__btns">
+          <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
+          <button class="game-start__ghost" type="button" data-mode="screen">캠 없이 하기</button>
+          <button class="game-start__go" type="button" data-mode="cam">캠 켜고 하기</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
+  <script type="module" src="../js/game-bubbles.js?v=20261208i"></script>
+</body>
+</html>

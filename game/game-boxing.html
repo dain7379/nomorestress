@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PUNCHING BAG GAME — NO MORE STRESS</title>
+  <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="../css/game-boxing.css?v=20261210d">
+</head>
+<body>
+
+  <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
+       파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
+
+  <!-- GAME · RELEASE — 복싱 (PUNCHING BAG GAME)
+       게임 코드는 js/game-boxing.js, 디자인은 css/game-boxing.css
+       캠을 쓸지(NORMAL / WEBCAM MODE)는 게임 첫 화면에서 골라요.
+       이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
+       헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
+  <main class="page game-boxing">
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="stage" id="stage">
+      <div class="vign"></div>
+      <div class="fx-layer" id="fx"></div>
+      <div class="veil" id="veil"></div>
+      <!-- 효과음 버튼 (원래는 게임 메뉴 안에 있었어요) -->
+      <div class="snd-wrap"><button class="cbtn" id="soundBtn" aria-pressed="true">SOUND <b>ON</b></button></div>
+
+      <!-- HUD (게임 중) -->
+      <div class="hud" id="hud" hidden>
+        <div class="grp">
+          <span class="chip"><small>SCORE</small><b class="font-display" id="hScore">0</b></span>
+          <span class="chip"><small>HITS</small><b class="font-display" id="hHits">0</b></span>
+          <span class="chip" id="chipCombo"><small>COMBO</small><b class="font-display" id="hCombo">0</b></span>
+          <span class="chip"><small>BEST</small><b class="font-display" id="hBest">0</b></span>
+        </div>
+        <div class="hud-btns"><button class="cbtn dark font-display" id="pauseBtn">PAUSE</button><button class="cbtn stop font-display" id="stopBtn" aria-label="지금 샌드백을 터뜨리고 끝내기"><i aria-hidden="true"></i>STOP</button></div>
+      </div>
+      <!-- 목표 점수 진행 바 (도달하면 샌드백 자동 폭발) -->
+      <div class="goal-bar" id="goalBar" hidden><small class="font-display">EXPLODES AT <span id="goalTxt">7,500</span></small><div class="gb-track"><i id="goalFill"></i></div></div>
+      <div class="combo-big" id="comboBig" aria-hidden="true"><b class="font-display" id="comboNum">0</b><small class="font-display">COMBO</small></div>
+      <p class="hint" id="hint" hidden></p>
+
+      <!-- 웹캠 미리보기 (WEBCAM MODE) -->
+      <div class="cam-prev" id="camPrev" hidden><video id="camVideo" playsinline muted></video><canvas id="camDraw"></canvas><span class="st" id="camSt">손을 화면에 보여 주세요</span></div>
+      <!-- 손캠 미리보기 ON/OFF (WEBCAM MODE에서만 표시 · 카메라와 손 추적은 계속 동작) -->
+      <button class="cam-toggle font-display" id="camToggle" type="button" aria-pressed="true" aria-controls="camPrev" hidden><i aria-hidden="true"></i>HAND CAM <b>ON</b></button>
+
+      <!-- MAIN SCREEN -->
+      <section class="screen main" id="mainScreen" aria-labelledby="brandTitle">
+        <div class="t-head">
+          <h1 class="brand font-display" id="brandTitle">복싱</h1>
+          <p class="sub font-display">PUNCHING BAG GAME</p>
+          <p class="intro" id="introTxt">시간 제한 없이, 마음껏 두드려 보세요.</p>
+        </div>
+        <div class="modes">
+          <button class="mode-btn" data-mode="normal"><b class="font-display">NORMAL MODE</b><small>MOUSE</small></button>
+          <button class="mode-btn" data-mode="webcam"><b class="font-display">WEBCAM MODE</b><small>HAND TRACKING</small></button>
+        </div>
+      </section>
+
+      <!-- BAG SELECTION -->
+      <section class="screen select out" id="selectScreen" aria-labelledby="selTitle">
+        <div class="s-head"><h2 class="s-title font-display" id="selTitle">CHOOSE YOUR BAG</h2><span class="s-mode font-display" id="selMode">NORMAL MODE</span></div>
+        <div class="labels" id="bagLabels" role="radiogroup" aria-label="샌드백 선택"></div>
+        <div class="s-foot"><button class="ghost font-display" id="backBtn">BACK</button><button class="go font-display" id="startBtn">START GAME</button></div>
+      </section>
+
+      <!-- WEBCAM PERMISSION -->
+      <div class="overlay dim" id="camBox" hidden>
+        <div class="card" role="dialog" aria-labelledby="camTitle">
+          <p class="kick font-display">CAMERA CHECK</p>
+          <h2 class="h2 font-display" id="camTitle">카메라를 켜 주세요</h2>
+          <p class="cam-one">손과 팔이 보이게 조금 떨어져서, 주먹을 카메라 쪽으로 뻗어 보세요.</p>
+          <p class="privacy">영상은 이 브라우저에서 손 인식에만 쓰이고, 저장·전송되지 않아요.</p>
+          <p class="status" id="camMsg"></p>
+          <div class="btns"><button class="ghost" id="camBack">뒤로</button><button class="ghost" id="camNormal" hidden>NORMAL MODE로 하기</button><button class="go" id="camAllow">카메라 켜기</button></div>
+        </div>
+      </div>
+      <div class="overlay" id="countBox" hidden><b class="font-display" id="countNum">3</b></div>
+      <div class="overlay dim" id="pauseBox" hidden>
+        <div class="card pause-card" role="dialog" aria-labelledby="pauseTitle">
+          <b class="font-display pause-title" id="pauseTitle">PAUSED</b>
+          <p class="pause-sub">게임이 잠시 멈췄어요.</p>
+          <div class="pause-btns"><button class="go" id="resumeBtn">RESUME</button><button class="ghost" id="quitBtn">메인 화면으로</button></div>
+        </div>
+      </div>
+      <!-- 스트레스 해소도 (1~10 슬라이더) -->
+      <div class="overlay dim" id="surveyBox" hidden>
+        <form class="card survey" id="surveyForm" role="dialog" aria-labelledby="svTitle" novalidate>
+          <h2 class="h2 sv-q font-display" id="svTitle">How much stress did you release?</h2>
+          <p class="sv-ko">스트레스가 얼마나 해소되셨나요?</p>
+          <output class="sv-num font-display" id="svNum" for="svRange" aria-live="polite">5</output>
+          <p class="sv-line" id="svLine">어느 정도 해소되었어요</p>
+          <input class="sv-range" id="svRange" type="range" min="1" max="10" step="1" value="5" aria-describedby="svEnds">
+          <p class="sv-ends" id="svEnds"><span>1 · 그대로</span><span>완전 해소 · 10</span></p>
+          <button class="go sv-done font-display" id="svDone" type="submit">DONE</button>
+        </form>
+      </div>
+      <!-- 최종 결과 -->
+      <div class="overlay dim" id="endBox" hidden>
+        <div class="card result" role="dialog" aria-labelledby="endTitle">
+          <b class="over font-display" id="endTitle">YOU DID IT!</b>
+          <p class="fk sub2 font-display">STRESS RELIEF COMPLETED</p>
+          <p class="final relief font-display"><span id="eRelief">0</span><small>/ 10</small></p>
+          <p class="msg" id="eMsg"></p>
+          <dl>
+            <div><dt class="font-display">TOTAL SCORE</dt><dd class="font-display" id="eScore">0</dd></div>
+            <div><dt class="font-display">TOTAL HITS</dt><dd class="font-display" id="eHits">0</dd></div>
+            <div><dt class="font-display">BEST COMBO</dt><dd class="font-display" id="eBest">0</dd></div>
+            <div><dt class="font-display">SELECTED BAG</dt><dd class="font-display" id="eBag">CUTE</dd></div>
+          </dl>
+          <div class="btns res3"><button class="go" id="changeBtn">CHOOSE ANOTHER BAG</button><button class="ghost" id="otherGameBtn">PLAY ANOTHER GAME</button><button class="ghost" id="homeBtn">HOME</button></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
+  <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
+  <script src="../js/game-boxing.js?v=20261210d"></script>
+</body>
+</html>
