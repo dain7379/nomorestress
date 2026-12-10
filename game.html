@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GAME · NO MORE STRESS</title>
+  <link rel="stylesheet" href="css/game-common.css">   <!-- 게임 공통 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="css/game.css">          <!-- GAME 메인 전용 -->
+</head>
+<body>
+
+  <!-- GAME 메인
+       - 헤더는 js/game-common.js 가 맨 위에 넣어 줘요. (메뉴 이름 · 주소도 거기 1번 구역)
+       - 왼쪽: 유형별 게임 썸네일 (js/game.js 1번 구역의 목록으로 그려요)
+       - 오른쪽: 고른 게임의 설명과 '시작하기' 버튼 (화면이 좁으면 숨기고, 카드를 누르면 바로 게임으로 가요) -->
+  <main class="page gl">
+    <div id="list"></div>
+    <aside class="panel" id="panel" aria-live="polite" aria-label="선택한 게임">
+      <div class="p-head"><img id="pChar" alt=""><div><div class="p-cat font-display" id="pCat"></div><div class="p-name font-display" id="pName"></div></div></div>
+      <div class="p-shot"><img alt=""><img alt=""></div>
+      <p class="p-desc" id="pDesc"></p>
+      <p class="p-sub" id="pSub"></p>
+      <a class="p-go font-display" id="pGo" href="#">시작하기 <svg width="18" height="12" viewBox="0 0 18 12" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M0 6h16M11.5 1.5 16 6l-4.5 4.5"/></svg></a>
+    </aside>
+    <p class="toast" id="toast" role="status"></p>
+  </main>
+
+  <script src="js/game-common.js"></script>   <!-- 헤더 · 공통 도우미 (먼저) -->
+  <script src="js/game.js"></script>
+</body>
+</html>
