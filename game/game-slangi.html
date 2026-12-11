@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>슬랑이 왁뿌 — NO MORE STRESS</title>
   <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
-  <link rel="stylesheet" href="../css/game-slangi.css?v=20261211b">
+  <link rel="stylesheet" href="../css/game-slangi.css?v=20261211c">
 </head>
 <body>
 
@@ -40,6 +40,11 @@
         <video class="sl__camvideo" id="camVideo" playsinline muted aria-hidden="true"></video>
         <canvas class="sl__camlayer" id="camLayer" aria-hidden="true"></canvas>
         <p class="sl__camstat" id="camStat" role="status" hidden></p>
+        <!-- 웹캠 디버그 창 (개발 · 테스트용 — js/game-slangi.js 17번 구역 CAMCFG.DEBUG 를 false 로 하면 숨겨요) -->
+        <div class="sl__camdebug" id="camDebug" hidden aria-hidden="true">
+          <canvas id="camDebugCanvas" width="240" height="135"></canvas>
+          <pre id="camDebugText"></pre>
+        </div>
 
         <!-- 2-1. 위쪽 가운데: 안내 · 왁스 굳는 상태 -->
         <p class="sl__hint" id="slHint" hidden></p>
@@ -121,7 +126,7 @@
           <li>슬랑이를 꾹 눌러 오른쪽 뒤 <b>왁스통</b>으로 옮겨 담갔다 꺼내요. 담그고 있으면 저절로 돌면서 골고루 코팅돼요.</li>
           <li>슬랑이를 <b>빠르게 끌면 돌아가고</b>, <b>꾹 누른 채 끌면 옮겨져요</b>. 아래 WAX 에서 색을 바꾸면 여러 겹으로 입힐 수 있어요.</li>
           <li>왁스가 굳으면 <b>톡 · 꾹 눌러 깨뜨리거나</b>, 왼쪽 아래 <b>껍질 벗기기</b>로 쭉 벗겨 보세요. 흩어진 조각은 <b>왁스 조각 치우기</b>로 정리해요.</li>
-          <li><b>캠 모드</b>: 검지를 펴서 슬랑이에 대면 손가락으로 만질 수 있어요. 잠깐 대고 있으면 잡히고, 검지를 접으면 놓아요.</li>
+          <li><b>캠 모드</b>: 검지로 슬랑이를 만지고, 슬랑이 위에서 <b>엄지와 검지를 모으면 집혀요</b>. 집은 채로 손을 움직이면 옮겨지고, 벌리면 놓아요.</li>
         </ul>
         <div class="game-start__btns">
           <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
@@ -135,6 +140,6 @@
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
-  <script src="../js/game-slangi.js?v=20261211h"></script>
+  <script src="../js/game-slangi.js?v=20261211i"></script>
 </body>
 </html>
