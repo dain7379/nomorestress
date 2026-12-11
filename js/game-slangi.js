@@ -74,6 +74,7 @@ const WAX_ROUGH = { gloss: 0.1, matte: 0.72 };               // 굳은 뒤 거�
 // 왁스 굳는 시간 (초): 꺼낸 뒤 HARD_START 초부터 굳기 시작해 HARD_FULL 초에 다 굳어요
 const HARD_START = 1.0;
 const HARD_FULL = 5.0;
+const HARD_BREAK = 0.6;   // 다 굳는 시간의 이만큼(60%)만 지나도 깨뜨리거나 벗길 수 있어요
 const LAYER = 0.024;      // 한 번 담글 때 붙는 왁스 두께
 const SKIN_T = 0.055;     // 고무 외피 두께
 
@@ -1165,7 +1166,7 @@ function triHard(s, tri) {
   let ok = 0;
   for (let k = 0; k < 3; k++) {
     const v = s.index[tri * 3 + k];
-    if (s.thick[v] > 0.006 && s.walpha[v] > 0.05 && t - s.coatT[v] > HARD_FULL * 0.85) ok++;
+    if (s.thick[v] > 0.006 && s.walpha[v] > 0.05 && t - s.coatT[v] > HARD_FULL * HARD_BREAK) ok++;
   }
   return ok >= 2;
 }
@@ -1188,8 +1189,8 @@ function triCovered(s, tri) {
    떨어진 조각은 두께가 있는 3D 조각이 되어 테이블에 굴러 남아요. */
 // 깨기 설정 (숫자만 고쳐요)
 const BREAK = {
-  delay: 0.4,        // 꾹 누르고 이만큼(초)은 압력이 오르지 않아요 (그 사이에 끌면 옮기기 · 11번 구역)
-  pressTime: 0.75,   // 그 뒤 이만큼(초) 더 누르고 있으면 압력이 꽉 차서 깨져요
+  delay: 0.2,        // 꾹 누르고 이만큼(초)은 압력이 오르지 않아요 (그 사이에 끌면 옮기기 · 11번 구역)
+  pressTime: 0.55,   // 그 뒤 이만큼(초) 더 누르고 있으면 압력이 꽉 차서 깨져요 (꾹 누르고만 있어도 깨져요)
   tap: 0.32,         // 톡 짧게 눌렀을 때의 압력
   branches: [3, 6],  // 한 번에 뻗는 금 갈래 수 (최소 ~ 최대)
   crackLen: 11,      // 압력이 꽉 찼을 때 금 한 갈래 길이 (경계선 칸 수)
@@ -2977,7 +2978,7 @@ function frame() {
       glBox.classList.add('is-ready');
       s.squash.vel -= 0.35;
       sndGrabReady();
-      if (!state.moveHintShown) { state.moveHintShown = true; showHint('꾹 — 이대로 끌면 슬랑이를 옮길 수 있어요.'); }
+      if (!state.moveHintShown && !pointer.hard) { state.moveHintShown = true; showHint('꾹 — 이대로 끌면 슬랑이를 옮길 수 있어요.'); }   // 굳은 왁스 위에서는 깨지는 중이라 안내하지 않아요
     }
     // 휙 돌린 뒤 남은 회전
     if (s.spin && !s.held && !(pointer && pointer.mode === 'rotate')) {
@@ -3062,7 +3063,9 @@ window.getSlangiGameResult = getSlangiGameResult;
 
    손 상태 (한 번에 하나만)
    - 기본 : 손가락 위치만 따라가요 (작은 동그라미)
-   - 터치 : 검지를 펴서 슬랑이에 대면 눌려요 · 대고 빠르게 움직이면 돌아가요 · 굳은 왁스는 꾹 / 쓸어내리면 깨져요
+            슬랑이 앞에서 검지를 휙 휘두르면 대지 않아도 돌아가요 (멈추면 조금 더 돌다 멈춰요)
+   - 터치 : 검지를 펴서 슬랑이에 대면 눌려요 · 대고 빠르게 움직이면 돌아가요
+            굳은 왁스는 닿는 순간 금이 가고, 꾹 대고 있거나 쓸어내리면 깨져요 (손이 조금 흔들려도 괜찮아요)
             (터치만으로는 잡히지 않아요)
    - 집기 : 슬랑이 위에서 엄지와 검지 끝을 모으면 잡혀요
    - 이동 : 집은 채로 손을 움직이면 슬랑이가 따라와요 · 손을 올리면 들리고, 내리면 바닥에 앉아요
@@ -3081,7 +3084,7 @@ window.getSlangiGameResult = getSlangiGameResult;
 
 /* 17-1 설정값 */
 const CAMCFG = {
-  DEBUG: true,        // 디버그 창 (왼쪽 아래 · 손 마디 · 엄지-검지 거리 · 상태) — 게임으로 낼 때는 false
+  DEBUG: false,       // 디버그 창 (왼쪽 아래 · 손 마디 · 엄지-검지 거리 · 상태) — 손 인식을 점검할 때만 true
   MP_URL: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
   MP_WASM: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
   HAND_MODEL: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
@@ -3101,8 +3104,13 @@ const CAMCFG = {
   CURL_MS: 160,       // 터치 중 검지를 이만큼 접고 있으면 뗀 것
   STILL_MS: 320,      // 돌리는 중 검지가 이만큼 멈춰 있으면 돌리기 끝
   TAP_TURN: 1.5,      // 짧게 대었다 떼면 이만큼 살짝 돌아가요
-  SCRAPE_PX: 46,      // 굳은 왁스를 쓸어내릴 때 이만큼(화면 px) 지날 때마다 금이 가요
-  FLICK: 900,         // 검지가 이보다 빠르면(px/초) 쓸기 대신 돌리기
+  SCRAPE_PX: 30,      // 굳은 왁스를 쓸어내릴 때 이만큼(화면 px) 지날 때마다 금이 가요
+  FLICK: 600,         // 굳은 왁스 위에서 검지가 이보다 빠르면(px/초) 쓸기 대신 돌리기
+  SWIPE: 420,         // 슬랑이 근처에서 검지를 이보다 빠르게(px/초) 휘두르면 바로 돌아가요 (대지 않아도)
+  SWIPE_TURN: 0.012,  // 휘두른 거리(px)당 도는 각도 (라디안)
+  SWIPE_REST: 400,    // 휘두르기를 멈춘 뒤 이만큼(ms)은 닿기로 보지 않아요
+  TURN_SPEED: 260,    // 터치 중 검지가 이보다 빠르거나(px/초)
+  TURN_DIST: 40,      //   이만큼(px) 넘게 움직여야 돌리기 시작 (손 떨림으로는 안 돌아가요)
   BTN_MS: 700,        // 버튼 위에 검지를 이만큼 대고 있으면 눌러요
   RELEASE_SHOW: 450   // '놓기' 상태를 이만큼(ms) 보여 주고 '기본'으로
 };
@@ -3235,6 +3243,7 @@ function camFeed(lm, now) {
   }
   const moved = cam.tip ? _cd2(tip, cam.tip) : 0;
   cam.tip = tip; cam.pin = pin; cam.pt = now;
+  if (cam.state !== 'idle' && cam.state !== 'release') { cam.prevTip = { x: tip.x, y: tip.y }; cam.swiping = false; }
   cam.ext = _cd2(lm[8], lm[0]) > _cd2(lm[6], lm[0]) * CAMCFG.EXT;
   // 엄지-검지 거리 (손 크기에 대한 비율) · 모음 / 벌림은 기준을 따로 둬서 떨려도 바뀌지 않게
   cam.pinchRatio = _cd2(P[4], P[8]) / cam.size;
@@ -3256,8 +3265,40 @@ function camFeed(lm, now) {
 }
 
 /* 17-5 터치 (검지) — 마우스로 누른 것과 같은 조작 (단, 터치로는 옮기지 않아요) */
+// 화면에서 슬랑이 가운데 · 반지름 (휘둘러 돌리기 범위)
+function camSlangiCircle() {
+  if (!S) return null;
+  const r = renderer.domElement.getBoundingClientRect();
+  const c = S.pos.clone(); c.y = S.pos.y + S.low + (S.high - S.low) * 0.5;
+  const e = c.clone().add(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(S.horiz + 0.15));
+  const a = c.project(camera), b = e.project(camera);
+  const ax = (a.x + 1) / 2 * r.width, ay = (1 - a.y) / 2 * r.height, bx = (b.x + 1) / 2 * r.width, by = (1 - b.y) / 2 * r.height;
+  return { x: ax, y: ay, r: Math.hypot(bx - ax, by - ay) };
+}
+// 슬랑이 근처에서 검지를 빠르게 휘두르면 → 대지 않아도 바로 돌아가요 (멈추면 조금 더 돌다 멈춰요)
+function camSwipe(tip, now) {
+  const circ = camSlangiCircle();
+  const near = circ && Math.hypot(tip.x - circ.x, tip.y - circ.y) < circ.r * 1.35;
+  const fast = cam.ext && !cam.pinched && cam.speed > CAMCFG.SWIPE && near && !pointer && S && !S.held;
+  if (fast && cam.prevTip) {
+    const dx = tip.x - cam.prevTip.x, dy = tip.y - cam.prevTip.y;
+    rotateBy(dx * CAMCFG.SWIPE_TURN, dy * CAMCFG.SWIPE_TURN * 0.5);   // 위아래는 덜 돌아가게 (뒤집히지 않게)
+    S.spin = null;
+    if (!cam.swiping) sndTwist(cam.speed);
+    cam.swiping = true; cam.swipeT = now; cam.hoverT = 0;
+    cam.why = '';
+  } else if (cam.swiping && now - cam.swipeT > 90) {
+    // 휘두르기 끝 → 남은 빠르기만큼 조금 더 돌다 멈춰요
+    cam.swiping = false;
+    if (S && !pointer) S.spin = { yaw: clamp(cam.vx * CAMCFG.SWIPE_TURN * 0.6, -SPIN.max, SPIN.max), pitch: clamp(cam.vy * CAMCFG.SWIPE_TURN * 0.3, -SPIN.max, SPIN.max) };
+  }
+  cam.prevTip = { x: tip.x, y: tip.y };
+  return cam.swiping;
+}
 function camIdleFeed(tip, now) {
   camButtons(tip, now);
+  if (camSwipe(tip, now)) return;     // 휘두르는 중에는 닿기로 보지 않아요
+  if (now - (cam.swipeT || 0) < CAMCFG.SWIPE_REST) { cam.hoverT = 0; return; }   // 휘두르고 바로 멈춘 곳은 닿기로 보지 않아요 (원치 않는 금 · 눌림 없게)
   const hit = cam.ext && !cam.pinched ? camHit(tip) : null;
   cam.overSlangi = !!hit;
   if (pointer) { cam.hoverT = 0; cam.why = '마우스로 만지는 중이에요'; return; }
@@ -3273,6 +3314,8 @@ function camStartTouch(p, now) {
   if (!pointer || pointer.id !== CAM_PID) return;
   pointer.noCarry = true;                 // 터치만으로는 잡히지 않아요 (집기로 옮겨요)
   camSet('touch');
+  // 굳은 왁스에 닿는 순간 바로 '톡' 금이 가요 (계속 대고 있으면 압력이 쌓여 깨져요)
+  if (pointer.hard && pointer.hit) { crackBurst(S, pointer.hit.rest, pointer.hit.restN, BREAK.tap); rebuildCracks(S); sndCrack(); }
   cam.downP = { x: p.x, y: p.y }; cam.downT = now; cam.leaveT = 0; cam.curlT = 0; cam.stillT = 0; cam.scrape = 0; cam.hoverT = 0;
 }
 function camTouchFeed(p, moved, now) {
@@ -3286,13 +3329,16 @@ function camTouchFeed(p, moved, now) {
   if (cam.leaveT && now - cam.leaveT > (mode === 'peel' ? 650 : CAMCFG.LEAVE_MS)) { camEndTouch(false); return; }
   // 굳은 왁스를 천천히 쓸어내리면 → 지나간 자리에 금이 가다 깨져요 (빠르면 돌리기)
   if (mode === 'object' && pointer.hard && cam.speed < CAMCFG.FLICK) {
-    if (!pointer.scraped && _cd2(p, cam.downP) > 14) { pointer.scraped = true; pointer.broke = true; }   // 쓸기 시작 → 누르는 압력은 멈춰요
+    // 손이 조금 흔들려도 돌아가지 않고 계속 '꾹' (누르는 압력이 쌓여 깨져요)
+    if (!pointer.scraped && _cd2(p, cam.downP) > 14) pointer.scraped = true;   // 쓸어내리기 시작
     if (pointer.scraped) {
       cam.scrape += moved;
-      if (hit && cam.scrape >= CAMCFG.SCRAPE_PX && triCovered(S, hit.tri)) { cam.scrape = 0; crackAt(S, hit.tri, hit.local, hit, 0.5); }
-      return;
+      if (hit && cam.scrape >= CAMCFG.SCRAPE_PX && triHard(S, hit.tri)) { cam.scrape = 0; crackAt(S, hit.tri, hit.local, hit, 0.6); }
     }
+    return;
   }
+  // 손이 조금 흔들리는 정도로는 돌아가지 않게: 빠르게 움직이거나 멀리 움직였을 때만 돌리기
+  if (mode === 'object' && cam.speed < CAMCFG.TURN_SPEED && _cd2(p, cam.downP) < CAMCFG.TURN_DIST) return;
   if (mode === 'rotate') {
     cam.stillT = cam.speed < 40 ? (cam.stillT || now) : 0;
     if (cam.stillT && now - cam.stillT > CAMCFG.STILL_MS) { camEndTouch(false); return; }
@@ -3304,7 +3350,7 @@ function camEndTouch(quiet) {
   if (cam.state !== 'touch') return;
   camSet('idle');
   if (!pointer || pointer.id !== CAM_PID) return;
-  const short = pointer.mode === 'object' && !pointer.scraped && performance.now() - pointer.t0 < GRAB_HOLD * 1000;
+  const short = pointer.mode === 'object' && !pointer.hard && !pointer.scraped && performance.now() - pointer.t0 < GRAB_HOLD * 1000;   // 굳은 왁스는 돌리지 않고 깨기만
   if (quiet) { pointer.lt = 0; pointer.broke = pointer.broke || pointer.hard; if (pointer.snd) { sndPressEnd(pointer.snd, 0, true); pointer.snd = null; } }
   camDispatch('pointerup', cam.tip || { x: 0, y: 0 });
   // 짧게 대었다 떼면 → 손가락이 움직인 쪽으로 살짝 돌아가요
@@ -3442,13 +3488,7 @@ function camDebug(now) {
     [4, 8].forEach(i => { g.fillStyle = cam.pinched ? COLOR_ACCENT : COLOR_POINT; g.beginPath(); g.arc(D[i].x, D[i].y, 4, 0, Math.PI * 2); g.fill(); });
   }
   // 글자
-  const ratio = seen ? cam.pinchRatio : null;
-  const lines = [
-    `상태: ${CAM_STATE_NAME[cam.state]}${seen ? '' : ' · 손 없음'}`,
-    `엄지-검지: ${ratio == null ? '-' : ratio.toFixed(2)} (모음 < ${CAMCFG.PINCH_ON} · 벌림 > ${CAMCFG.PINCH_OFF})`,
-    `검지 ${cam.ext ? '폄' : '접음'} · 슬랑이 위 ${cam.overSlangi || cam.state === 'pinch' || cam.state === 'move' ? 'O' : 'X'} · 인식 ${Math.round(cam.fps)}fps`,
-    cam.why ? `▶ ${cam.why}` : (cam.loading ? '▶ 손 인식 준비 중…' : '')
-  ];
+  const lines = [cam.why ? `▶ ${cam.why}` : (cam.loading ? '▶ 손 인식 준비 중…' : '')];
   camEl.dbgText.textContent = lines.filter(Boolean).join('\n');
 }
 function camSync() {
@@ -3459,20 +3499,45 @@ function camSync() {
   }
   camStatus(performance.now());
 }
+// 안내 글자: 지금 손 상태에 맞춰 '이렇게 하면 돼요'를 그때그때 보여 줘요 (아래 가운데)
+function camGuide(now) {
+  if (cam.starting) return '카메라 켜는 중…';
+  if (cam.loading) return '손 인식 준비 중…';
+  const seen = cam.raw && now - cam.seen < CAMCFG.LOST_GRACE;
+  if (!seen) return '카메라 앞에 손을 올려 주세요';
+  const st = cam.state;
+  if (st === 'move') {
+    if (dip.active) return '왁스에 담그는 중 — 잠깐 기다리면 골고루 코팅돼요 · 손가락을 벌리면 놓아요';
+    const nearPot = S && Math.hypot(S.pos.x - POT.x, S.pos.z - POT.z) < POT_OUT + S.horiz + 0.3;
+    return nearPot ? '왁스통 위에서 손을 내리면 담가져요' : '손을 움직이면 따라와요 · 올리면 들리고 내리면 앉아요 · 벌리면 놓아요';
+  }
+  if (st === 'pinch') return '집었어요! 그대로 손을 움직여 옮겨 보세요';
+  if (st === 'release') return '';
+  if (st === 'touch') {
+    if (pointer && pointer.hard) return '꾹 대고 있거나 쓸어내리면 왁스가 깨져요';
+    return '빠르게 움직이면 돌아가요 · 엄지와 검지를 모으면 집혀요';
+  }
+  if (cam.swiping) return '돌리는 중 — 멈추면 천천히 멈춰요';
+  if (cam.btn) return '버튼을 누르는 중… 잠깐만 대고 있어요';
+  if (cam.pinched) return '슬랑이 위에서 엄지와 검지를 모아야 집혀요';
+  if (!cam.ext) return '검지를 펴면 슬랑이를 만질 수 있어요';
+  if (cam.overSlangi || cam.hoverT) {
+    const hard = cam.tip && (() => { const h = camHit(cam.tip); return h && triHard(S, h.tri); })();
+    return hard ? '대고 꾹 누르면 굳은 왁스가 깨져요 · 휙 휘두르면 돌아가요' : '그대로 대면 눌러져요 · 휙 휘두르면 돌아가요';
+  }
+  return '검지를 슬랑이에 대거나, 슬랑이 앞에서 휙 휘두르면 돌아가요';
+}
 function camStatus(now) {
   if (!camEl.stat) return;
-  let t = '';
-  if (cam.starting) t = '카메라 켜는 중…';
-  else if (cam.on && cam.loading) t = '손 인식 준비 중…';
-  else if (cam.on) {
+  const t = cam.on || cam.starting ? camGuide(now) : '';
+  if (t !== camEl.stat.textContent) camEl.stat.textContent = t;
+  camEl.stat.hidden = !t;
+  if (cam.on) {
     const seen = now - cam.seen < CAMCFG.LOST_GRACE;
-    t = seen ? `손 · ${CAM_STATE_NAME[cam.state]}` : '손이 안 보여요';
-    const lost = !seen && now - Math.max(cam.seen, cam.onSince) > 2500;
-    if (lost && !cam.lostShown) { cam.lostShown = true; showHint('손이 보이지 않아요. 카메라 앞에 손을 올려 보세요. 마우스 · 터치로도 그대로 놀 수 있어요.'); }
+    const lost = !seen && now - Math.max(cam.seen, cam.onSince) > 4000;
+    if (lost && !cam.lostShown) { cam.lostShown = true; showHint('손이 보이지 않아요. 마우스 · 터치로도 그대로 놀 수 있어요.'); }
     if (seen) cam.lostShown = false;
   }
-  camEl.stat.textContent = t;
-  camEl.stat.hidden = !t || (CAMCFG.DEBUG && cam.on);   // 디버그 창이 켜져 있으면 거기에 보여요
 }
 function setupCam() {
   if (!camEl.btn) return;
