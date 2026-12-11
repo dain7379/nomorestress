@@ -9,7 +9,7 @@
    5. 아래 가운데: 왁스 막대 (색 · 투명도 · 광택)
    6. 설정 패널 (CUSTOMIZE)
    7. 모바일
-   8. 웹캠 모드 (손가락 끝 표시 · 상태)
+   8. 웹캠 모드 (손가락 끝 표시 · 안내 글자 · 디버그 창)
    모든 규칙은 .game-slangi 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
 
@@ -254,10 +254,12 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .sl__camvideo { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
 .game-slangi .sl__camlayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
 .game-slangi .sl__camstat {
-  position: absolute; left: 12px; top: 12px; z-index: 3; margin: 0;
-  padding: 6px 12px; border-radius: 999px;
+  /* 웹캠 모드 안내: 지금 손 상태에 맞춰 '이렇게 하면 돼요'를 보여 줘요 (아래 가운데) */
+  position: absolute; left: 50%; bottom: 66px; z-index: 3; margin: 0;
+  transform: translateX(-50%); max-width: calc(100% - 24px);
+  padding: 8px 16px; border-radius: 999px;
   background: var(--c-bg); border: 1.5px solid var(--c-text); color: var(--c-text);
-  font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none;
+  font-size: 13px; font-weight: 700; text-align: center; word-break: keep-all; pointer-events: none;
 }
 .game-slangi .sl__camstat[hidden] { display: none; }
 /* 디버그 창 (개발 · 테스트용): 왼쪽 아래, 버튼 위 */
@@ -270,6 +272,6 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .sl__camdebug canvas { display: block; width: 100%; height: auto; }
 .game-slangi .sl__camdebug pre { margin: 0; padding: 7px 10px 9px; font: 600 11px/1.5 var(--font-text); white-space: pre-wrap; }
 @media (max-width: 760px) {
-  .game-slangi .sl__camstat { top: 52px; left: 8px; font-size: 11px; }
+  .game-slangi .sl__camstat { bottom: 136px; font-size: 12px; padding: 7px 12px; }
   .game-slangi .sl__camdebug { left: 8px; bottom: 136px; width: 180px; }
 }
