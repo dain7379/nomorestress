@@ -72,14 +72,17 @@ const GRAVITY = {
 
 // 늘리기 (잡은 곳 + 주변이 점성 있게 딸려와요 — 8번 · 13번 구역)
 const STRETCH = {
-  near: 0.6,         // 잡은 곳 둘레 (천천히 당길 때) — 이 안은 손을 거의 그대로 따라와요
-  nearFast: 0.3,     // 빠르게 당길 때는 좁게 → 가늘고 길게 늘어나요
-  far: 1.25,         // 함께 딸려오는 주변 범위 (슬라임 반지름의 배수)
-  farW: 0.34,        // 천천히 당길 때 주변이 딸려오는 정도 (0 ~ 1)
-  farWFast: 0.14,    // 빠르게 당길 때 (주변이 미처 못 따라와요)
-  farK: 24,          // 주변이 따라오는 빠르기 (작을수록 늦게 · 끈적하게)
-  farKFast: 8,
-  backFar: 0.5,      // 놓았을 때 주변은 잡은 곳보다 이만큼 더 천천히 돌아와요
+  near: 0.85,        // 잡은 곳 둘레 (천천히 당길 때) — 이 안은 손을 거의 그대로 따라와요
+  nearFast: 0.5,     // 빠르게 당길 때는 조금 좁게 (그래도 굵게 이어져요)
+  far: 1.7,          // 함께 딸려오는 주변 범위 (슬라임 반지름의 배수 · 클수록 넓게)
+  farW: 0.58,        // 천천히 당길 때 주변이 딸려오는 정도 (0 ~ 1)
+  farWFast: 0.32,    // 빠르게 당길 때
+  farK: 14,          // 주변이 따라오는 빠르기 (작을수록 늦게 · 끈적하게)
+  farKFast: 6,
+  thin: 0.1,         // 늘어난 부분이 가늘어지는 정도 (천천히)
+  thinFast: 0.28,    //                              (빠르게) — 작을수록 굵게 이어져 끊어져 보이지 않아요
+  back: 0.7,         // 놓은 뒤 잡은 곳이 돌아오는 빠르기 (GRAVITY.backK 의 배수 · 작을수록 천천히)
+  backFar: 0.4,      // 주변은 잡은 곳보다 이만큼 더 천천히 돌아와요
   vol: 0.02,         // 늘어난 만큼 몸통이 살짝 줄어드는 정도 (부피 보존)
   volMax: 0.05
 };
@@ -1870,7 +1873,7 @@ function releasePressDef() {
 //  주변(fx · fy · fz): 같은 방향으로, 거리에 따라 약하게, 조금 늦게 따라와요 → 점성 있게 딸려오는 느낌
 function makeStretch(s, worldPoint) {
   const d = { type: 'stretch', c: s.mesh.worldToLocal(worldPoint.clone()), r: STRETCH.near,   // 지금 보이는 모양에서 잡은 곳 (접힌 뒤에도 손 방향 그대로)
-             thin: 0.25, ox: spring(0), oy: spring(0), oz: spring(0), k: 260, damp: 24,
+             thin: STRETCH.thin, ox: spring(0), oy: spring(0), oz: spring(0), k: 260, damp: 24,
              fx: spring(0), fy: spring(0), fz: spring(0), fk: STRETCH.farK, fdamp: 2 * Math.sqrt(STRETCH.farK) * 0.85,
              R: s.footR * STRETCH.far, w: STRETCH.farW };
   s.deformers.push(d);
@@ -1882,7 +1885,7 @@ function setStretch(s, d, off, speed) {
   d.fx.t = off.x; d.fy.t = off.y; d.fz.t = off.z;
   const fast = clamp(speed / 1600, 0, 1), f = viscFlow(s);
   d.r = lerp(d.r, lerp(STRETCH.near, STRETCH.nearFast, fast), 0.15);      // 빠를수록 잡은 곳만 가늘게
-  d.thin = lerp(0.2, 0.55, fast);
+  d.thin = lerp(STRETCH.thin, STRETCH.thinFast, fast);
   d.w = lerp(d.w, lerp(STRETCH.farW, STRETCH.farWFast, fast), 0.15);      // 천천히 당길수록 주변이 많이 딸려와요
   d.fk = lerp(STRETCH.farK, STRETCH.farKFast, fast) * f;                  // 빠를수록 · 되직할수록 주변이 늦게 따라와요
   d.fdamp = 2 * Math.sqrt(d.fk) * 0.85;
@@ -1895,7 +1898,7 @@ function releaseStretch(s, d, quiet) {
     sound.snap(s, len);
     if (len > 0.55) trapAir(s, len);   // 늘렸다 놓으면 작은 공기방울이 갇혀요
   }
-  d.ox.t = d.oy.t = d.oz.t = 0; d.k = GRAVITY.backK * f; d.damp = GRAVITY.backDamp * Math.sqrt(f); d.released = true;
+  d.ox.t = d.oy.t = d.oz.t = 0; d.k = GRAVITY.backK * f * STRETCH.back; d.damp = GRAVITY.backDamp * Math.sqrt(f * STRETCH.back); d.released = true;
   d.fx.t = d.fy.t = d.fz.t = 0; d.fk = GRAVITY.backK * f * STRETCH.backFar; d.fdamp = 2 * Math.sqrt(d.fk) * 0.9;
   d.oy.vel -= Math.min(len, 1.5) * 0.8;
   kick(s, -Math.sign(d.ox.v) * Math.min(len, 1.5) * (quiet ? 0.025 : 0.05), 0.03);
@@ -3051,9 +3054,10 @@ const sound = (function () {
 })();
 
 /* ---------- 20. 웹캠 모드 (손가락 끝 위치만 인식해서 기존 3D 슬라임을 만져요) ----------
-   게임 화면은 그대로예요. 웹캠 영상, 손 모양, 가상 테이블은 화면에 나오지 않아요.
+   게임 화면은 그대로예요. 손 모양이나 가상 테이블은 게임 화면에 그리지 않아요.
    MediaPipe Hands(손 관절 인식 프로그램)로 손가락 끝 좌표만 읽어서 슬라임 화면 좌표로 바꾸고,
    펴진 손가락 끝마다 작은 동그라미만 보여 줘요 (지금 어디를 가리키는지 알 수 있게).
+   웹캠 영상은 왼쪽 아래 작은 미리보기 창에만 보여요 (손을 잘 인식하는지 확인용).
    영상과 손 인식은 이 브라우저 안에서만 처리하고, 저장하거나 어디로도 보내지 않아요.
 
    20-1 설정값 (감도는 여기 숫자만 고쳐요)
@@ -3063,7 +3067,7 @@ const sound = (function () {
    20-5 좌표 바꾸기 (웹캠 → 슬라임 화면) · 떨림 보정
    20-6 손 추적 (양손 구분 · 잠깐 놓쳐도 튀지 않게)
    20-7 손가락 접촉 → 슬라임 (누르기 · 늘리기 · 이동 · 출렁 · 놓기) — 손가락 여러 개를 동시에
-   20-8 손가락 끝 표시
+   20-8 손가락 끝 표시 · 왼쪽 아래 미리보기
    20-9 상태 표시 · 버튼 · 매 프레임 */
 
 /* 20-1 설정값 */
@@ -3095,7 +3099,7 @@ const ARCFG = {
 /* 20-2 화면 요소 · 상태 */
 const arEl = {
   btn: $('#btnCam'), video: $('#camVideo'), layer: $('#handLayer'),
-  stat: $('#camStat'), statText: $('#camStatText'), tip: $('#camTip'),
+  stat: $('#camStat'), statText: $('#camStatText'), tip: $('#camTip'), pip: $('#camPip'), pipCv: $('#camPipCanvas'),
   guide: $('#slimeGuide'), camGuide: $('#camGuide')
 };
 const AR = {
@@ -3128,6 +3132,7 @@ async function arStart() {
     await v.play().catch(() => {});
     AR.stream = stream; AR.on = true; AR.onSince = performance.now(); AR.lastVT = -1; AR.lastSeen = 0;
     AR.vw = v.videoWidth || 640; AR.vh = v.videoHeight || 480;
+    if (arEl.pipCv) arEl.pipCv.height = Math.round(arEl.pipCv.width * AR.vh / AR.vw);   // 미리보기도 영상 비율대로
     stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { arStop(); arTip('카메라 연결이 끊겼어요. 마우스 · 터치로 계속 놀 수 있어요.', 5000); }));
     arApplyMode(true);
     arTip('', 0);
@@ -3406,6 +3411,25 @@ function arDrawLayer(now) {
     });
   });
 }
+// 미리보기: 거울처럼 뒤집은 웹캠 영상 + 손 마디 (닿아 있는 손은 연두색)
+const AR_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+const COLOR_ACCENT = cssVar('--c-accent', '#BDF162');
+function arDrawPip(now) {
+  if (!AR.on || !arEl.pipCv) return;
+  const cv = arEl.pipCv, v = arEl.video, w = cv.width, h = cv.height, g = cv.getContext('2d');
+  g.save(); g.clearRect(0, 0, w, h);
+  g.translate(w, 0); g.scale(-1, 1);
+  if (v.readyState >= 2) g.drawImage(v, 0, 0, w, h);
+  g.restore();
+  g.lineWidth = 2.5; g.lineCap = 'round';
+  AR.hands.forEach(hd => {
+    if (!hd.raw || now - hd.seenT > ARCFG.LOST_MS) return;
+    const P = hd.raw.map(p => ({ x: (1 - p.x) * w, y: p.y * h }));
+    const touching = [...AR.contacts.values()].some(c => c.hand === hd);
+    g.strokeStyle = touching ? COLOR_ACCENT : COLOR_BG;
+    g.beginPath(); AR_LINKS.forEach(([a, b]) => { g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); }); g.stroke();
+  });
+}
 function arDot(ctx, p, r, a, fill) {
   ctx.save();
   ctx.globalAlpha = a;
@@ -3451,6 +3475,8 @@ function arSync() {
     arEl.btn.disabled = AR.starting;
   }
   if (arEl.stat) arEl.stat.hidden = !on && !AR.starting;
+  if (arEl.pip) arEl.pip.hidden = !on;
+  stage.classList.toggle('has-pip', on);          // 아래 안내가 미리보기 창과 겹치지 않게 (css 8번 구역)
   if (!on && !AR.starting && arNoHandShown) { arNoHandShown = false; arTip('', 0); }
   arStatus(performance.now());
 }
@@ -3466,6 +3492,7 @@ function arFrame(now) {
   if (!AR.on) return;
   arDetect(now);
   arDrawLayer(now);
+  arDrawPip(now);
   // 손 인식이 아예 멈췄을 때(영상이 끊김 등)도 닿아 있던 손가락을 부드럽게 놓아요
   AR.hands.forEach(h => { if (now - h.seenT > ARCFG.LOST_MS * 3) arReleaseHand(h, true); });
   if (now - (AR.lastStat || 0) > 250) { AR.lastStat = now; arStatus(now); }
