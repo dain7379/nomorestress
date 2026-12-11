@@ -23,7 +23,7 @@
    14. 효과음 (종류별 · 동작별로 다른 소리)
    15. 매 순간 그리기
    16. 게임 결과 모으기 (나중에 CHART 저장용)
-   17. 웹캠 모드 (손가락 끝 위치만 인식해서 만지기 · 영상은 안 보여요)
+   17. 웹캠 모드 (검지로 만지기 · 엄지와 검지로 집어 옮기기 · 디버그 창)
    18. 시작
    ============================================================= */
 
@@ -1845,7 +1845,7 @@ function onMove(e) {
       d.amp.t = 0; d.k = isRunny(S) ? 7 : lerp(40, 12, v); d.damp = isRunny(S) ? 5.5 : lerp(5, 8.5, v); d.released = true;
       pointer.def = null;
     }
-    if (pointer.ready || held >= GRAB_HOLD) {
+    if (!pointer.noCarry && (pointer.ready || held >= GRAB_HOLD)) {   // (웹캠 손가락 터치는 옮기지 않아요 → 집기로 옮겨요 · 17번 구역)
       // 꾹 누르고 있다가 끌기 → 들어 올려 옮기기
       pointer.mode = 'carry';
       glBox.classList.remove('is-ready');
@@ -2972,7 +2972,7 @@ function frame() {
   if (S) {
     const s = S;
     // 꾹 누르고 있으면 → 옮길 준비 (살짝 들썩 · 손 모양이 바뀌어요)
-    if (pointer && pointer.mode === 'object' && !pointer.ready && pointer.moved <= MOVE_PX && (performance.now() - pointer.t0) / 1000 >= GRAB_HOLD) {
+    if (pointer && pointer.mode === 'object' && !pointer.noCarry && !pointer.ready && pointer.moved <= MOVE_PX && (performance.now() - pointer.t0) / 1000 >= GRAB_HOLD) {
       pointer.ready = true;
       glBox.classList.add('is-ready');
       s.squash.vel -= 0.35;
@@ -3055,52 +3055,68 @@ function getSlangiGameResult() {
 window.getSlangiGameResult = getSlangiGameResult;
 
 
-/* ---------- 17. 웹캠 모드 (손가락으로 만지기) ----------
-   [캠 켜기] 를 누르면 MediaPipe Hands(손 관절 인식 프로그램)로 손가락 끝 위치만 읽어요.
-   웹캠 영상은 화면에 보이지 않고, 게임 화면 · 슬랑이는 그대로예요. 손가락 끝에 작은 동그라미만 보여요.
-   손가락 하나(검지)가 마우스 대신 움직여요 → 11번 구역의 조작을 그대로 써요.
-   - 검지를 슬랑이 위에 잠깐 대면 → 닿음 (말랑하게 눌려요 · 굳은 왁스면 압력이 올라 금이 가다 깨져요)
-   - 짧게 대었다 떼면 → 슬랑이가 살짝 돌아가요 · 대고 빠르게 움직이면 → 돌리기
-   - 대고 GRAB_HOLD 초 가만히 → 잡기 → 손을 움직이면 슬랑이를 옮겨요 (왁스통에 넣으면 저절로 돌며 코팅)
-   - 검지를 접거나 · 손을 화면 밖으로 빼거나 · 손가락이 슬랑이에서 벗어나면 → 놓기 (그 자리에 바로 놓여요)
-   - 굳은 왁스를 대고 천천히 쓸어내리면 → 지나간 자리에 금이 가다 깨져요
-   - 왼쪽 아래 버튼 위에 손가락을 잠깐 대고 있으면 → 버튼이 눌려요 (왁스 조각 치우기 · 껍질 벗기기)
+/* ---------- 17. 웹캠 모드 (손가락으로 만지기 · 엄지와 검지로 집기) ----------
+   [CAM ON] 을 누르면 MediaPipe Hands(손 관절 인식 프로그램)로 손가락 끝 위치만 읽어요.
+   웹캠 영상은 게임 화면에 보이지 않고, 게임 화면 · 슬랑이는 그대로예요. (디버그 창을 켰을 때만 작게 보여요)
+   마우스 · 터치 조작은 그대로 함께 쓸 수 있어요.
+
+   손 상태 (한 번에 하나만)
+   - 기본 : 손가락 위치만 따라가요 (작은 동그라미)
+   - 터치 : 검지를 펴서 슬랑이에 대면 눌려요 · 대고 빠르게 움직이면 돌아가요 · 굳은 왁스는 꾹 / 쓸어내리면 깨져요
+            (터치만으로는 잡히지 않아요)
+   - 집기 : 슬랑이 위에서 엄지와 검지 끝을 모으면 잡혀요
+   - 이동 : 집은 채로 손을 움직이면 슬랑이가 따라와요 · 손을 올리면 들리고, 내리면 바닥에 앉아요
+            (왁스통에 넣으면 저절로 돌며 코팅돼요)
+   - 놓기 : 엄지와 검지를 벌리면 그 자리에 내려놓아요 (잠깐 벌어지거나 손을 놓쳐도 바로 놓이지 않게 기다려요)
+   - 왼쪽 아래 버튼 위에 검지를 잠깐 대고 있으면 눌려요 (왁스 조각 치우기 · 껍질 벗기기)
    영상과 손 인식은 이 브라우저 안에서만 처리하고, 저장하거나 어디로도 보내지 않아요.
 
-   17-1 설정값 (감도는 여기 숫자만 고쳐요)
+   17-1 설정값 (감도 · 디버그 창 켜고 끄기는 여기서)
    17-2 카메라 켜기 · 끄기 (권한이 없거나 실패하면 안내하고 마우스 조작으로)
    17-3 손 인식 프로그램 불러오기 · 인식 · 좌표 바꾸기 · 떨림 보정
-   17-4 손가락 → 슬랑이 조작
-   17-5 손가락 끝 표시 · 상태 · 버튼 */
+   17-4 손 상태 정하기 (기본 · 터치 · 집기 · 이동 · 놓기)
+   17-5 터치 (검지)
+   17-6 집기 · 이동 · 놓기 (엄지 + 검지)
+   17-7 손가락 끝 표시 · 디버그 창 · 상태 · 버튼 */
 
 /* 17-1 설정값 */
 const CAMCFG = {
+  DEBUG: true,        // 디버그 창 (왼쪽 아래 · 손 마디 · 엄지-검지 거리 · 상태) — 게임으로 낼 때는 false
   MP_URL: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
   MP_WASM: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
   HAND_MODEL: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
   DETECT_MS: 30,      // 손 인식 간격 (1초에 약 30번)
   REACH: 0.78,        // 웹캠 화면 가운데 78% 를 게임 화면 전체로 (손을 끝까지 뻗지 않아도 닿게)
   FILTER_MIN: 1.3,    // 떨림 보정: 가만히 있을 때 (작을수록 덜 떨리지만 늦게 따라와요)
-  FILTER_BETA: 0.02,  // 떨림 보정: 빠르게 움직일 때 반응 (클수록 빠르게 따라와요)
-  EXT: 1.1,           // 검지 끝이 가운데 마디보다 손목에서 10% 더 멀면 '편 손가락'
-  ENTER_MS: 90,       // 검지 끝이 슬랑이 위에 이만큼 머물면 닿은 것 (스쳐 지나가면 무시)
-  LEAVE_MS: 220,      // 누르는 중 · 돌리는 중 손가락이 슬랑이에서 이만큼 벗어나면 뗀 것
-  LEAVE_CARRY_MS: 650,// 옮기는 중에는 조금 더 기다려요 (화면이 넓어지는 동안 잠깐 벗어나도 괜찮게)
-  CURL_MS: 160,       // 검지를 이만큼 접고 있으면 뗀 것
-  LOST_MS: 350,       // 손이 이만큼 안 보이면 놓친 것 → 부드럽게 놓아요
-  STILL_MS: 320,      // 돌리는 중 손가락이 이만큼 멈춰 있으면 돌리기 끝
-  TAP_TURN: 0.6,      // 짧게 대었다 떼면 이만큼(라디안/초 · 휙 돌리기 세기) 살짝 돌아가요
+  FILTER_BETA: 0.025, // 떨림 보정: 빠르게 움직일 때 반응 (클수록 빠르게 따라와요)
+  EXT: 1.1,           // 검지 끝이 가운데 마디보다 손목에서 10% 더 멀면 '편 검지'
+  PINCH_ON: 0.32,     // 엄지 끝 ↔ 검지 끝 거리가 손 크기의 32% 보다 가까우면 '집기'
+  PINCH_OFF: 0.5,     // 50% 보다 벌어지면 '벌림' (사이 값에서는 그대로 → 떨려도 바뀌지 않게)
+  PINCH_GRACE: 220,   // 집은 채로 이만큼(ms) 벌어져 있어야 놓아요 (잠깐 벌어지거나 인식이 끊겨도 바로 놓이지 않게)
+  LOST_GRACE: 450,    // 손이 이만큼(ms) 안 보이면 놓아요
+  MOVE_START: 10,     // 집은 뒤 손이 이만큼(화면 px) 움직이면 '이동' (그 전엔 '집기')
+  GRAB_PAD: 14,       // 집는 곳이 슬랑이 가장자리에서 이만큼(px) 벗어나도 잡혀요
+  ENTER_MS: 90,       // 검지 끝이 슬랑이 위에 이만큼 머물면 터치 (스쳐 지나가면 무시)
+  LEAVE_MS: 220,      // 터치 중 검지가 슬랑이에서 이만큼 벗어나면 뗀 것
+  CURL_MS: 160,       // 터치 중 검지를 이만큼 접고 있으면 뗀 것
+  STILL_MS: 320,      // 돌리는 중 검지가 이만큼 멈춰 있으면 돌리기 끝
+  TAP_TURN: 1.5,      // 짧게 대었다 떼면 이만큼 살짝 돌아가요
   SCRAPE_PX: 46,      // 굳은 왁스를 쓸어내릴 때 이만큼(화면 px) 지날 때마다 금이 가요
-  FLICK: 900,         // 손가락이 이보다 빠르면(px/초) 쓸기 대신 돌리기
-  BTN_MS: 700         // 버튼 위에 손가락을 이만큼 대고 있으면 눌러요
+  FLICK: 900,         // 검지가 이보다 빠르면(px/초) 쓸기 대신 돌리기
+  BTN_MS: 700,        // 버튼 위에 검지를 이만큼 대고 있으면 눌러요
+  RELEASE_SHOW: 450   // '놓기' 상태를 이만큼(ms) 보여 주고 '기본'으로
 };
-const camEl = { btn: $('#btnCam'), video: $('#camVideo'), layer: $('#camLayer'), stat: $('#camStat') };
+const CAM_STATE_NAME = { idle: '기본', touch: '터치', pinch: '집기', move: '이동', release: '놓기' };
+const camEl = { btn: $('#btnCam'), video: $('#camVideo'), layer: $('#camLayer'), stat: $('#camStat'), dbg: $('#camDebug'), dbgCv: $('#camDebugCanvas'), dbgText: $('#camDebugText') };
 const cam = {
   on: false, starting: false, stream: null, vw: 640, vh: 480, mp: null, loading: null,
-  lastVT: -1, lastDetect: 0, seen: 0, onSince: 0, lostShown: false,
-  tip: null, fx: null, fy: null, vx: 0, vy: 0, speed: 0, ext: false, pt: 0,
-  hoverT: 0, down: false, downT: 0, leaveT: 0, curlT: 0, stillT: 0, scrape: 0, lastScrape: null,
-  btn: null, btnT: 0
+  lastVT: -1, lastDetect: 0, seen: 0, onSince: 0, lostShown: false, fps: 0,
+  raw: null, size: 60,                                   // 손 마디 (화면 좌표) · 손 크기
+  tip: null, pin: null, f: null, vx: 0, vy: 0, speed: 0, pt: 0,
+  ext: false, pinchRatio: 1, pinched: false, openT: 0,
+  state: 'idle', stateT: 0, why: '',
+  hoverT: 0, overSlangi: false, downP: null, downT: 0, leaveT: 0, curlT: 0, stillT: 0, scrape: 0,
+  grabP: null, btn: null, btnT: 0
 };
 const CAM_PID = 7001;   // 손가락이 내는 가짜 포인터 번호 (마우스와 겹치지 않게)
 
@@ -3120,23 +3136,25 @@ async function camStart() {
     await v.play().catch(() => {});
     cam.stream = stream; cam.on = true; cam.onSince = performance.now(); cam.seen = 0; cam.lastVT = -1;
     cam.vw = v.videoWidth || 640; cam.vh = v.videoHeight || 480;
+    if (camEl.dbgCv) camEl.dbgCv.height = Math.round(camEl.dbgCv.width * cam.vh / cam.vw);
     stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { camStop(); showHint('카메라 연결이 끊겼어요. 마우스 · 터치로 계속 놀 수 있어요.'); }));
-    showHint('검지를 펴서 슬랑이 위에 대 보세요. 잠깐 대고 있으면 잡을 수 있어요.');
+    showHint('검지로 만지고, 슬랑이 위에서 엄지와 검지를 모으면 집혀요. 벌리면 놓아요.');
     camLoad();
   } catch (e) {
     if (stream) stream.getTracks().forEach(t => t.stop());
     const n = e && e.name;
     let msg = '카메라를 켜지 못했어요. 마우스 · 터치로 계속 놀 수 있어요.';
-    if (n === 'NotAllowedError' || n === 'SecurityError') msg = '카메라 사용이 거부됐어요. 주소창의 사이트 설정에서 카메라를 허용한 뒤 [캠 켜기]를 다시 눌러 주세요. 지금은 마우스 · 터치로 놀 수 있어요.';
+    if (n === 'NotAllowedError' || n === 'SecurityError') msg = '카메라 사용이 거부됐어요. 주소창의 사이트 설정에서 카메라를 허용한 뒤 [CAM ON]을 다시 눌러 주세요. 지금은 마우스 · 터치로 놀 수 있어요.';
     else if (n === 'NotFoundError') msg = '연결된 카메라를 찾지 못했어요. 마우스 · 터치로 계속 놀 수 있어요.';
     else if (n === 'NotReadableError' || n === 'AbortError') msg = '다른 프로그램이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 시도해 주세요.';
     showHint(msg);
   } finally { cam.starting = false; camSync(); }
 }
 function camStop() {
-  camRelease(true);
+  camEndTouch(true); camEndGrab(true);
   if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());   // 카메라를 완전히 꺼요
-  cam.stream = null; cam.on = false; cam.tip = null;
+  cam.stream = null; cam.on = false; cam.tip = null; cam.raw = null; cam.f = null;
+  camSet('idle');
   if (camEl.video) camEl.video.srcObject = null;
   camClear();
   camSync();
@@ -3155,7 +3173,7 @@ function camLoad() {
   })().catch(e => {
     console.error('손 인식 불러오기 실패', e);
     camStop();
-    showHint('손 인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 [캠 켜기]를 다시 눌러 주세요. 마우스 · 터치로는 그대로 놀 수 있어요.');
+    showHint('손 인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 [CAM ON]을 다시 눌러 주세요. 마우스 · 터치로는 그대로 놀 수 있어요.');
   }).finally(() => { cam.loading = null; camSync(); });
   return cam.loading;
 }
@@ -3163,6 +3181,7 @@ function camDetect(now) {
   if (!cam.on || !cam.mp || document.hidden) return;
   const v = camEl.video;
   if (v.readyState < 2 || v.currentTime === cam.lastVT || now - cam.lastDetect < CAMCFG.DETECT_MS) return;
+  cam.fps = lerp(cam.fps, 1000 / Math.max(1, now - cam.lastDetect), 0.2);
   cam.lastVT = v.currentTime; cam.lastDetect = now;
   let res = null;
   try { res = cam.mp.detectForVideo(v, now); } catch (e) { return; }
@@ -3189,122 +3208,248 @@ function oneEuro(minCut, beta) {
 }
 const _cd2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-/* 17-4 손가락 → 슬랑이 조작 */
+/* 17-4 손 상태 정하기 */
+function camSet(st) { if (cam.state !== st) { cam.state = st; cam.stateT = performance.now(); } }
 function camFeed(lm, now) {
   if (!lm) {
-    if (cam.tip && now - cam.seen > CAMCFG.LOST_MS) { camRelease(true); cam.tip = null; cam.fx = cam.fy = null; }
+    // 손이 안 보여요 → 잠깐 기다렸다가 터치 · 집기를 부드럽게 풀어요
+    if (cam.raw && now - cam.seen > CAMCFG.LOST_GRACE) {
+      camEndTouch(true); camEndGrab(false);
+      cam.raw = null; cam.tip = null; cam.f = null;
+    }
+    cam.why = '손이 안 보여요 — 카메라 앞에 손을 올려 주세요';
     return;
   }
   cam.seen = now;
-  const raw = camToScreen(lm[8]);
-  if (!cam.fx) { cam.fx = oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA); cam.fy = oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA); }
-  const p = { x: cam.fx(raw.x, now), y: cam.fy(raw.y, now) };
+  const P = lm.map(camToScreen);
+  cam.raw = P;
+  const size = Math.max(20, _cd2(P[0], P[9]));                    // 손 크기 (손목 ~ 가운데 손가락 뿌리)
+  cam.size = cam.size ? lerp(cam.size, size, 0.3) : size;
+  if (!cam.f) cam.f = { tx: oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA), ty: oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA), px: oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA), py: oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA) };
+  const tip = { x: cam.f.tx(P[8].x, now), y: cam.f.ty(P[8].y, now) };
+  const pin = { x: cam.f.px((P[4].x + P[8].x) / 2, now), y: cam.f.py((P[4].y + P[8].y) / 2, now) };   // 엄지와 검지 사이 (집는 곳)
   if (cam.tip) {
     const dt = Math.max(0.001, (now - cam.pt) / 1000);
-    cam.vx = lerp(cam.vx, (p.x - cam.tip.x) / dt, 0.5); cam.vy = lerp(cam.vy, (p.y - cam.tip.y) / dt, 0.5);
+    cam.vx = lerp(cam.vx, (tip.x - cam.tip.x) / dt, 0.5); cam.vy = lerp(cam.vy, (tip.y - cam.tip.y) / dt, 0.5);
     cam.speed = Math.hypot(cam.vx, cam.vy);
   }
-  const moved = cam.tip ? _cd2(p, cam.tip) : 0;
-  cam.tip = p; cam.pt = now;
-  cam.ext = _cd2(lm[8], lm[0]) > _cd2(lm[6], lm[0]) * CAMCFG.EXT;   // 검지를 폈는지
+  const moved = cam.tip ? _cd2(tip, cam.tip) : 0;
+  cam.tip = tip; cam.pin = pin; cam.pt = now;
+  cam.ext = _cd2(lm[8], lm[0]) > _cd2(lm[6], lm[0]) * CAMCFG.EXT;
+  // 엄지-검지 거리 (손 크기에 대한 비율) · 모음 / 벌림은 기준을 따로 둬서 떨려도 바뀌지 않게
+  cam.pinchRatio = _cd2(P[4], P[8]) / cam.size;
+  const wasPinched = cam.pinched;
+  cam.pinched = wasPinched ? cam.pinchRatio < CAMCFG.PINCH_OFF : cam.pinchRatio < CAMCFG.PINCH_ON;
 
-  // 왼쪽 아래 버튼 위에 손가락을 대고 있으면 누르기
-  if (!cam.down) camButtons(p, now); else cam.btn = null;
+  // 상태별로
+  if (cam.state === 'pinch' || cam.state === 'move') { camGrabFeed(now); return; }
+  if (cam.state === 'release' && now - cam.stateT > CAMCFG.RELEASE_SHOW) camSet('idle');
 
-  const hit = cam.ext ? camHit(p) : null;
-  if (!cam.down) {
-    if (pointer) { cam.hoverT = 0; return; }              // 마우스로 만지는 중이면 기다려요
-    if (hit && !cam.btn) {
-      cam.hoverT = cam.hoverT || now;
-      if (now - cam.hoverT >= CAMCFG.ENTER_MS) camPress(p, now);
-    } else cam.hoverT = 0;
-    return;
+  // 엄지와 검지를 모았어요 → 슬랑이 위면 집기 (터치 중이었으면 터치는 조용히 끝)
+  if (cam.pinched && !wasPinched) {
+    const hit = camGrabHit(pin);
+    if (hit && (!pointer || pointer.id === CAM_PID)) { camEndTouch(true); camStartGrab(hit, pin, now); return; }
+    cam.why = hit ? '마우스로 만지는 중이에요' : '슬랑이 위에서 엄지와 검지를 모아 주세요';
   }
-  // 닿아 있는 동안
-  if (!pointer || pointer.id !== CAM_PID) { cam.down = false; return; }   // 다른 이유로 끝났으면 정리
-  const mode = pointer.mode;
+  if (cam.state === 'touch') { camTouchFeed(tip, moved, now); return; }
+  camIdleFeed(tip, now);
+}
+
+/* 17-5 터치 (검지) — 마우스로 누른 것과 같은 조작 (단, 터치로는 옮기지 않아요) */
+function camIdleFeed(tip, now) {
+  camButtons(tip, now);
+  const hit = cam.ext && !cam.pinched ? camHit(tip) : null;
+  cam.overSlangi = !!hit;
+  if (pointer) { cam.hoverT = 0; cam.why = '마우스로 만지는 중이에요'; return; }
+  if (!cam.ext) { cam.hoverT = 0; cam.why = '검지를 펴면 만질 수 있어요'; return; }
+  if (hit && !cam.btn) {
+    cam.why = '';
+    cam.hoverT = cam.hoverT || now;
+    if (now - cam.hoverT >= CAMCFG.ENTER_MS) camStartTouch(tip, now);
+  } else { cam.hoverT = 0; cam.why = cam.btn ? '버튼을 누르는 중…' : '검지를 슬랑이에 대 보세요'; }
+}
+function camStartTouch(p, now) {
+  camDispatch('pointerdown', p);
+  if (!pointer || pointer.id !== CAM_PID) return;
+  pointer.noCarry = true;                 // 터치만으로는 잡히지 않아요 (집기로 옮겨요)
+  camSet('touch');
+  cam.downP = { x: p.x, y: p.y }; cam.downT = now; cam.leaveT = 0; cam.curlT = 0; cam.stillT = 0; cam.scrape = 0; cam.hoverT = 0;
+}
+function camTouchFeed(p, moved, now) {
+  if (!pointer || pointer.id !== CAM_PID) { camSet('idle'); return; }   // 다른 이유로 끝났으면 정리
+  const hit = camHit(p);
+  cam.overSlangi = !!hit;
   cam.curlT = cam.ext ? 0 : (cam.curlT || now);
-  if (cam.curlT && now - cam.curlT > CAMCFG.CURL_MS) { camRelease(false); return; }
-  const leaveLimit = mode === 'carry' ? (dip.active ? Infinity : CAMCFG.LEAVE_CARRY_MS) : mode === 'peel' ? CAMCFG.LEAVE_CARRY_MS : CAMCFG.LEAVE_MS;
+  if (cam.curlT && now - cam.curlT > CAMCFG.CURL_MS) { camEndTouch(false); return; }
+  const mode = pointer.mode;
   cam.leaveT = hit ? 0 : (cam.leaveT || now);
-  if (cam.leaveT && now - cam.leaveT > leaveLimit) { camRelease(false); return; }
+  if (cam.leaveT && now - cam.leaveT > (mode === 'peel' ? 650 : CAMCFG.LEAVE_MS)) { camEndTouch(false); return; }
   // 굳은 왁스를 천천히 쓸어내리면 → 지나간 자리에 금이 가다 깨져요 (빠르면 돌리기)
-  //  (잡기 준비가 되기 전에 움직이기 시작했을 때만 · 꾹 대고 있다가 움직이면 옮기기)
-  if (mode === 'object' && pointer.hard && cam.speed < CAMCFG.FLICK && (pointer.scraped || !pointer.ready)) {
+  if (mode === 'object' && pointer.hard && cam.speed < CAMCFG.FLICK) {
     if (!pointer.scraped && _cd2(p, cam.downP) > 14) { pointer.scraped = true; pointer.broke = true; }   // 쓸기 시작 → 누르는 압력은 멈춰요
     if (pointer.scraped) {
       cam.scrape += moved;
       if (hit && cam.scrape >= CAMCFG.SCRAPE_PX && triCovered(S, hit.tri)) { cam.scrape = 0; crackAt(S, hit.tri, hit.local, hit, 0.5); }
+      return;
     }
-    return;   // 쓸어내리는 동안은 돌리지 않아요
   }
   if (mode === 'rotate') {
     cam.stillT = cam.speed < 40 ? (cam.stillT || now) : 0;
-    if (cam.stillT && now - cam.stillT > CAMCFG.STILL_MS) { camRelease(false); return; }
+    if (cam.stillT && now - cam.stillT > CAMCFG.STILL_MS) { camEndTouch(false); return; }
   }
   camDispatch('pointermove', p);
 }
-// 손가락 끝 아래의 슬랑이 (닿을 수 있는 곳만)
+// 터치 끝 (quiet: 손을 놓쳤거나 집기로 바뀔 때 → 돌리기 · 금 가기 없이 조용히)
+function camEndTouch(quiet) {
+  if (cam.state !== 'touch') return;
+  camSet('idle');
+  if (!pointer || pointer.id !== CAM_PID) return;
+  const short = pointer.mode === 'object' && !pointer.scraped && performance.now() - pointer.t0 < GRAB_HOLD * 1000;
+  if (quiet) { pointer.lt = 0; pointer.broke = pointer.broke || pointer.hard; if (pointer.snd) { sndPressEnd(pointer.snd, 0, true); pointer.snd = null; } }
+  camDispatch('pointerup', cam.tip || { x: 0, y: 0 });
+  // 짧게 대었다 떼면 → 손가락이 움직인 쪽으로 살짝 돌아가요
+  if (short && !quiet && S) S.spin = { yaw: (cam.vx < 0 ? -1 : 1) * CAMCFG.TAP_TURN, pitch: 0 };
+}
 function camHit(p) {
   if (!S || state.compare) return null;
   const r = renderer.domElement.getBoundingClientRect();
   ndc.set((p.x / r.width) * 2 - 1, -(p.y / r.height) * 2 + 1);
   return hitSlangi();
 }
-function camPress(p, now) {
-  camDispatch('pointerdown', p);
-  if (!pointer || pointer.id !== CAM_PID) return;
-  cam.down = true; cam.downT = now; cam.downP = { x: p.x, y: p.y }; cam.leaveT = 0; cam.curlT = 0; cam.stillT = 0; cam.scrape = 0; cam.hoverT = 0;
-}
-// 놓기 (quiet: 손을 놓쳤을 때 → 휙 돌리기 없이 조용히)
-function camRelease(quiet) {
-  if (!cam.down) return;
-  cam.down = false; cam.hoverT = 0;
-  if (!pointer || pointer.id !== CAM_PID) return;
-  const short = pointer.mode === 'object' && !pointer.scraped && performance.now() - pointer.t0 < GRAB_HOLD * 1000;
-  if (quiet) { pointer.lt = 0; pointer.broke = pointer.broke || pointer.hard; }   // 놓쳤을 때는 돌리기 · 금 가기 없이
-  camDispatch('pointerup', cam.tip || { x: 0, y: 0 });
-  // 짧게 대었다 떼면 → 슬랑이가 살짝 돌아가요 (손가락이 움직인 쪽으로)
-  if (short && !quiet && S) S.spin = { yaw: (cam.vx < 0 ? -1 : 1) * CAMCFG.TAP_TURN * 2.5, pitch: 0 };
-}
 function camDispatch(type, p) {
   const r = renderer.domElement.getBoundingClientRect();
   renderer.domElement.dispatchEvent(new PointerEvent(type, { clientX: r.left + p.x, clientY: r.top + p.y, pointerId: CAM_PID, pointerType: 'touch', button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true, isPrimary: false }));
 }
-// 왼쪽 아래 버튼 위에 손가락을 잠깐 대고 있으면 눌러요
+
+/* 17-6 집기 · 이동 · 놓기 (엄지 + 검지)
+   마우스로 '꾹 눌러 옮기기' 할 때와 같은 옮기기(11번 구역 startCarry · moveCarry · endCarry)를 써요.
+   → 잡은 곳이 엄지와 검지 사이에 오도록 따라오고, 손을 올리면 들리고 내리면 바닥에 앉아요. */
+// 집는 곳 근처에서 슬랑이 찾기 (엄지-검지 사이 → 검지 끝 → 엄지 끝 → 둘레 조금 넓게)
+function camGrabHit(pin) {
+  const P = cam.raw, pad = CAMCFG.GRAB_PAD;
+  const tries = [pin, cam.tip, P && P[4], { x: pin.x + pad, y: pin.y }, { x: pin.x - pad, y: pin.y }, { x: pin.x, y: pin.y + pad }, { x: pin.x, y: pin.y - pad }];
+  for (const p of tries) { if (!p) continue; const h = camHit(p); if (h) return h; }
+  return null;
+}
+function camStartGrab(hit, pin, now) {
+  if (pointer) return;
+  // 마우스 포인터와 같은 모양의 '잡은 손' (11번 구역의 옮기기 함수가 그대로 쓰도록)
+  pointer = { id: CAM_PID, start: { x: pin.x, y: pin.y }, last: { x: pin.x, y: pin.y }, t0: performance.now(), moved: 0, vx: 0, vy: 0, lt: performance.now(), mode: 'camgrab', hit };
+  if (S) S.spin = null;
+  cam.grabP = { x: pin.x, y: pin.y };
+  cam.openT = 0;
+  camSet('pinch');
+  cam.why = '';
+  S.squash.vel -= 0.3;                    // 집히는 느낌 (살짝 들썩)
+  sndGrabReady();
+  glBox.classList.add('is-grabbing');
+}
+function camGrabFeed(now) {
+  if (!pointer || pointer.id !== CAM_PID) { camSet('idle'); return; }
+  // 벌림: 잠깐(PINCH_GRACE) 벌어져 있어야 놓아요
+  cam.openT = cam.pinched ? 0 : (cam.openT || now);
+  if (cam.openT && now - cam.openT > CAMCFG.PINCH_GRACE) { camEndGrab(false); return; }
+  if (!cam.pinched) cam.why = '벌리는 중… (조금 더 벌리면 놓아요)';
+  else cam.why = '';
+  const pin = cam.pin;
+  if (cam.state === 'pinch' && _cd2(pin, cam.grabP) > CAMCFG.MOVE_START) {
+    // 집은 채로 움직이기 시작 → 이동 (들어 올리기)
+    camSet('move');
+    pointer.mode = 'carry';
+    startCarry(pointer.hit.point);
+  }
+  if (cam.state === 'move') {
+    const r = renderer.domElement.getBoundingClientRect();
+    ndc.set((pin.x / r.width) * 2 - 1, -(pin.y / r.height) * 2 + 1);
+    moveCarry();
+  }
+}
+// 놓기 (quiet: 카메라를 끌 때 → 조용히)
+function camEndGrab(quiet) {
+  if (cam.state !== 'pinch' && cam.state !== 'move') return;
+  const wasMove = cam.state === 'move';
+  if (pointer && pointer.id === CAM_PID) {
+    pointer = null;
+    glBox.classList.remove('is-grabbing', 'is-ready');
+    if (wasMove) endCarry();              // 그 자리에 바로 서서 내려앉아요 (왁스통 근처면 제자리로)
+  }
+  camSet(quiet ? 'idle' : 'release');
+}
+// 왼쪽 아래 버튼 위에 검지를 잠깐 대고 있으면 눌러요
 function camButtons(p, now) {
   const r = renderer.domElement.getBoundingClientRect();
-  const el = document.elementFromPoint(r.left + p.x, r.top + p.y);
+  const el = cam.ext ? document.elementFromPoint(r.left + p.x, r.top + p.y) : null;
   const b = el && el.closest('.sl__tools button');
   if (b !== cam.btn) { cam.btn = b || null; cam.btnT = now; return; }
   if (b && now - cam.btnT > CAMCFG.BTN_MS) { b.click(); cam.btnT = now + 800; }
 }
 
-/* 17-5 손가락 끝 표시 · 상태 · 버튼 */
+/* 17-7 손가락 끝 표시 · 디버그 창 · 상태 · 버튼 */
 const camCtx = camEl.layer ? camEl.layer.getContext('2d') : null;
-function camClear() { if (camCtx) camCtx.clearRect(0, 0, camEl.layer.width, camEl.layer.height); }
+const CAM_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+function camClear() { if (camCtx) camCtx.clearRect(0, 0, camEl.layer.width, camEl.layer.height); if (camEl.dbg) camEl.dbg.hidden = true; }
 function camDraw(now) {
   if (!camCtx) return;
   const W = stage.clientWidth, H = stage.clientHeight;
   if (camEl.layer.width !== W || camEl.layer.height !== H) { camEl.layer.width = W; camEl.layer.height = H; }
   camCtx.clearRect(0, 0, W, H);
-  if (!cam.on || !cam.tip || now - cam.seen > CAMCFG.LOST_MS) return;
-  const r = renderer.domElement.getBoundingClientRect(), lr = camEl.layer.getBoundingClientRect();
-  const x = cam.tip.x + r.left - lr.left, y = cam.tip.y + r.top - lr.top, g = camCtx;
-  const carrying = cam.down && pointer && pointer.mode === 'carry';
-  const rad = cam.down ? 8 : cam.hoverT ? 10 : 6;
+  camDebug(now);
+  if (!cam.on || !cam.tip || now - cam.seen > CAMCFG.LOST_GRACE) return;
+  const r = renderer.domElement.getBoundingClientRect(), lr = camEl.layer.getBoundingClientRect(), ox = r.left - lr.left, oy = r.top - lr.top, g = camCtx;
+  const grab = cam.state === 'pinch' || cam.state === 'move';
+  const p = grab ? cam.pin : cam.tip, x = p.x + ox, y = p.y + oy;
   g.save();
-  g.globalAlpha = cam.ext ? 1 : 0.45;
   g.lineWidth = 2; g.strokeStyle = COLOR_TEXT;
-  g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2);
-  if (cam.down) { g.fillStyle = carrying ? COLOR_ACCENT : COLOR_POINT; g.fill(); }
-  g.stroke();
-  // 버튼 누르기 · 잡기 준비 진행 표시 (작은 원호)
-  let prog = 0;
-  if (cam.btn) prog = clamp((now - cam.btnT) / CAMCFG.BTN_MS, 0, 1);
-  else if (cam.down && pointer && pointer.mode === 'object' && !pointer.hard) prog = clamp((now - cam.downT) / (GRAB_HOLD * 1000), 0, 1);
-  if (prog > 0 && prog < 1) { g.beginPath(); g.arc(x, y, rad + 5, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); g.stroke(); }
+  if (grab) {
+    // 집기 · 이동: 엄지와 검지 사이에 채운 동그라미
+    g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.fillStyle = cam.state === 'move' ? COLOR_ACCENT : COLOR_POINT; g.fill(); g.stroke();
+  } else {
+    const rad = cam.state === 'touch' ? 8 : cam.hoverT ? 10 : 6;
+    g.globalAlpha = cam.ext ? 1 : 0.45;
+    g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2);
+    if (cam.state === 'touch') { g.fillStyle = COLOR_POINT; g.fill(); }
+    g.stroke();
+    // 엄지 끝도 작게 (모으면 집혀요)
+    if (cam.raw) { g.globalAlpha = 0.5; g.beginPath(); g.arc(cam.raw[4].x + ox, cam.raw[4].y + oy, 4, 0, Math.PI * 2); g.stroke(); }
+    if (cam.btn) { const prog = clamp((now - cam.btnT) / CAMCFG.BTN_MS, 0, 1); g.globalAlpha = 1; g.beginPath(); g.arc(x, y, rad + 5, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); g.stroke(); }
+  }
   g.restore();
+}
+// 디버그 창: 웹캠 영상(흐리게) + 손 마디 + 엄지-검지 거리 + 지금 상태 · 안 되는 이유
+function camDebug(now) {
+  const box = camEl.dbg;
+  if (!box) return;
+  const show = CAMCFG.DEBUG && cam.on;
+  box.hidden = !show;
+  if (!show) return;
+  const cv = camEl.dbgCv, g = cv.getContext('2d'), w = cv.width, h = cv.height, v = camEl.video;
+  g.clearRect(0, 0, w, h);
+  g.fillStyle = COLOR_TEXT; g.fillRect(0, 0, w, h);
+  if (v.readyState >= 2) { g.save(); g.globalAlpha = 0.45; g.translate(w, 0); g.scale(-1, 1); g.drawImage(v, 0, 0, w, h); g.restore(); }
+  // 게임 화면에 닿는 범위 (REACH)
+  const m = (1 - CAMCFG.REACH) / 2;
+  g.strokeStyle = 'rgba(242,240,232,.35)'; g.setLineDash([4, 4]); g.strokeRect(w * m, h * m, w * CAMCFG.REACH, h * CAMCFG.REACH); g.setLineDash([]);
+  const seen = cam.raw && now - cam.seen < CAMCFG.LOST_GRACE;
+  if (seen) {
+    const rr = renderer.domElement.getBoundingClientRect(), s = Math.max(rr.width / cam.vw, rr.height / cam.vh) / CAMCFG.REACH, dw = cam.vw * s, dh = cam.vh * s;
+    const toD = p => ({ x: ((p.x - (rr.width - dw) / 2) / dw) * w, y: ((p.y - (rr.height - dh) / 2) / dh) * h });   // 게임 화면 좌표 → 디버그 창 좌표
+    const D = cam.raw.map(toD);
+    g.lineWidth = 2; g.strokeStyle = cam.state === 'move' ? COLOR_ACCENT : COLOR_BG;
+    g.beginPath(); CAM_LINKS.forEach(([a, b]) => { g.moveTo(D[a].x, D[a].y); g.lineTo(D[b].x, D[b].y); }); g.stroke();
+    // 엄지 끝 ↔ 검지 끝
+    g.strokeStyle = cam.pinched ? COLOR_ACCENT : COLOR_POINT; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(D[4].x, D[4].y); g.lineTo(D[8].x, D[8].y); g.stroke();
+    [4, 8].forEach(i => { g.fillStyle = cam.pinched ? COLOR_ACCENT : COLOR_POINT; g.beginPath(); g.arc(D[i].x, D[i].y, 4, 0, Math.PI * 2); g.fill(); });
+  }
+  // 글자
+  const ratio = seen ? cam.pinchRatio : null;
+  const lines = [
+    `상태: ${CAM_STATE_NAME[cam.state]}${seen ? '' : ' · 손 없음'}`,
+    `엄지-검지: ${ratio == null ? '-' : ratio.toFixed(2)} (모음 < ${CAMCFG.PINCH_ON} · 벌림 > ${CAMCFG.PINCH_OFF})`,
+    `검지 ${cam.ext ? '폄' : '접음'} · 슬랑이 위 ${cam.overSlangi || cam.state === 'pinch' || cam.state === 'move' ? 'O' : 'X'} · 인식 ${Math.round(cam.fps)}fps`,
+    cam.why ? `▶ ${cam.why}` : (cam.loading ? '▶ 손 인식 준비 중…' : '')
+  ];
+  camEl.dbgText.textContent = lines.filter(Boolean).join('\n');
 }
 function camSync() {
   if (camEl.btn) {
@@ -3320,14 +3465,14 @@ function camStatus(now) {
   if (cam.starting) t = '카메라 켜는 중…';
   else if (cam.on && cam.loading) t = '손 인식 준비 중…';
   else if (cam.on) {
-    const seen = now - cam.seen < CAMCFG.LOST_MS;
-    t = seen ? (cam.ext ? '손가락 인식 중' : '검지를 펴 주세요') : '손이 안 보여요';
+    const seen = now - cam.seen < CAMCFG.LOST_GRACE;
+    t = seen ? `손 · ${CAM_STATE_NAME[cam.state]}` : '손이 안 보여요';
     const lost = !seen && now - Math.max(cam.seen, cam.onSince) > 2500;
-    if (lost && !cam.lostShown) { cam.lostShown = true; showHint('손이 보이지 않아요. 카메라 앞에 손을 올리고 검지를 펴 보세요. 마우스 · 터치로도 그대로 놀 수 있어요.'); }
+    if (lost && !cam.lostShown) { cam.lostShown = true; showHint('손이 보이지 않아요. 카메라 앞에 손을 올려 보세요. 마우스 · 터치로도 그대로 놀 수 있어요.'); }
     if (seen) cam.lostShown = false;
   }
   camEl.stat.textContent = t;
-  camEl.stat.hidden = !t;
+  camEl.stat.hidden = !t || (CAMCFG.DEBUG && cam.on);   // 디버그 창이 켜져 있으면 거기에 보여요
 }
 function setupCam() {
   if (!camEl.btn) return;
@@ -3339,8 +3484,8 @@ function setupCam() {
 function camFrame(now) {
   if (!cam.on) return;
   camDetect(now);
-  // 손 인식이 아예 멈췄을 때(영상 끊김 등)도 닿아 있던 손가락을 부드럽게 놓아요
-  if (cam.down && now - cam.seen > CAMCFG.LOST_MS * 2) camRelease(true);
+  // 손 인식이 아예 멈췄을 때(영상 끊김 등)도 터치 · 집기를 부드럽게 풀어요
+  if (cam.state !== 'idle' && cam.state !== 'release' && now - cam.seen > CAMCFG.LOST_GRACE * 2) { camEndTouch(true); camEndGrab(false); }
   camDraw(now);
   if (now - (cam.lastStat || 0) > 250) { cam.lastStat = now; camStatus(now); }
 }
