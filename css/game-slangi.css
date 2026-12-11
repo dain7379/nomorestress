@@ -260,6 +260,16 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none;
 }
 .game-slangi .sl__camstat[hidden] { display: none; }
+/* 디버그 창 (개발 · 테스트용): 왼쪽 아래, 버튼 위 */
+.game-slangi .sl__camdebug {
+  position: absolute; left: 12px; bottom: 52px; z-index: 3; width: 240px;
+  border-radius: 14px; overflow: hidden; pointer-events: none;
+  background: var(--c-text); color: var(--c-bg);
+}
+.game-slangi .sl__camdebug[hidden] { display: none; }
+.game-slangi .sl__camdebug canvas { display: block; width: 100%; height: auto; }
+.game-slangi .sl__camdebug pre { margin: 0; padding: 7px 10px 9px; font: 600 11px/1.5 var(--font-text); white-space: pre-wrap; }
 @media (max-width: 760px) {
   .game-slangi .sl__camstat { top: 52px; left: 8px; font-size: 11px; }
+  .game-slangi .sl__camdebug { left: 8px; bottom: 136px; width: 180px; }
 }
