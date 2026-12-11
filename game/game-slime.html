@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>슬라임 — NO MORE STRESS</title>
   <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
-  <link rel="stylesheet" href="../css/game-slime.css?v=20261208d">
+  <link rel="stylesheet" href="../css/game-slime.css?v=20261211c">
 </head>
 <body>
 
@@ -15,7 +15,7 @@
   <!-- GAME · SENSORY — 3D 슬라임 만지기 (마우스·터치 버전)
        이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
        - 가운데: 3D 슬라임 무대 + 아래 만지는 법 안내 (도구 없이 움직임에 따라 반응)
-       - [캠 켜기]: 웹캠 영상 위 가상 테이블에 슬라임을 놓고 실제 손으로 만져요 (js/game-slime.js 20번 구역)
+       - [캠 켜기]: 같은 화면에서 손가락 끝 위치만 인식해서 슬라임을 만져요 (영상은 안 보여요 · js/game-slime.js 20번 구역)
        - 오른쪽(모바일은 아래): 꾸미기 패널 (슬라임 / 파츠 / 이미지 / 저장)
        - 움직임과 그림은 모두 js/game-slime.js 가 맡아요.
        헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
@@ -24,9 +24,9 @@
 
       <!-- ===== 1. 무대 ===== -->
       <section class="slime__stage" id="slimeStage" aria-label="슬라임 무대">
-        <!-- 캠 모드: 웹캠 영상(배경) → 3D 슬라임 → 손 · 팔(슬라임 앞에 있을 때 다시 그림) 순서로 겹쳐요.
-             영상은 이 화면에만 보이고 저장 · 전송하지 않아요. -->
-        <video class="slime__camvideo" id="camVideo" playsinline muted></video>
+        <!-- 캠 모드: 웹캠 영상은 손 인식에만 쓰고 화면에는 보이지 않아요 (저장 · 전송하지 않아요).
+             handLayer 에는 펴진 손가락 끝 동그라미만 그려요. -->
+        <video class="slime__camvideo" id="camVideo" playsinline muted aria-hidden="true"></video>
         <div class="slime__canvas" id="slimeCanvas"></div>
         <canvas class="slime__handlayer" id="handLayer" aria-hidden="true"></canvas>
         <svg class="slime__cutline" id="slimeCutLine" aria-hidden="true"><line x1="0" y1="0" x2="0" y2="0"/></svg>
@@ -36,7 +36,6 @@
           <div class="slime__camstat" id="camStat" hidden><i></i><span id="camStatText"></span></div>
           <div class="slime__top-btns">
             <button type="button" class="slime__chip" id="btnCam" aria-pressed="false">캠 켜기</button>
-            <button type="button" class="slime__chip" id="btnPip" hidden>미리보기 숨기기</button>
             <button type="button" class="slime__chip" id="btnSound" aria-pressed="true">소리 켜짐</button>
             <button type="button" class="slime__chip" id="btnSnap">이미지 저장</button>
             <button type="button" class="slime__chip" id="btnFull">전체 화면</button>
@@ -46,8 +45,6 @@
         <p class="slime__hint" id="slimeHint"></p>
         <p class="slime__loading" id="slimeLoading">슬라임을 준비하고 있어요…</p>
         <p class="slime__camtip" id="camTip" role="status" hidden></p>
-        <!-- 캠 미리보기: 손 마디를 잘 인식하고 있는지 확인용 -->
-        <div class="slime__pip" id="camPip" hidden><canvas id="camPipCanvas" width="192" height="108"></canvas></div>
 
         <!-- 만지는 법 (도구를 고르지 않아도 움직임에 따라 알아서 반응해요 — 설명만, 누르는 버튼 아님) -->
         <div class="slime__bottom">
@@ -62,12 +59,12 @@
           </ul>
           <!-- 캠 모드에서 보이는 손으로 만지는 법 -->
           <ul class="slime__guide" id="camGuide" aria-label="손으로 만지는 법" hidden>
-            <li><b>검지로 콕 · 오래 대기</b>누르기 · 깊게</li>
-            <li><b>검지 댄 채 움직이기</b>문지르기</li>
-            <li><b>가장자리 꾹 대고 → 가운데로</b>둥글게 접기</li>
-            <li><b>엄지 + 검지 집기</b>잡고 옮기기</li>
-            <li><b>양손으로 집고 벌리기 · 모으기</b>늘리기 · 누르기</li>
-            <li><b>손바닥 좌우로 흔들기</b>출렁</li>
+            <li><b>검지를 슬라임 위에</b>누르기 · 오래 대면 깊게</li>
+            <li><b>댄 채 움직이기</b>늘리기</li>
+            <li><b>멀리 끌기</b>늘어난 채로 옮기기</li>
+            <li><b>빠르게 휘젓기</b>출렁</li>
+            <li><b>손가락 접기 · 빼기</b>놓기</li>
+            <li><b>여러 손가락 · 양손</b>동시에 만지기</li>
           </ul>
         </div>
       </section>
@@ -83,13 +80,6 @@
 
         <!-- 2-1. 슬라임 탭 -->
         <div class="slime__body is-on" data-body="slime">
-          <!-- 캠을 켰을 때만 보여요: 웹캠 화면에 맞게 슬라임 위치 · 크기 조절 -->
-          <div class="slime__artools" id="arTools" hidden>
-            <p class="slime__label">캠 화면에 맞추기</p>
-            <label class="slime__range"><span>슬라임 위치 · 아래 ↔ 위</span><input type="range" min="-60" max="60" data-ar="lift"></label>
-            <label class="slime__range"><span>슬라임 크기 · 작게 ↔ 크게</span><input type="range" min="70" max="140" data-ar="zoom"></label>
-          </div>
-
           <p class="slime__label">색상</p>
           <div class="slime__chips" data-group="colorMode">
             <button type="button" class="slime__chip" data-val="solid">단색</button>
@@ -227,6 +217,6 @@
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- 3D 그림 라이브러리 Three.js (버전 0.149.0 고정 + 파일 지문 확인) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" integrity="sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R" crossorigin="anonymous"></script>
-  <script src="../js/game-slime.js?v=20261211b"></script>
+  <script src="../js/game-slime.js?v=20261211c"></script>
 </body>
 </html>
