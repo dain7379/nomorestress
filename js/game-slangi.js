@@ -23,7 +23,8 @@
    14. 효과음 (종류별 · 동작별로 다른 소리)
    15. 매 순간 그리기
    16. 게임 결과 모으기 (나중에 CHART 저장용)
-   17. 시작
+   17. 웹캠 모드 (손가락 끝 위치만 인식해서 만지기 · 영상은 안 보여요)
+   18. 시작
    ============================================================= */
 
 
@@ -1806,7 +1807,7 @@ function hitSlangi() {
 function onDown(e) {
   if (pointer || e.button > 0 || !S) return;
   const scr = toNDC(e);
-  renderer.domElement.setPointerCapture(e.pointerId);
+  try { renderer.domElement.setPointerCapture(e.pointerId); } catch (err) { /* 웹캠 손가락(가짜 포인터)은 잡을 수 없어요 */ }
   glBox.classList.add('is-grabbing');
   pointer = { id: e.pointerId, start: scr, last: scr, t0: performance.now(), moved: 0, vx: 0, vy: 0, lt: performance.now() };
   if (S) S.spin = null;   // 누르면 돌던 것이 멈춰요
@@ -2363,6 +2364,7 @@ function updateWaxState() {
      누르기(누르는 동안 이어짐) · 떼기 · 잡고 돌리기(비틀기) · 들기 · 내려놓기 · 껍질 벗기기(찢기) · 속 재료 소리가 있어요.
      · 누르는 순간 소리가 시작되어 누르고 있는 동안 이어지고, 떼면 부드럽게 끝나요 (톡 = 짧게 · 꾹 = 길게, 같은 소리)
      · 탁탁 · 뽀드득 튀는 소리 없이 매끈한 소리만 써요
+     · 버터 · 딸기 · 젤리곰 · 치즈 · 커스텀은 '슬랑이 소리 견본'에서 고른 소리예요 (14-1b · STYLE)
    - 왁스: 담그기 · 꺼내기 · 방울 · 굳음 · 금 · 깨짐 · 조각 · 치우기
    SOUND ON/OFF 는 이 브라우저에 기억돼요. */
 const SND = { ctx: null, master: null, noise: null, on: true, last: {} };
@@ -2387,6 +2389,15 @@ function ensureAudio() {
       const len = Math.floor(c.sampleRate * 0.6), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       SND.noise = buf;
+      // 견본 소리 전용 길: 3000Hz 위는 깎고 볼륨은 STYLE_VOL (슬랑이 소리 견본 페이지와 같은 소리)
+      SND.styleBus = c.createGain(); SND.styleBus.gain.value = STYLE_VOL;
+      const soft2 = c.createBiquadFilter(); soft2.type = 'lowpass'; soft2.frequency.value = 3000; soft2.Q.value = 0.5;
+      SND.styleBus.connect(soft2).connect(SND.master);
+      // 갈색 잡음: 아주 낮고 부드러운 '후—' 소리 재료
+      const blen = Math.floor(c.sampleRate * 2), bb = c.createBuffer(1, blen, c.sampleRate), bd = bb.getChannelData(0);
+      let last = 0;
+      for (let i = 0; i < blen; i++) { last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02; bd[i] = last * 3.5; }
+      SND.brown = bb;
     }
     if (SND.ctx.state === 'suspended') SND.ctx.resume();
   } catch (e) { /* 소리를 못 내는 브라우저면 조용히 넘어가요 */ }
@@ -2553,6 +2564,8 @@ function matLand(m, power) {
 }
 // 누르기 소리 시작 · 끝 (11번 구역에서 불러요)
 function sndPressStart() {
+  const st = styleOf();
+  if (st) { let h = null; onStyleBus(() => { h = stylePressStart(st); }); return h; }
   const m = materialOf();
   let h = null;
   onMatBus(() => { h = matPressStart(m); });
@@ -2560,7 +2573,136 @@ function sndPressStart() {
 }
 function sndPressEnd(h, held, quiet) {
   if (!h) return;
+  if (h.style) { onStyleBus(() => stylePressEnd(h, held, quiet)); return; }
   onMatBus(() => matPressEnd(h, held, quiet));
+}
+
+/* 14-1b. 견본 소리 (슬랑이 소리 견본 페이지에서 고른 소리)
+   버터: 5번 폭신 쿠션 · 딸기: 4번 공기방울 보글 · 젤리곰: 3번 젤리 탱글 · 치즈: 10번 크림 쓰윽 · 커스텀: 9번 쫀득 스퀴시
+   종류마다 조금씩 변화를 줬어요 (STYLE 의 숫자로 고쳐요). 누르는 순간 시작해서 누르는 동안 이어지고, 떼면 부드럽게 끝나요.
+   땅콩 · 토스트 · 도넛은 지금 재질 소리(MATERIAL) 그대로예요. */
+const STYLE_VOL = 0.55;   // 견본 소리 전체 크기
+const STYLE = {
+  butter:     { kind: 'cushion', low: 480, slosh: 0.25, sloshRate: 3.5, thud: 80 },   // 5번 + 저음 · 말랑 물컹
+  runny:      { kind: 'cushion', low: 440, slosh: 0.5,  sloshRate: 3.2, thud: 70 },   // 처음 묽은 버터: 5번 + 더 출렁
+  strawberry: { kind: 'bubble',  f: [280, 520], every: 0.14, slosh: 0.35 },           // 4번 + 가볍게 출렁
+  bear:       { kind: 'tangle',  f: 170, vib: 9, wet: 0.5 },                           // 3번 + 촉촉
+  cheese:     { kind: 'cream',   band: 650, drip: 1, chew: 0.4 },                      // 10번 + 끈적 쫀득 · 주르륵
+  custom:     { kind: 'squish',  f: [240, 620], cushion: 0.5 }                         // 9번 + 버터 같은 폭신함 · 뽀득
+};
+function styleOf() {
+  if (state.preset && state.type === 'butter' && state.visc < 34) return STYLE.runny;
+  return STYLE[state.type] || null;
+}
+function onStyleBus(fn) {
+  const prev = SND.master;
+  if (SND.styleBus) SND.master = SND.styleBus;
+  try { fn(); } finally { SND.master = prev; }
+}
+// 부드러운 볼륨 곡선 (천천히 올라가고 · 누르는 동안 조금씩 잦아들어요)
+function swell(g, t, peak, attack) {
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(peak, t + attack);
+  g.gain.setTargetAtTime(peak * 0.45, t + attack + 0.15, 0.4);
+  g.gain.setTargetAtTime(0.0001, t + 1.3, 0.45);   // 1초 넘게 누르고 있으면 저절로 잦아들어요
+}
+// 이어지는 사인 소리 (vib: [떨림 빠르기, 떨림 폭Hz])
+function sLayer(t, f0, f1, glide, peak, attack, vib) {
+  const c = SND.ctx, o = c.createOscillator(), g = c.createGain(), extra = [];
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+  if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.setValueAtTime(vib[0], t); l.frequency.linearRampToValueAtTime(vib[0] * 0.75, t + 1.2); lg.gain.value = vib[1]; l.connect(lg).connect(o.frequency); l.start(t); extra.push(l); }
+  swell(g, t, peak, attack); o.connect(g).connect(SND.master); o.start(t);
+  return { src: o, g, extra };
+}
+// 이어지는 잡음 소리 (buf: 갈색 · 흰 잡음 / am: [출렁 빠르기, 깊이])
+function nLayer(t, buf, type, f0, f1, glide, q, peak, attack, am) {
+  const c = SND.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), extra = [];
+  src.buffer = buf; src.loop = true; f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + glide);
+  swell(g, t, peak, attack);
+  let last = g;
+  if (am) { const m = c.createGain(), l = c.createOscillator(), lg = c.createGain(); l.frequency.value = am[0]; lg.gain.value = am[1] / 2; m.gain.value = 1 - am[1] / 2; l.connect(lg).connect(m.gain); g.connect(m); last = m; l.start(t); extra.push(l); }
+  src.connect(f).connect(g); last.connect(SND.master); src.start(t, Math.random() * 1.5);
+  return { src, g, f, extra };
+}
+// 한 번 울리고 사라지는 사인 (공기방울 · 마무리)
+function sOnce(t, f0, f1, a, d, peak) {
+  const c = SND.ctx, o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + a + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  o.connect(g).connect(SND.master); o.start(t); o.stop(t + a + d + 0.05);
+}
+function nOnce(t, buf, type, f0, f1, q, a, d, peak) {
+  const c = SND.ctx, src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+  src.buffer = buf; src.loop = true; f.type = type; f.Q.value = q;
+  f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + a + d);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d);
+  src.connect(f).connect(g).connect(SND.master); src.start(t, Math.random() * 1.5); src.stop(t + a + d + 0.05);
+}
+function bubble(t, st, k, big) {
+  const f = lerp(st.f[0], st.f[1], Math.random()) * k * (big ? 0.85 : 1);
+  sOnce(t, f, f * 1.7, 0.01, 0.07 + Math.random() * 0.03, (0.24 + Math.random() * 0.1) * (big ? 1.2 : 1));
+}
+function stylePressStart(st) {
+  const t = ready('squish', 0.04); if (!t || !SND.brown) return null;
+  const k = 0.93 + Math.random() * 0.14, L = [], h = { style: st, L, k, t0: t };
+  if (st.kind === 'cushion') {
+    // 5번 폭신 쿠션: 낮은 숨소리 '후—' + 둥근 '뭉' (+ 물컹하게 출렁)
+    L.push(nLayer(t, SND.brown, 'lowpass', st.low * k, st.low * 0.45 * k, 0.5, 0.6, 0.5, 0.06, st.slosh ? [st.sloshRate, st.slosh] : null));
+    sOnce(t, st.thud * k, st.thud * 0.75 * k, 0.03, 0.22, 0.2);
+  } else if (st.kind === 'bubble') {
+    // 4번 공기방울 보글: 누르는 동안 작은 방울이 보글보글 (+ 가볍게 출렁)
+    bubble(t, st, k, true);
+    if (st.slosh) L.push(nLayer(t, SND.brown, 'lowpass', 320 * k, 220 * k, 0.4, 0.7, 0.1, 0.05, [4.5, st.slosh]));
+    let next = 0.08;
+    h.timer = setInterval(() => {
+      if (!SND.ctx) return;
+      const now = SND.ctx.currentTime;
+      if (now - t > 1.3) { clearInterval(h.timer); return; }   // 너무 오래 누르면 멈춰요
+      if (now - t >= next) { onStyleBus(() => bubble(now + 0.01, st, k)); next += st.every * (0.7 + Math.random() * 0.6); }
+    }, 30);
+  } else if (st.kind === 'tangle') {
+    // 3번 젤리 탱글: 낮은 소리가 탱글탱글 떨려요 (+ 촉촉한 숨)
+    L.push(sLayer(t, st.f * k, st.f * 0.72 * k, 0.6, 0.15, 0.015, [st.vib, 14]));
+    L.push(nLayer(t, SND.brown, 'lowpass', 300 * k, 160 * k, 0.5, 0.7, 0.08, 0.02, [st.vib, 0.8]));
+    if (st.wet) L.push(nLayer(t, SND.noise, 'bandpass', 620 * k, 480 * k, 0.4, 1, 0.04 * st.wet, 0.05));
+  } else if (st.kind === 'cream') {
+    // 10번 크림 쓰윽: 아주 조용한 '스—' (+ 쫀득하게 살짝 머금은 소리)
+    L.push(nLayer(t, SND.noise, 'bandpass', st.band * k, st.band * 0.7 * k, 0.6, 0.8, 0.45, 0.06));
+    L.push(nLayer(t, SND.brown, 'lowpass', 300 * k, 200 * k, 0.5, 0.7, 0.32, 0.05));
+    if (st.chew) L.push(nLayer(t, SND.noise, 'bandpass', 260 * k, 340 * k, 0.6, 5, 0.7 * st.chew, 0.05));
+  } else if (st.kind === 'squish') {
+    // 9번 쫀득 스퀴시: 반죽이 '우움' 하고 눌려요 (누르는 동안 소리 높이가 천천히 올라가요)
+    const l = nLayer(t, SND.noise, 'bandpass', st.f[0] * k, st.f[1] * k, 0.45, 6.5, 1.8, 0.03);
+    L.push(l); h.sq = l;
+    if (st.cushion) L.push(nLayer(t, SND.brown, 'lowpass', 420 * k, 200 * k, 0.5, 0.6, 0.7 * st.cushion, 0.05));
+  }
+  sndInside(t);
+  return h;
+}
+function stylePressEnd(h, held, quiet) {
+  const c = SND.ctx, now = c.currentTime, st = h.style, k = h.k;
+  if (h.timer) clearInterval(h.timer);
+  const fade = quiet ? 0.06 : st.kind === 'cream' || st.kind === 'cushion' ? 0.28 : 0.18;   // 폭신 · 크림은 천천히 사라져요
+  if (h.sq && !quiet) {   // 스퀴시: 떼면 높이가 다시 내려가며 '움'
+    const fp = h.sq.f.frequency;
+    if (fp.cancelAndHoldAtTime) fp.cancelAndHoldAtTime(now); else fp.cancelScheduledValues(now);
+    fp.exponentialRampToValueAtTime(st.f[0] * 1.15 * k, now + fade);
+  }
+  h.L.forEach(l => {
+    const gp = l.g.gain;
+    if (gp.cancelAndHoldAtTime) gp.cancelAndHoldAtTime(now);
+    else { gp.cancelScheduledValues(now); gp.setValueAtTime(Math.max(0.0001, gp.value), now); }
+    gp.exponentialRampToValueAtTime(0.0001, now + fade);
+    l.src.stop(now + fade + 0.05);
+    l.extra.forEach(o => o.stop(now + fade + 0.05));
+  });
+  if (quiet || !canPlay()) return;
+  const t = now + 0.01, a = clamp(0.4 + held, 0.4, 1);
+  if (st.kind === 'cushion') nOnce(t, SND.brown, 'lowpass', 300 * k, 180 * k, 0.6, 0.06, 0.3, 0.2 * a);       // 쿠션이 다시 부푸는 '후'
+  if (st.kind === 'bubble') bubble(t, st, k);                                                                 // 마지막 방울 하나
+  if (st.kind === 'tangle') sOnce(t, st.f * 0.8 * k, st.f * 0.7 * k, 0.02, 0.3 * a + 0.1, 0.1 * a);          // 떼면 한 번 더 탱글
+  if (st.kind === 'cream' && st.drip) nOnce(t + 0.02, SND.noise, 'bandpass', st.band * 0.8 * k, 260 * k, 1.2, 0.08, 0.45, 0.3 * a);   // 주르륵 흘러내림
 }
 // 짧게 '꾹' 한 번 (종류를 고를 때 등)
 function sndSquish() {
@@ -2887,6 +3029,7 @@ function frame() {
   updateCrumbs(dt);
   updateSweep(dt);
   updateWaxState();
+  try { camFrame(performance.now()); } catch (e) { console.error('[슬랑이] 웹캠 모드 오류', e); }
   renderer.render(scene, camera);
 
   // 너무 느리면 화면 해상도를 조금 낮춰요
@@ -2912,7 +3055,300 @@ function getSlangiGameResult() {
 window.getSlangiGameResult = getSlangiGameResult;
 
 
-/* ---------- 17. 시작 ---------- */
+/* ---------- 17. 웹캠 모드 (손가락으로 만지기) ----------
+   [캠 켜기] 를 누르면 MediaPipe Hands(손 관절 인식 프로그램)로 손가락 끝 위치만 읽어요.
+   웹캠 영상은 화면에 보이지 않고, 게임 화면 · 슬랑이는 그대로예요. 손가락 끝에 작은 동그라미만 보여요.
+   손가락 하나(검지)가 마우스 대신 움직여요 → 11번 구역의 조작을 그대로 써요.
+   - 검지를 슬랑이 위에 잠깐 대면 → 닿음 (말랑하게 눌려요 · 굳은 왁스면 압력이 올라 금이 가다 깨져요)
+   - 짧게 대었다 떼면 → 슬랑이가 살짝 돌아가요 · 대고 빠르게 움직이면 → 돌리기
+   - 대고 GRAB_HOLD 초 가만히 → 잡기 → 손을 움직이면 슬랑이를 옮겨요 (왁스통에 넣으면 저절로 돌며 코팅)
+   - 검지를 접거나 · 손을 화면 밖으로 빼거나 · 손가락이 슬랑이에서 벗어나면 → 놓기 (그 자리에 바로 놓여요)
+   - 굳은 왁스를 대고 천천히 쓸어내리면 → 지나간 자리에 금이 가다 깨져요
+   - 왼쪽 아래 버튼 위에 손가락을 잠깐 대고 있으면 → 버튼이 눌려요 (왁스 조각 치우기 · 껍질 벗기기)
+   영상과 손 인식은 이 브라우저 안에서만 처리하고, 저장하거나 어디로도 보내지 않아요.
+
+   17-1 설정값 (감도는 여기 숫자만 고쳐요)
+   17-2 카메라 켜기 · 끄기 (권한이 없거나 실패하면 안내하고 마우스 조작으로)
+   17-3 손 인식 프로그램 불러오기 · 인식 · 좌표 바꾸기 · 떨림 보정
+   17-4 손가락 → 슬랑이 조작
+   17-5 손가락 끝 표시 · 상태 · 버튼 */
+
+/* 17-1 설정값 */
+const CAMCFG = {
+  MP_URL: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
+  MP_WASM: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
+  HAND_MODEL: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
+  DETECT_MS: 30,      // 손 인식 간격 (1초에 약 30번)
+  REACH: 0.78,        // 웹캠 화면 가운데 78% 를 게임 화면 전체로 (손을 끝까지 뻗지 않아도 닿게)
+  FILTER_MIN: 1.3,    // 떨림 보정: 가만히 있을 때 (작을수록 덜 떨리지만 늦게 따라와요)
+  FILTER_BETA: 0.02,  // 떨림 보정: 빠르게 움직일 때 반응 (클수록 빠르게 따라와요)
+  EXT: 1.1,           // 검지 끝이 가운데 마디보다 손목에서 10% 더 멀면 '편 손가락'
+  ENTER_MS: 90,       // 검지 끝이 슬랑이 위에 이만큼 머물면 닿은 것 (스쳐 지나가면 무시)
+  LEAVE_MS: 220,      // 누르는 중 · 돌리는 중 손가락이 슬랑이에서 이만큼 벗어나면 뗀 것
+  LEAVE_CARRY_MS: 650,// 옮기는 중에는 조금 더 기다려요 (화면이 넓어지는 동안 잠깐 벗어나도 괜찮게)
+  CURL_MS: 160,       // 검지를 이만큼 접고 있으면 뗀 것
+  LOST_MS: 350,       // 손이 이만큼 안 보이면 놓친 것 → 부드럽게 놓아요
+  STILL_MS: 320,      // 돌리는 중 손가락이 이만큼 멈춰 있으면 돌리기 끝
+  TAP_TURN: 0.6,      // 짧게 대었다 떼면 이만큼(라디안/초 · 휙 돌리기 세기) 살짝 돌아가요
+  SCRAPE_PX: 46,      // 굳은 왁스를 쓸어내릴 때 이만큼(화면 px) 지날 때마다 금이 가요
+  FLICK: 900,         // 손가락이 이보다 빠르면(px/초) 쓸기 대신 돌리기
+  BTN_MS: 700         // 버튼 위에 손가락을 이만큼 대고 있으면 눌러요
+};
+const camEl = { btn: $('#btnCam'), video: $('#camVideo'), layer: $('#camLayer'), stat: $('#camStat') };
+const cam = {
+  on: false, starting: false, stream: null, vw: 640, vh: 480, mp: null, loading: null,
+  lastVT: -1, lastDetect: 0, seen: 0, onSince: 0, lostShown: false,
+  tip: null, fx: null, fy: null, vx: 0, vy: 0, speed: 0, ext: false, pt: 0,
+  hoverT: 0, down: false, downT: 0, leaveT: 0, curlT: 0, stillT: 0, scrape: 0, lastScrape: null,
+  btn: null, btnT: 0
+};
+const CAM_PID = 7001;   // 손가락이 내는 가짜 포인터 번호 (마우스와 겹치지 않게)
+
+/* 17-2 카메라 켜기 · 끄기 */
+async function camStart() {
+  if (cam.on || cam.starting) return;
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { showHint('이 브라우저에서는 카메라를 쓸 수 없어요. 마우스 · 터치로 계속 놀 수 있어요.'); return; }
+  cam.starting = true; camSync();
+  showHint('브라우저에 뜨는 창에서 카메라 "허용"을 눌러 주세요.');
+  let stream = null;
+  try {
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } }, audio: false }); }
+    catch (e) { if (e && e.name === 'OverconstrainedError') stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); else throw e; }
+    const v = camEl.video;
+    v.srcObject = stream;
+    await new Promise(res => { if (v.readyState >= 1) res(); else v.onloadedmetadata = () => res(); });
+    await v.play().catch(() => {});
+    cam.stream = stream; cam.on = true; cam.onSince = performance.now(); cam.seen = 0; cam.lastVT = -1;
+    cam.vw = v.videoWidth || 640; cam.vh = v.videoHeight || 480;
+    stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { camStop(); showHint('카메라 연결이 끊겼어요. 마우스 · 터치로 계속 놀 수 있어요.'); }));
+    showHint('검지를 펴서 슬랑이 위에 대 보세요. 잠깐 대고 있으면 잡을 수 있어요.');
+    camLoad();
+  } catch (e) {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    const n = e && e.name;
+    let msg = '카메라를 켜지 못했어요. 마우스 · 터치로 계속 놀 수 있어요.';
+    if (n === 'NotAllowedError' || n === 'SecurityError') msg = '카메라 사용이 거부됐어요. 주소창의 사이트 설정에서 카메라를 허용한 뒤 [캠 켜기]를 다시 눌러 주세요. 지금은 마우스 · 터치로 놀 수 있어요.';
+    else if (n === 'NotFoundError') msg = '연결된 카메라를 찾지 못했어요. 마우스 · 터치로 계속 놀 수 있어요.';
+    else if (n === 'NotReadableError' || n === 'AbortError') msg = '다른 프로그램이 카메라를 쓰고 있어요. 그 프로그램을 닫고 다시 시도해 주세요.';
+    showHint(msg);
+  } finally { cam.starting = false; camSync(); }
+}
+function camStop() {
+  camRelease(true);
+  if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());   // 카메라를 완전히 꺼요
+  cam.stream = null; cam.on = false; cam.tip = null;
+  if (camEl.video) camEl.video.srcObject = null;
+  camClear();
+  camSync();
+}
+
+/* 17-3 손 인식 프로그램 불러오기 (처음 한 번) · 인식 · 좌표 · 떨림 보정 */
+function camLoad() {
+  if (cam.mp || cam.loading) return cam.loading;
+  cam.loading = (async () => {
+    const mp = await import(CAMCFG.MP_URL);
+    const files = await mp.FilesetResolver.forVisionTasks(CAMCFG.MP_WASM);
+    const opts = d => ({ baseOptions: { modelAssetPath: CAMCFG.HAND_MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 1,
+      minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5 });
+    try { cam.mp = await mp.HandLandmarker.createFromOptions(files, opts('GPU')); }
+    catch (e) { cam.mp = await mp.HandLandmarker.createFromOptions(files, opts('CPU')); }
+  })().catch(e => {
+    console.error('손 인식 불러오기 실패', e);
+    camStop();
+    showHint('손 인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 [캠 켜기]를 다시 눌러 주세요. 마우스 · 터치로는 그대로 놀 수 있어요.');
+  }).finally(() => { cam.loading = null; camSync(); });
+  return cam.loading;
+}
+function camDetect(now) {
+  if (!cam.on || !cam.mp || document.hidden) return;
+  const v = camEl.video;
+  if (v.readyState < 2 || v.currentTime === cam.lastVT || now - cam.lastDetect < CAMCFG.DETECT_MS) return;
+  cam.lastVT = v.currentTime; cam.lastDetect = now;
+  let res = null;
+  try { res = cam.mp.detectForVideo(v, now); } catch (e) { return; }
+  const lm = res && res.landmarks && res.landmarks[0];
+  camFeed(lm ? lm.map(p => ({ x: p.x, y: p.y })) : null, now);
+}
+// 웹캠 화면(0~1) → 게임 화면 좌표: 거울처럼 뒤집고, 가로 · 세로 비율은 그대로
+function camToScreen(p) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const s = Math.max(r.width / cam.vw, r.height / cam.vh) / CAMCFG.REACH, dw = cam.vw * s, dh = cam.vh * s;
+  return { x: (r.width - dw) / 2 + (1 - p.x) * dw, y: (r.height - dh) / 2 + p.y * dh };
+}
+// 떨림 보정 (One Euro 필터): 천천히 움직일 땐 떨림을 거르고, 빠르면 바로 따라와요
+function oneEuro(minCut, beta) {
+  let x = null, dx = 0, lt = 0;
+  const al = (cut, dt) => { const r = 2 * Math.PI * cut * dt; return r / (r + 1); };
+  return (v, t) => {
+    if (x === null) { x = v; lt = t; return v; }
+    const dt = Math.max(0.001, (t - lt) / 1000); lt = t;
+    dx += al(1, dt) * ((v - x) / dt - dx);
+    x += al(minCut + beta * Math.abs(dx), dt) * (v - x);
+    return x;
+  };
+}
+const _cd2 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/* 17-4 손가락 → 슬랑이 조작 */
+function camFeed(lm, now) {
+  if (!lm) {
+    if (cam.tip && now - cam.seen > CAMCFG.LOST_MS) { camRelease(true); cam.tip = null; cam.fx = cam.fy = null; }
+    return;
+  }
+  cam.seen = now;
+  const raw = camToScreen(lm[8]);
+  if (!cam.fx) { cam.fx = oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA); cam.fy = oneEuro(CAMCFG.FILTER_MIN, CAMCFG.FILTER_BETA); }
+  const p = { x: cam.fx(raw.x, now), y: cam.fy(raw.y, now) };
+  if (cam.tip) {
+    const dt = Math.max(0.001, (now - cam.pt) / 1000);
+    cam.vx = lerp(cam.vx, (p.x - cam.tip.x) / dt, 0.5); cam.vy = lerp(cam.vy, (p.y - cam.tip.y) / dt, 0.5);
+    cam.speed = Math.hypot(cam.vx, cam.vy);
+  }
+  const moved = cam.tip ? _cd2(p, cam.tip) : 0;
+  cam.tip = p; cam.pt = now;
+  cam.ext = _cd2(lm[8], lm[0]) > _cd2(lm[6], lm[0]) * CAMCFG.EXT;   // 검지를 폈는지
+
+  // 왼쪽 아래 버튼 위에 손가락을 대고 있으면 누르기
+  if (!cam.down) camButtons(p, now); else cam.btn = null;
+
+  const hit = cam.ext ? camHit(p) : null;
+  if (!cam.down) {
+    if (pointer) { cam.hoverT = 0; return; }              // 마우스로 만지는 중이면 기다려요
+    if (hit && !cam.btn) {
+      cam.hoverT = cam.hoverT || now;
+      if (now - cam.hoverT >= CAMCFG.ENTER_MS) camPress(p, now);
+    } else cam.hoverT = 0;
+    return;
+  }
+  // 닿아 있는 동안
+  if (!pointer || pointer.id !== CAM_PID) { cam.down = false; return; }   // 다른 이유로 끝났으면 정리
+  const mode = pointer.mode;
+  cam.curlT = cam.ext ? 0 : (cam.curlT || now);
+  if (cam.curlT && now - cam.curlT > CAMCFG.CURL_MS) { camRelease(false); return; }
+  const leaveLimit = mode === 'carry' ? (dip.active ? Infinity : CAMCFG.LEAVE_CARRY_MS) : mode === 'peel' ? CAMCFG.LEAVE_CARRY_MS : CAMCFG.LEAVE_MS;
+  cam.leaveT = hit ? 0 : (cam.leaveT || now);
+  if (cam.leaveT && now - cam.leaveT > leaveLimit) { camRelease(false); return; }
+  // 굳은 왁스를 천천히 쓸어내리면 → 지나간 자리에 금이 가다 깨져요 (빠르면 돌리기)
+  //  (잡기 준비가 되기 전에 움직이기 시작했을 때만 · 꾹 대고 있다가 움직이면 옮기기)
+  if (mode === 'object' && pointer.hard && cam.speed < CAMCFG.FLICK && (pointer.scraped || !pointer.ready)) {
+    if (!pointer.scraped && _cd2(p, cam.downP) > 14) { pointer.scraped = true; pointer.broke = true; }   // 쓸기 시작 → 누르는 압력은 멈춰요
+    if (pointer.scraped) {
+      cam.scrape += moved;
+      if (hit && cam.scrape >= CAMCFG.SCRAPE_PX && triCovered(S, hit.tri)) { cam.scrape = 0; crackAt(S, hit.tri, hit.local, hit, 0.5); }
+    }
+    return;   // 쓸어내리는 동안은 돌리지 않아요
+  }
+  if (mode === 'rotate') {
+    cam.stillT = cam.speed < 40 ? (cam.stillT || now) : 0;
+    if (cam.stillT && now - cam.stillT > CAMCFG.STILL_MS) { camRelease(false); return; }
+  }
+  camDispatch('pointermove', p);
+}
+// 손가락 끝 아래의 슬랑이 (닿을 수 있는 곳만)
+function camHit(p) {
+  if (!S || state.compare) return null;
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set((p.x / r.width) * 2 - 1, -(p.y / r.height) * 2 + 1);
+  return hitSlangi();
+}
+function camPress(p, now) {
+  camDispatch('pointerdown', p);
+  if (!pointer || pointer.id !== CAM_PID) return;
+  cam.down = true; cam.downT = now; cam.downP = { x: p.x, y: p.y }; cam.leaveT = 0; cam.curlT = 0; cam.stillT = 0; cam.scrape = 0; cam.hoverT = 0;
+}
+// 놓기 (quiet: 손을 놓쳤을 때 → 휙 돌리기 없이 조용히)
+function camRelease(quiet) {
+  if (!cam.down) return;
+  cam.down = false; cam.hoverT = 0;
+  if (!pointer || pointer.id !== CAM_PID) return;
+  const short = pointer.mode === 'object' && !pointer.scraped && performance.now() - pointer.t0 < GRAB_HOLD * 1000;
+  if (quiet) { pointer.lt = 0; pointer.broke = pointer.broke || pointer.hard; }   // 놓쳤을 때는 돌리기 · 금 가기 없이
+  camDispatch('pointerup', cam.tip || { x: 0, y: 0 });
+  // 짧게 대었다 떼면 → 슬랑이가 살짝 돌아가요 (손가락이 움직인 쪽으로)
+  if (short && !quiet && S) S.spin = { yaw: (cam.vx < 0 ? -1 : 1) * CAMCFG.TAP_TURN * 2.5, pitch: 0 };
+}
+function camDispatch(type, p) {
+  const r = renderer.domElement.getBoundingClientRect();
+  renderer.domElement.dispatchEvent(new PointerEvent(type, { clientX: r.left + p.x, clientY: r.top + p.y, pointerId: CAM_PID, pointerType: 'touch', button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true, isPrimary: false }));
+}
+// 왼쪽 아래 버튼 위에 손가락을 잠깐 대고 있으면 눌러요
+function camButtons(p, now) {
+  const r = renderer.domElement.getBoundingClientRect();
+  const el = document.elementFromPoint(r.left + p.x, r.top + p.y);
+  const b = el && el.closest('.sl__tools button');
+  if (b !== cam.btn) { cam.btn = b || null; cam.btnT = now; return; }
+  if (b && now - cam.btnT > CAMCFG.BTN_MS) { b.click(); cam.btnT = now + 800; }
+}
+
+/* 17-5 손가락 끝 표시 · 상태 · 버튼 */
+const camCtx = camEl.layer ? camEl.layer.getContext('2d') : null;
+function camClear() { if (camCtx) camCtx.clearRect(0, 0, camEl.layer.width, camEl.layer.height); }
+function camDraw(now) {
+  if (!camCtx) return;
+  const W = stage.clientWidth, H = stage.clientHeight;
+  if (camEl.layer.width !== W || camEl.layer.height !== H) { camEl.layer.width = W; camEl.layer.height = H; }
+  camCtx.clearRect(0, 0, W, H);
+  if (!cam.on || !cam.tip || now - cam.seen > CAMCFG.LOST_MS) return;
+  const r = renderer.domElement.getBoundingClientRect(), lr = camEl.layer.getBoundingClientRect();
+  const x = cam.tip.x + r.left - lr.left, y = cam.tip.y + r.top - lr.top, g = camCtx;
+  const carrying = cam.down && pointer && pointer.mode === 'carry';
+  const rad = cam.down ? 8 : cam.hoverT ? 10 : 6;
+  g.save();
+  g.globalAlpha = cam.ext ? 1 : 0.45;
+  g.lineWidth = 2; g.strokeStyle = COLOR_TEXT;
+  g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2);
+  if (cam.down) { g.fillStyle = carrying ? COLOR_ACCENT : COLOR_POINT; g.fill(); }
+  g.stroke();
+  // 버튼 누르기 · 잡기 준비 진행 표시 (작은 원호)
+  let prog = 0;
+  if (cam.btn) prog = clamp((now - cam.btnT) / CAMCFG.BTN_MS, 0, 1);
+  else if (cam.down && pointer && pointer.mode === 'object' && !pointer.hard) prog = clamp((now - cam.downT) / (GRAB_HOLD * 1000), 0, 1);
+  if (prog > 0 && prog < 1) { g.beginPath(); g.arc(x, y, rad + 5, -Math.PI / 2, -Math.PI / 2 + prog * Math.PI * 2); g.stroke(); }
+  g.restore();
+}
+function camSync() {
+  if (camEl.btn) {
+    camEl.btn.textContent = cam.starting ? 'CAM …' : cam.on ? 'CAM OFF' : 'CAM ON';
+    camEl.btn.setAttribute('aria-pressed', String(cam.on));
+    camEl.btn.disabled = cam.starting;
+  }
+  camStatus(performance.now());
+}
+function camStatus(now) {
+  if (!camEl.stat) return;
+  let t = '';
+  if (cam.starting) t = '카메라 켜는 중…';
+  else if (cam.on && cam.loading) t = '손 인식 준비 중…';
+  else if (cam.on) {
+    const seen = now - cam.seen < CAMCFG.LOST_MS;
+    t = seen ? (cam.ext ? '손가락 인식 중' : '검지를 펴 주세요') : '손이 안 보여요';
+    const lost = !seen && now - Math.max(cam.seen, cam.onSince) > 2500;
+    if (lost && !cam.lostShown) { cam.lostShown = true; showHint('손이 보이지 않아요. 카메라 앞에 손을 올리고 검지를 펴 보세요. 마우스 · 터치로도 그대로 놀 수 있어요.'); }
+    if (seen) cam.lostShown = false;
+  }
+  camEl.stat.textContent = t;
+  camEl.stat.hidden = !t;
+}
+function setupCam() {
+  if (!camEl.btn) return;
+  camEl.btn.addEventListener('click', () => { ensureAudio(); if (cam.on) camStop(); else camStart(); });
+  window.addEventListener('pagehide', () => { if (cam.on) camStop(); });
+  camSync();
+}
+// 매 순간 (15번 구역에서 불러요)
+function camFrame(now) {
+  if (!cam.on) return;
+  camDetect(now);
+  // 손 인식이 아예 멈췄을 때(영상 끊김 등)도 닿아 있던 손가락을 부드럽게 놓아요
+  if (cam.down && now - cam.seen > CAMCFG.LOST_MS * 2) camRelease(true);
+  camDraw(now);
+  if (now - (cam.lastStat || 0) > 250) { cam.lastStat = now; camStatus(now); }
+}
+// 테스트용: 손 마디 21개 좌표(웹캠 화면 기준 0~1)를 직접 넣어 볼 수 있어요
+window.SLANGI_CAM = { feed: lm => camFeed(lm, performance.now()), state: cam };
+
+
+/* ---------- 18. 시작 ---------- */
 (function start() {
   try { setupStage(); }
   catch (e) { $('#slFallback').hidden = false; return; }
@@ -2928,6 +3364,7 @@ window.getSlangiGameResult = getSlangiGameResult;
   document.addEventListener('pointerdown', ensureAudio, true);
   document.addEventListener('keydown', ensureAudio, true);
   $('#btnSound').addEventListener('click', () => { ensureAudio(); setSound(!SND.on); });
+  setupCam();
   setSound(SND.on);
   const el = renderer.domElement;
   el.addEventListener('pointerdown', onDown);
