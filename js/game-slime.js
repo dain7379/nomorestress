@@ -19,7 +19,7 @@
    11. 파츠 (작은 3D 장식)
    12. 이미지 올리기
    13. 마우스 · 터치 조작 (도구 없이, 움직이는 방법에 따라 알아서 반응)
-   14. 슬라임 합치기 (메타볼로 하나의 덩어리가 되기 · 색 마블링)
+   14. 접기 (가장자리를 꾹 잡고 가운데로 — 켜고 끄기: FOLD.on)
    15. 꾸미기 패널 연결
    16. 저장 · 불러오기 · 이미지 저장 · 전체 화면 · 초기화
    17. 매 순간 그리기 (움직임 계산 + 화면 그리기)
@@ -54,12 +54,12 @@ const SECOND_SLIME = { colors: ['#BDF162', '#FFFFFF', '#ACA0CC'], texture: 'butt
 const TEXTURE_OPACITY = { clear: 95, jelly: 72, butter: 0, fluffy: 0, glitter: 72 };
 
 // 만지는 법 안내 (도구 없이 움직임에 따라 알아서 반응해요 — 13번 구역)
-const GESTURE_HINT = '톡 · 꾹 누르고, 문지르고, 당겨 보세요. 가장자리를 잡고 가운데 쪽으로 덮으면 반으로 딱 접혀 합쳐져요. 가운데를 잡고 위로 천천히 끌어올리면 바풍! 바풍을 누르면 펑.';
+const GESTURE_HINT = '톡 · 꾹 누르고, 문지르고, 당겨 보세요. 가장자리를 꾹 잡고 있다가 가운데로 끌면 둥글게 접혀요. 가운데를 잡고 위로 천천히 끌어올리면 바풍! 바풍을 누르면 펑.';
 // 캠 모드 안내 (짧게 — 아래 손으로 만지는 법 목록도 함께 보여요)
 const CAM_HINT = '손을 테이블 위로 올려 보세요. 검지로 콕 누르고, 엄지와 검지로 집어 옮겨요.';
 const ACTION_HINTS = {
-  press: '꾹 누르는 중', hold: '넓게 퍼지는 중', rub: '문지르는 중', stretch: '쭈욱 늘리는 중', fold: '반으로 접는 중 — 놓으면 위아래가 딱 포개져 한 덩어리가 돼요', bapung: '바풍 부푸는 중 — 위로 끌어올릴수록 커져요 · 놓으면 그대로, 누르면 펑',
-  cut: '자르는 중 — 슬라임을 가로질러 그어요', move: '옮기는 중 — 다른 슬라임에 닿으면 합쳐져요'
+  press: '꾹 누르는 중', hold: '넓게 퍼지는 중', rub: '문지르는 중', stretch: '쭈욱 늘리는 중', fold: '접는 중 — 가운데로 끌수록 가장자리가 둥글게 말려 접혀요 · 놓으면 말랑하게 다시 펴져요', bapung: '바풍 부푸는 중 — 위로 끌어올릴수록 커져요 · 놓으면 그대로, 누르면 펑',
+  cut: '자르는 중 — 슬라임을 가로질러 그어요', move: '옮기는 중'
 };
 
 // 중력 · 점성 (숫자를 키우면 더 무겁고 끈적하게)
@@ -349,7 +349,6 @@ function hslToRgb(h, s, l) {
 
 // 바탕색 + 질감 느낌 + 이미지까지 모두 다시 그리기
 function composeTexture(slime) {
-  slime.mixState = null;   // 색을 새로 고르면 합쳐서 섞던 색 그림은 끝 (14-4)
   const st = slime.settings;
   const ctx = slime.ctx;
   paintBase(ctx, st, slime.seed);
@@ -736,7 +735,7 @@ function fixSeamNormals(geo, seams) {
    - stamp   : 도장 무늬
    - dome    : 바풍 (풍선처럼 부풀어요)
    - cut     : 자르기 (홈이 파이고 양쪽이 벌어졌다가 다시 붙어요)
-   - fold    : 접기 (한쪽이 반대쪽 윗면 위로 딱 포개지고 → 두 겹이 한 덩어리로 천천히 퍼져요)
+   - fold    : 접기 (가장자리 띠가 둥글게 말려 안쪽으로 접혀요 → 놓으면 다시 펴져요 · 14번 구역)
    순서: 누르기 · 도장 · 바풍 → 접기 → 늘리기 · 자르기
    (늘리기 · 자르기는 지금 보이는 모양 기준이라 접힌 뒤에도 손 방향 그대로 움직여요) */
 Slime.prototype.prepareDeform = function () {
@@ -805,33 +804,39 @@ Slime.prototype.deform = function (x, y, z, out) {
     px += px / rl * ex * 0.6; pz += pz / rl * ex * 0.6;
   }
 
-  // 접기 (접은 순서대로): 접히는 선은 접기 시작할 때 슬라임 한가운데를 지나요
-  //  ① 접히는 쪽(a < 0)이 둥글게 말려 올라가 → 반대쪽 윗면에 딱 포개져 합쳐져요 (amp: 0 → π)
-  //  ② 딱 포개지면 그 모양이 슬라임의 새 모양이 되고(17번 구역 bakeFold), 중력에 천천히 원래 모양으로 퍼져요
+  // 접기: 접히는 선(d.h)에서 가장자리 쪽(a < 0) 띠가 둥근 접힘선을 따라 말려 올라와 윗면 위에 포개져요
+  //  - 접힘선 둥근 부분의 길이 = d.bend (안쪽 반지름 = bend / 각도 → 날카롭게 꺾이지 않아요)
+  //  - 기준 높이는 접힘선 위의 윗면 (T0h) → 접힌 겹은 항상 몸통 윗면보다 위에 있어요
+  //  - 떨어진 자리의 윗면이 더 높으면 그만큼 겹을 들어 올려서 뚫고 들어가지 않게 해요
   for (let i = 0; i < list.length; i++) {
     const d = list[i];
     if (d.type !== 'fold') continue;
     const th = d.amp.v, ux = d.u.x, uz = d.u.z;
     if (th < 0.01) continue;
-    const a0 = (px - d.h.x) * ux + (pz - d.h.z) * uz;          // 접히는 선에서의 거리 (음수 = 접히는 쪽)
-    if (a0 < 0 && th > 0.01) {
-      const al = -a0, T0 = foldTop(d, px, pz);                 // 이 자리의 윗면 높이 (접기 시작할 때 잰 값)
-      const dd = Math.max(0, T0 - py);                         // 윗면에서 얼마나 깊은지
-      const k = th / Math.PI;
-      const BEND = 0.42 - 0.12 * k;                            // 둥글게 말리는 구간 (끝까지 접으면 짧아져요)
-      const rho = BEND / th, R = rho + dd, cy = T0 + rho;
-      let na, ny;
-      if (al <= BEND) {
-        const phi = al / rho;
-        na = -R * Math.sin(phi); ny = cy - R * Math.cos(phi);
-      } else {
-        na = -R * Math.sin(th) - Math.cos(th) * (al - BEND);
-        ny = cy - R * Math.cos(th) + Math.sin(th) * (al - BEND);
-      }
-      px += ux * (na - a0); pz += uz * (na - a0); py = ny;
-      // 끝까지 접히면 둥근 접힌 자리 너머는 넘어온 자리의 윗면에 딱 얹혀요 (뜨거나 파고들지 않게)
-      if (al > BEND) py += k * k * smoothstep(BEND, BEND + 0.35, al) * (foldTop(d, px, pz) - T0 - 2 * rho);
+    const hx = d.h.x + d.hOff.v * ux, hz = d.h.z + d.hOff.v * uz;   // 지금 접힘선 위치 (부드럽게 따라와요)
+    const a0 = (px - hx) * ux + (pz - hz) * uz;                      // 접힘선에서의 거리 (음수 = 접히는 쪽)
+    if (a0 >= 0) continue;
+    const al = -a0, k = th / Math.PI;
+    const T0h = foldTop(d, hx, hz);                                  // 접힘선 가운데의 윗면 높이 (말리는 축의 기준)
+    const sq = 1 - FOLD.thin * k * Math.min(1, al / d.bend);         // 접힌 겹은 눌려서 얇아져요 (접힘선에서 0 → 이음새가 매끈)
+    const dd = (T0h - py) * sq;                                      // 기준 높이에서의 깊이
+    const BEND = d.bend, rho = BEND / th, R = rho + dd, cy = T0h + rho;
+    let na, ny;
+    if (al <= BEND) {
+      const phi = al / rho;
+      na = -R * Math.sin(phi); ny = cy - R * Math.cos(phi);
+    } else {
+      na = -R * Math.sin(th) - Math.cos(th) * (al - BEND);
+      ny = cy - R * Math.cos(th) + Math.sin(th) * (al - BEND);
     }
+    const nx = hx + ux * na + (px - ux * a0 - hx), nz = hz + uz * na + (pz - uz * a0 - hz);
+    // 겹이 떨어지는 자리의 윗면이 접힘선보다 높으면 그만큼 들어 올려요
+    if (k > 0.5) {
+      const lift = Math.max(0, foldTop(d, nx, nz) - T0h);
+      const w = smoothstep(0.5, 0.9, k) * clamp(al / BEND, 0, 1);
+      ny += lift * w;
+    }
+    px = nx; pz = nz; py = ny;
   }
 
   // 늘리기 · 자르기 (지금 보이는 모양 기준)
@@ -975,7 +980,6 @@ function updateBubbles(slime, dt, time) {
     _bq.copy(b.q).divideScalar(len);
     slime.restPoint(_bq.x, _bq.y, _bq.z, 1 - len, p);
     slime.deform(p.x, p.y, p.z, out);
-    insideShift(slime, out);
     const s = b.r * (0.4 + 0.6 * easeOutBack(b.grow));
     m.makeScale(s, s, s);
     m.setPosition(out[0], out[1], out[2]);
@@ -1188,7 +1192,6 @@ function placeInstances(slime, mesh, list, dt, spin) {
     _bq.copy(f.q).divideScalar(len);
     slime.restPoint(_bq.x, _bq.y, _bq.z, 1 - len, _p);
     slime.deform(_p.x, _p.y, _p.z, out);
-    if (list === slime.flakes) insideShift(slime, out);   // 안쪽 반짝이만 (겉에 뿌린 재료는 표면에 그대로)
     if (spin && f.spin) {
       _q.identity().slerp(f.spin, dt);
       f.rot.multiply(_q);
@@ -1550,7 +1553,6 @@ function placePart(slime, part) {
   part.obj.scale.set(s * area, s / Math.sqrt(area), s * area);
   const lift = part.inside ? 0 : part.height * s * 0.55;
   part.obj.position.copy(_D0).addScaledVector(_Y, lift);
-  if (part.inside && slime.fuseShift) part.obj.position.add(slime.fuseShift);   // 합쳐지는 중: 안쪽 파츠는 덩어리 속에서 천천히
 }
 
 // 스티커: 판의 점 하나하나를 슬라임 표면에 붙여서 같이 휘고 늘어나요
@@ -1698,20 +1700,17 @@ function renderUploadList() {
    · 꾹 누르고 있기        → 넓게 퍼지며 눌려요
    · 누른 채 천천히 문지르기 → 눌린 자리가 따라오며 색이 번져요 (좌우로 흔들면 출렁)
    · 누른 채 바깥쪽으로 당기기 · 빠르게 잡아당기기 · 슬라임 밖으로 끌기 → 쭈욱 늘어나요 (놓으면 작은 공기방울)
-   · 가장자리를 잡고 위로 들어 올리거나 안쪽으로 덮기 → 반으로 접혀요. 많이 덮고 놓으면 딱 반으로 접혀 한 덩어리가 됐다가 천천히 퍼져요
+   · 가장자리를 꾹 잡고 잠깐 기다렸다가 가운데로 끌기 → 가장자리가 둥글게 말려 접혀요. 놓으면 다시 펴져요 (14번 구역)
    · 가운데를 잡고 위로 천천히 끌어올리기 → 바풍 (반투명한 막이 공기를 품고 부풀어요). 누르면 펑!
    · 슬라임 바깥에서 시작해 가로질러 긋기 → 잘려요
    · 두 번 톡             → 작은 기포
-   · (슬라임이 둘일 때) 꾹 누르고 있다가 끌기 → 옮기기 (다른 슬라임에 닿으면 합쳐져요)
    판정 기준 숫자는 GESTURE 에서 고쳐요. */
 const GESTURE = {
   STRETCH_SPEED: 1300,  // 이보다 빠르게(px/초) 끌면 늘리기
   STRETCH_DIST: 40,     // …그리고 이만큼(px) 이상 움직였을 때
-  FOLD_RIM: 0.45,       // 가운데(45%)보다 바깥쪽을 잡고 시작해야 접기
-  FOLD_DIST: 40,        // 안쪽(슬라임 가운데 쪽)으로 이만큼(px) 끌면 접기 시작
-  FOLD_DIR: 0.55,       // 안쪽 방향으로 얼마나 곧게 끌어야 하는지 (1 = 정확히 가운데 쪽)
-  FOLD_COMMIT: 0.6,     // 이만큼(60%) 넘게 덮은 채 놓아야 딱 접혀 합쳐져요. 덜 덮고 놓으면 다시 내려앉아요
-  MOVE_HOLD: 0.45,      // (슬라임 둘일 때) 이만큼(초) 가만히 누르고 있다가 끌면 옮기기
+  FOLD_RIM: 0.62,       // 접기: 가운데에서 62%보다 바깥쪽(가장자리)을 잡아야 해요
+  FOLD_HOLD: 0.35,      // 접기: 가장자리를 이만큼(초) 가만히 꾹 잡고 있어야 접기 준비 (그냥 끌면 접히지 않아요)
+  FOLD_STILL: 10,       // 접기: 기다리는 동안 이만큼(px)보다 많이 움직이면 접기 대신 보통 조작
   DOUBLE_MS: 320,       // 두 번 톡: 두 번째 누르기까지 시간
   DOUBLE_PX: 32,        //          두 번째 누르는 자리가 이만큼 가까워야
   CUT_MIN: 0.4,         // 자르기: 바닥 위로 그은 선 길이 (3D 단위)
@@ -1738,7 +1737,7 @@ function setNDCFromScreen(p) {
 const _tri = new THREE.Triangle(), _bary = new THREE.Vector3();
 function hitSlime(only) {
   raycaster.setFromCamera(ndc, camera);
-  const meshes = (only ? [only] : slimes.filter(s => !s.fuseHidden)).map(s => s.mesh);
+  const meshes = (only ? [only] : slimes).map(s => s.mesh);
   const hits = raycaster.intersectObjects(meshes, false);
   if (!hits.length) return null;
   const h = hits[0], slime = h.object.userData.slime;
@@ -1817,7 +1816,6 @@ function startPress(s, hit) {
   s.deformers.push(d);
   pointer.mode = 'press'; pointer.def = d;
   if (hit.uv) blurSpot(s, hit.uv);
-  mixTouch(s, FUSE.mixOnTouch);   // 합쳐진 슬라임이면 누를수록 색이 더 섞여요
   sound.press(s, 1);
   squeezeBubbles(s, hit.point, 2);
   pointer.nextSqueeze = 0.3;
@@ -1839,17 +1837,6 @@ function toStretch(s) {
   pointer.grab = hit.point.clone();
   showAction('stretch');
 }
-// 접기: 가장자리를 잡고 가운데 쪽으로 덮으면, 접히는 선은 지금 슬라임 한가운데 → 딱 반으로 접혀요
-function toFold(s) {
-  releasePressDef();
-  const d = { type: 'fold', amp: spring(0), k: 140, damp: 23.5 };   // k · damp: 손을 바로 따라오되 출렁이지 않게
-  measureFold(s, d, pointer.local, pointer.snap);
-  s.deformers.push(d);
-  const ctr = slimeScreenCenter(s);
-  pointer.foldScreen = Math.max(80, Math.hypot(ctr.x - pointer.start.x, ctr.y - pointer.start.y) * 1.4);
-  pointer.mode = 'fold'; pointer.def = d;
-  showAction('fold');
-}
 // 접기 시작할 때 지금 모양을 재요: 한가운데(접히는 선) · 방향 · 자리마다 윗면 높이 · 다 접힌 뒤 퍼질 중심
 const FOLD_GRID = 28;
 function measureFold(s, d, grab, snap) {
@@ -1864,6 +1851,11 @@ function measureFold(s, d, grab, snap) {
   d.u = new THREE.Vector3(hx - grab.x, 0, hz - grab.z);         // 잡은 곳 → 가운데
   if (d.u.lengthSq() < 1e-4) d.u.set(1, 0, 0);
   d.u.normalize();
+  // 가운데에서 잡은 쪽 가장자리까지 거리 (접히는 선은 이 가장자리에서 시작해 안쪽으로 들어와요)
+  let edge = 0.2;
+  for (let i = 0; i < p.length; i += 3) edge = Math.max(edge, -((p[i] - hx) * d.u.x + (p[i + 2] - hz) * d.u.z));
+  d.edge = edge;
+  d.c0 = new THREE.Vector3(hx, 0, hz);
   // 윗면 높이표 (FOLD_GRID × FOLD_GRID 칸)
   const N = FOLD_GRID, g = new Float32Array(N * N).fill(-99);
   d.gx0 = hx - half; d.gz0 = hz - half; d.gs = half * 2 / (N - 1);
@@ -1978,7 +1970,7 @@ function onPointerMove(e) {
   pointer.lastT = now;
   const held = (now - pointer.t0) / 1000;
   const fromStart = Math.hypot(scr.x - pointer.start.x, scr.y - pointer.start.y);
-  if (held < GESTURE.MOVE_HOLD && pointer.moved > 18) pointer.noHold = true;
+  if (held < GESTURE.FOLD_HOLD && pointer.moved > GESTURE.FOLD_STILL) pointer.noHold = true;   // 기다리기 전에 움직였으면 접기 안 함
 
   // 좌우로 흔들면 출렁여요
   if (pointer.slime && Math.abs(dxs) > 1.5 && pointer.mode === 'stretch') {
@@ -1999,19 +1991,17 @@ function onPointerMove(e) {
     const inward = (toC.x * mv.x + toC.y * mv.y) / ((Math.hypot(toC.x, toC.y) * Math.hypot(mv.x, mv.y)) || 1);
     const onSlime = hitSlime(s);
     const up = -mv.y / (Math.hypot(mv.x, mv.y) || 1);   // 1 = 화면 위쪽으로 곧게
-    if (slimes.length > 1 && !pointer.noHold && held >= GESTURE.MOVE_HOLD && fromStart > 10) { toMove(s); }
-    // 가장자리를 잡고 가운데 쪽으로 들어 올려 덮기 → 반으로 접기
-    else if (pointer.rim && fromStart > GESTURE.FOLD_DIST && inward > GESTURE.FOLD_DIR && s.deformers.filter(d => d.type === 'fold').length < 8) { toFold(s); }
+    // (접기는 여기서 정하지 않아요: 가장자리를 꾹 잡고 기다려야만 시작돼요 → 14번 구역 · updateHold)
     // 가운데를 잡고 위로 천천히 끌어올리기 → 바풍
-    else if (!pointer.rim && fromStart > GESTURE.BAP_DIST && up > 0.75 && pointer.speed < GESTURE.STRETCH_SPEED) { toBapung(s); }
-    // 바깥쪽으로 당기거나 슬라임 밖으로 끌기, 또는 빠르게 잡아당기기 → 늘리기
-    else if ((!onSlime && fromStart > 14) || (pointer.speed > GESTURE.STRETCH_SPEED && fromStart > GESTURE.STRETCH_DIST && (!pointer.rim || inward < GESTURE.FOLD_DIR))) { toStretch(s); }
+    if (!pointer.rim && fromStart > GESTURE.BAP_DIST && up > 0.75 && pointer.speed < GESTURE.STRETCH_SPEED) { toBapung(s); }
+    // 바깥쪽으로 당기거나 슬라임 밖으로 끌기, 또는 빠르게 잡아당기기 → 늘리기 (가장자리든 가운데든 똑같이)
+    else if ((!onSlime && fromStart > 14) || (pointer.speed > GESTURE.STRETCH_SPEED && fromStart > GESTURE.STRETCH_DIST)) { toStretch(s); }
     else {
       // 문지르기: 눌린 자리가 따라오고 색이 번져요
       if (onSlime) {
         pointer.def.c.lerp(onSlime.rest, 0.6);
         pointer.def.n.lerp(onSlime.restN, 0.6).normalize();
-        if (onSlime.uv && pointer.uv) { smudge(s, pointer.uv, onSlime.uv, 0.5); mixTouch(s, FUSE.mixOnRub); }
+        if (onSlime.uv && pointer.uv) smudge(s, pointer.uv, onSlime.uv, 0.5);
         pointer.uv = onSlime.uv;
       }
       if (fromStart > 8) showAction('rub');
@@ -2040,12 +2030,10 @@ function onPointerMove(e) {
       sound.stretch(s, off.length(), pointer.speed);
     }
     const hit = hitSlime(s);
-    if (hit && hit.uv && pointer.uv) { smudge(s, pointer.uv, hit.uv, 0.45); pointer.uv = hit.uv; mixTouch(s, FUSE.mixOnRub); }
+    if (hit && hit.uv && pointer.uv) { smudge(s, pointer.uv, hit.uv, 0.45); pointer.uv = hit.uv; }
     s.awake = true;
   } else if (pointer.mode === 'fold') {
-    const d = pointer.def;
-    const prog = clamp(fromStart / pointer.foldScreen, 0, 1);   // 얼마나 들어 올려 덮었는지
-    d.amp.t = Math.pow(prog, 0.9) * Math.PI * 0.92;             // 끄는 만큼 고르게 들려요
+    if (foldDrag(s)) return;                                    // 바깥쪽으로 끌면 늘리기로 바뀌어요
     sound.rub(s, pointer.speed * 0.6);
     s.awake = true;
   } else if (pointer.mode === 'bapung') {
@@ -2065,7 +2053,6 @@ function onPointerMove(e) {
       s.pos.copy(pointer.slimeStart).add(p.sub(pointer.moveStart));
       s.pos.x = clamp(s.pos.x, -3.2, 3.2); s.pos.z = clamp(s.pos.z, -2, 1.6);
       s.targetPos.copy(s.pos);
-      checkMerge(s);
     }
   }
 }
@@ -2105,17 +2092,7 @@ function onPointerUp(e) {
     d.oy.vel -= Math.min(len, 1.5) * 0.8;
     kick(s, -Math.sign(d.ox.v) * Math.min(len, 1.5) * 0.05, 0.03);
   } else if (p.mode === 'fold') {
-    const d = p.def, amount = Math.max(d.amp.v, d.amp.t) / Math.PI;   // 손이 끈 만큼으로 정해요 (접히는 쪽이 살짝 늦게 따라와도)
-    if (amount > GESTURE.FOLD_COMMIT) {
-      // 놓으면 끝까지 덮여 반대쪽 윗면에 딱 포개져요 → 17번 구역에서 한 덩어리로 퍼지기 시작
-      d.amp.t = Math.PI; d.k = 110; d.damp = 21; d.closing = true; d.wait = 0;   // 빠르게 딱 덮여요 (튀지 않게)
-      sound.foldSnap(s, amount);
-    } else {
-      // 조금만 들었다 놓으면 그대로 내려앉아요
-      sound.plop(s, amount);
-      d.amp.t = 0; d.k = 30; d.damp = 11; d.released = true;
-      s.squash.t = 0;
-    }
+    foldRelease(s, p.def);
   } else if (p.mode === 'air') {
     // 두 번 톡 → 작은 기포
     addBubble(s, p.hit.rest, Math.round(rand(3, 5)));
@@ -2135,7 +2112,7 @@ function onPointerUp(e) {
   }
 }
 
-// 접어서 합치기: 딱 포개지면(①) 두 겹이 한 덩어리가 돼요(②) → 중력에 천천히 원래 모양으로 퍼져요(③)
+// (예전 '접어서 한 덩어리로 굳히기' — 지금은 쓰지 않아요: 접은 뒤 놓으면 늘 다시 펴져요. 14번 구역 foldRelease)
 function updateFoldJoin(s, dt) {
   for (const d of s.deformers) {
     if (d.type !== 'fold' || !d.closing) continue;
@@ -2234,6 +2211,8 @@ function updateHold(dt) {
   if (!pointer || !pointer.slime) return;
   const s = pointer.slime;
   const held = (performance.now() - pointer.t0) / 1000;
+  // 가장자리를 가만히 꾹 잡고 기다렸으면 → 접기 준비 (가장자리가 살짝 들려요)
+  if (FOLD.on && pointer.mode === 'press' && pointer.rim && !pointer.noHold && pointer.moved < GESTURE.FOLD_STILL && held >= GESTURE.FOLD_HOLD) { toFold(s); return; }
   if (pointer.mode === 'press' && pointer.moved < 18 && held > 0.38) {
     // 길게 누르기: 주변으로 퍼지며 눌려요
     const g = Math.min(held - 0.38, 2.2);
@@ -2248,494 +2227,71 @@ function updateHold(dt) {
 }
 
 
-/* ---------- 14. 슬라임 합치기 ----------
-   메타볼(Metaball) 방식으로 합쳐요.
-   슬라임마다 "가운데에서 멀어질수록 옅어지는 힘(장)"이 있다고 보고,
-   두 슬라임의 장을 더한 값이 문턱값(FUSE_T)이 되는 곳을 겉면으로 써요.
-   그래서 가까워지면 마주 보는 면이 서로를 향해 늘어나고, 닿으면 사이에 다리(목)가 생겨요.
-
-   ① 다가가기 : 장이 겹치기 시작하면 마주 보는 면이 살짝 늘어나요 (아직 각자 따로)
-   ② 닿기     : 두 슬라임 사이 가운데까지 장이 문턱값을 넘으면 → 한 표면(A)이 두 덩어리를 함께 감싸요
-                (경계선 · 겹친 면 없이 하나로 이어진 메쉬. B 의 표면은 숨기고 속 재료만 남겨요)
-   ③ 합쳐지기 : 두 가운데가 점성 있게 끌어당겨지며 가까워질수록 목이 넓어지고 경계가 사라져요
-   ④ 안정     : 가운데가 거의 겹치면 "방향별 반지름" 모양으로 넘겨 주고, 중력에 퍼지며 출렁여요 (bakeR)
-   색은 14-4: 닿은 곳부터 번지고, 누르고 문지를수록 마블링이 촘촘해지며 섞여요. (끝까지 다 섞이지는 않아요)
-
-   고치는 곳: 아래 FUSE 숫자 */
-const FUSE = {
-  rho: 1.3,             // 장이 미치는 거리 (슬라임 반지름의 몇 배). 클수록 멀리서부터 서로를 향해 늘어나요
-  pullK: 4.5,           // 닿은 뒤 끌어당기는 힘 (클수록 빨리 합쳐져요)
-  pullDamp: 3.6,        // 끌어당길 때의 점성 (클수록 끈적하게 천천히)
-  drift: 0.35,          // 손을 놓았을 때 가까운 두 슬라임이 서로 다가가는 빠르기
-  handoff: 0.07,        // 두 가운데가 이만큼(반지름 비율) 가까워지면 한 덩어리로 넘겨요
-  sizeMix: 0.7,         // 합쳐진 크기: 작은 쪽 부피를 얼마나 더할지 (1 = 그대로 다)
-  mixOnTouch: 0.035,    // 누를 때마다 색이 섞이는 정도
-  mixOnRub: 0.003,      // 문지르거나 늘릴 때 (움직일 때마다) 섞이는 정도
-  mixAuto: 0.3          // 합쳐지는 동안 저절로 섞이는 정도 (0 ~ 1)
+/* ---------- 14. 접기 ----------
+   가장자리를 꾹(GESTURE.FOLD_HOLD 초) 가만히 잡고 있으면 가장자리가 살짝 들리며 "접기 준비"가 되고,
+   그대로 가운데 쪽으로 끌면 가장자리 띠가 둥글게 말려 올라와 안쪽으로 접혀요.
+   - 그냥 끌면 접히지 않아요 → 문지르기 · 늘리기 · 바풍이 예전 그대로 (13번 구역)
+   - 접는 중 바깥쪽으로 끌면 늘리기로 바뀌어요
+   - 놓으면 말랑하게, 탄력 있게 다시 펴져요 (한 덩어리로 굳지 않아요)
+   - 접히는 선은 가장자리에서 시작해 끄는 만큼 안쪽으로 들어오고(띠 너비),
+     그 띠 전체가 둥글게 말려서(BEND = 띠 너비) 한쪽이 통째로 뒤집혀 넘어가지 않아요
+   - 접기가 마음에 들지 않으면 FOLD.on 을 false 로 → 다른 조작에는 영향 없이 접기만 꺼져요 */
+const FOLD = {
+  on: true,         // false 로 바꾸면 접기 기능을 통째로 꺼요
+  bend: 0.26,       // 접힘선 둥근 부분의 길이 (클수록 접힌 자리가 더 둥글고 두툼해요)
+  thin: 0.55,       // 접힌 겹이 눌려 얇아지는 정도 (0 이면 두께 그대로 → 둥글게 크게 말려요)
+  maxBand: 0.6,     // 가장 많이 접힐 때 접히는 띠 길이 (가운데~가장자리 거리의 비율)
+  ready: 0.35,      // 접기 준비 때 가장자리가 들리는 정도 (각도, 라디안)
+  turnDist: 3.5,    // 이만큼(bend 의 배수) 끌면 다 뒤집혀요
+  maxTurn: 0.97,    // 가장 많이 접혔을 때 (π 의 비율 · 1 이면 완전히 뒤집혀요)
+  backK: 22,        // 놓은 뒤 펴지는 탄력 (클수록 빨리)
+  backDamp: 6       // 놓은 뒤 펴질 때의 점성 (클수록 덜 출렁)
 };
-const FUSE_T = (1 - 1 / (FUSE.rho * FUSE.rho)) ** 2;   // 혼자일 때 원래 겉면에서의 장 값
-const FUSE_CUBE = 64;                                     // 모양을 미리 계산해 두는 방향 칸 수 (주사위 한 면당 64×64)
-let fusion = null;     // 합쳐지는 중인 상태 (②~④) { A, B, axis, sep: spring, t }
 
-function makeSecondSlime() {
-  if (slimes.length > 1) return;
-  const a = slimes[0];
-  const st = Object.assign(clone(SLIME_DEFAULT), clone(SECOND_SLIME));
-  const b = new Slime(st);
-  slimes.push(b);
-  a.targetPos.set(-1.55, 0, 0);
-  b.pos.set(1.9, 0, 0.2);
-  b.targetPos.set(1.7, 0, 0.1);
-  b.scaleNow = 0.01;   // 작게 시작해서 톡 나타나기
-  b.spawnWait = 1.2;   // 나타나서 자리 잡는 동안은 합쳐지지 않아요
-  $('#guideMove').hidden = false;
-  $('#whichSlime').hidden = false;
-  $('#btnSecond').disabled = true;
-  updateCameraTarget();
-  setActiveSlime(b);
-}
-// (예전 이름 그대로 둬요: 다가가기 · 닿기 판정은 이제 updateFusion 이 매 순간 해요)
-function checkMerge() {}
-
-
-/* 14-1. 슬라임 하나의 장 (blob) */
-// 방향별 반지름을 표로 미리 계산 (접혀 합쳐진 모양 bakeR 도 그대로 반영)
-// 표는 주사위 6면 모양: 방향의 가장 큰 축으로 면을 고르고, 나머지 두 값으로 칸을 찾아요 (삼각함수가 없어 빨라요)
-function cubeFace(x, y, z) {          // → [면 번호, u, v] (u, v 는 -1 ~ 1)
-  const ax = Math.abs(x), ay = Math.abs(y), az = Math.abs(z);
-  if (ax >= ay && ax >= az) return x > 0 ? [0, -z / ax, -y / ax] : [1, z / ax, -y / ax];
-  if (ay >= az) return y > 0 ? [2, x / ay, z / ay] : [3, x / ay, -z / ay];
-  return z > 0 ? [4, x / az, -y / az] : [5, -x / az, -y / az];
-}
-function cubeDir(face, u, v) {        // 면 번호 · u · v → 방향 (cubeFace 의 반대)
-  switch (face) {
-    case 0: return [1, -v, -u]; case 1: return [-1, -v, u];
-    case 2: return [u, 1, v];   case 3: return [u, -1, -v];
-    case 4: return [u, -v, 1];  default: return [-u, -v, -1];
-  }
-}
-function makeBlob(s) {
-  const M = FUSE_CUBE, W = M + 1, R = new Float32Array(6 * W * W);
-  let maxR = 0;
-  for (let f = 0; f < 6; f++) for (let j = 0; j <= M; j++) for (let i = 0; i <= M; i++) {
-    const [x, y, z] = cubeDir(f, i / M * 2 - 1, j / M * 2 - 1), l = Math.hypot(x, y, z);
-    const r = s.radiusAt(x / l, y / l, z / l);
-    R[(f * W + j) * W + i] = r;
-    if (r > maxR) maxR = r;
-  }
-  return { s, R, maxR, cx: 0, cy: 0, cz: 0, sc: 1 };
-}
-function blobPlace(b) {                 // 슬라임의 지금 위치 · 크기를 장에 반영
-  const s = b.s, sc = s.worldScale();
-  b.sc = sc; b.cx = s.pos.x; b.cy = -s.floor * sc; b.cz = s.pos.z;
-  b.reach = b.maxR * sc * FUSE.rho;
-}
-function blobR(b, x, y, z) {            // 방향 → 반지름 (표에서 부드럽게 읽기)
-  const ax = x < 0 ? -x : x, ay = y < 0 ? -y : y, az = z < 0 ? -z : z;
-  let f, u, v;
-  if (ax >= ay && ax >= az) { f = x > 0 ? 0 : 1; u = (x > 0 ? -z : z) / ax; v = -y / ax; }
-  else if (ay >= az) { f = y > 0 ? 2 : 3; u = x / ay; v = (y > 0 ? z : -z) / ay; }
-  else { f = z > 0 ? 4 : 5; u = (z > 0 ? x : -x) / az; v = -y / az; }
-  const M = FUSE_CUBE, W = M + 1;
-  let fu = (u + 1) * 0.5 * M, fv = (v + 1) * 0.5 * M;
-  const i = fu >= M ? M - 1 : fu | 0, j = fv >= M ? M - 1 : fv | 0;
-  fu -= i; fv -= j;
-  const R = b.R, i0 = (f * W + j) * W + i, i1 = i0 + W;
-  const a = R[i0] + (R[i0 + 1] - R[i0]) * fu, c = R[i1] + (R[i1 + 1] - R[i1]) * fu;
-  return a + (c - a) * fv;
-}
-// 세계 좌표 한 점에서 이 슬라임의 장 값 (겉면 = FUSE_T, 안쪽일수록 큼, 멀면 0)
-function blobField(b, x, y, z) {
-  const dx = x - b.cx, dy = y - b.cy, dz = z - b.cz;
-  const d2 = dx * dx + dy * dy + dz * dz;
-  if (d2 >= b.reach * b.reach) return 0;
-  const d = Math.sqrt(d2);
-  if (d < 1e-6) return 1;
-  const R = blobR(b, dx / d, dy / d, dz / d) * b.sc * FUSE.rho;
-  const q = d2 / (R * R);
-  return q >= 1 ? 0 : (1 - q) * (1 - q);
-}
-
-// 광선(O + d·t)을 따라가며 "안쪽 → 바깥쪽"으로 넘어가는 곳 찾기 (inside(t) 가 true 면 안쪽)
-// t0 = 지난번 값에서 시작해서 몇 번만에 찾아요 (매 순간 다시 계산해도 가볍게)
-function marchOut(inside, t0, step) {
-  let lo, hi, t = t0, n = 0;
-  if (inside(t)) {
-    lo = t;
-    do { t += step; step *= 1.5; n++; } while (inside(t) && n < 24);
-    hi = t;
-  } else {
-    hi = t;
-    do { t = Math.max(0, t - step); step *= 1.5; n++; } while (t > 0 && !inside(t) && n < 24);
-    lo = t;
-  }
-  for (let k = 0; k < 6; k++) { const m = (lo + hi) * 0.5; if (inside(m)) lo = m; else hi = m; }
-  return (lo + hi) * 0.5;
-}
-
-
-/* 14-2. ① 다가가기: 각자 자기 겉면을 유지하되, 마주 보는 면이 서로의 장 때문에 늘어나요 */
-function approachShape(s, own, other) {
-  const N = s.count, u = s.unit, r = s.rest, sc = own.sc;
-  if (!s.fuseT || s.fuseT.length !== N) s.fuseT = new Float32Array(N);
-  const tPrev = s.fuseT, ox = own.cx, oy = own.cy, oz = own.cz;
-  let px = 0, py = 0, pz = 0, dx = 0, dy = 0, dz = 0;
-  // 안쪽 = 두 장의 합이 문턱값 이상, 단 상대 슬라임 쪽 영역(상대 장이 더 센 곳)에 들어가면 멈춰요 → 겹치지 않게
-  const inside = t => {
-    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
-    const fo = blobField(other, x, y, z);
-    if (fo === 0) return t < px;                               // 상대 장 밖: 원래 겉면 그대로
-    const fs = blobField(own, x, y, z);
-    return fs + fo >= FUSE_T && fs >= fo;
-  };
-  let changed = false;
-  for (let i = 0; i < N; i++) {
-    dx = u[i * 3]; dy = u[i * 3 + 1]; dz = u[i * 3 + 2];
-    const R0 = blobR(own, dx, dy, dz) * sc;
-    // 원래 겉면에서 상대 장이 0 이면 계산할 필요 없어요 (반대편 대부분)
-    if (blobField(other, ox + dx * R0, oy + dy * R0, oz + dz * R0) === 0) { tPrev[i] = R0; px = R0; }
-    else { px = R0; tPrev[i] = marchOut(inside, tPrev[i] > 0 ? tPrev[i] : R0, R0 * 0.05); changed = true; }
-    const t = tPrev[i] / sc;
-    r[i * 3] = dx * t; r[i * 3 + 1] = dy * t; r[i * 3 + 2] = dz * t;
-  }
-  s.fuseBulged = true;
+// 접기 준비: 잡은 가장자리 쪽으로 접기 정보를 만들고, 가장자리를 살짝 들어요
+function toFold(s) {
+  releasePressDef();
+  const d = { type: 'fold', amp: spring(0), k: 120, damp: 21, hOff: spring(0) };   // 손을 바로 따라오되 출렁이지 않게
+  measureFold(s, d, pointer.local, pointer.snap);
+  d.bend = Math.min(FOLD.bend, d.edge * 0.4);
+  d.h = d.c0.clone().addScaledVector(d.u, -d.edge);                // 기준: 잡은 쪽 가장자리 (hOff 만큼 안쪽이 접힘선)
+  d.hOff.v = d.hOff.t = d.bend * 0.5;
+  d.amp.t = FOLD.ready;
+  s.deformers.push(d);
+  pointer.mode = 'fold'; pointer.def = d;
+  pointer.foldY = (s.topY - s.floor) * 0.5 * s.worldScale();
+  pointer.foldFrom = hitPlaneY(pointer.foldY);
+  s.squash.t = 0;
   s.awake = true;
-  return changed;
+  sound.press(s, 0.5);
+  showAction('fold');
 }
-
-// 두 슬라임 사이 가운데 선을 따라 장이 끊기지 않으면 → 닿았어요
-function touching(a, b) {
-  for (let k = 1; k < 12; k++) {
-    const f = k / 12;
-    const x = lerp(a.cx, b.cx, f), y = lerp(a.cy, b.cy, f) * 0.6, z = lerp(a.cz, b.cz, f);
-    if (blobField(a, x, y, z) + blobField(b, x, y, z) < FUSE_T) return false;
+// 접는 중: 접힌 겹의 끝이 손가락을 따라와요
+//  끈 거리 D → 접힘선은 가장자리에서 (D + bend) / 2 안쪽 (종이를 접을 때처럼 손 이동의 절반)
+function foldDrag(s) {
+  const d = pointer.def, p = hitPlaneY(pointer.foldY);
+  if (!p || !pointer.foldFrom) return false;
+  const inward = ((p.x - pointer.foldFrom.x) * d.u.x + (p.z - pointer.foldFrom.z) * d.u.z) / s.worldScale();
+  if (inward < -0.3) {                                   // 바깥쪽으로 당기면 → 늘리기
+    d.amp.t = 0; d.k = 40; d.damp = 12; d.released = true;
+    toStretch(s);
+    return true;
   }
-  return true;
+  const D = Math.max(0, inward);
+  d.hOff.t = Math.min((D + d.bend) / 2, d.edge * FOLD.maxBand);
+  const e = smoothstep(0, d.bend * FOLD.turnDist, D);
+  d.amp.t = lerp(FOLD.ready, Math.PI * FOLD.maxTurn, e);
+  sound.rub(s, pointer.speed * 0.6);
+  s.awake = true;
+  return false;
 }
-
-
-/* 14-3. ②~④ 하나로 합쳐지기 */
-// 합쳐지는 동안 안쪽 기포 · 반짝이 · 파츠는 덩어리 가운데를 따라 조금만(INSIDE_FOLLOW) 움직여요
-// → 다 합쳐진 뒤에도 각자 원래 있던 쪽에 남아요 (한가운데로 몰리지 않게)
-const INSIDE_FOLLOW = 0.45;
-function insideShift(s, out) {
-  const v = s.fuseShift;
-  if (v) { out[0] += v.x; out[1] += v.y; out[2] += v.z; }
-}
-function startFusion(A, B, bA, bB) {
-  const axis = new THREE.Vector3(bB.cx - bA.cx, 0, bB.cz - bA.cz);
-  const sep = axis.length();
-  axis.divideScalar(sep || 1);
-  const vA = bA.sc ** 3, vB = bB.sc ** 3;
-  fusion = { A, B, bA, bB, axis, sep: spring(sep), wA: vA / (vA + vB), t: 0, mixAt: 0,
-             a0: new THREE.Vector3(bA.cx, 0, bA.cz), b0: new THREE.Vector3(bB.cx, 0, bB.cz) };
-  fusion.sep.t = 0;
-  A.merging = B.merging = true;
-  // 접혀 합쳐진 모양이 퍼지는 중이었다면 그 자리에서 멈춰요 (장 표에 이미 그 모양이 들어 있어요)
-  [A, B].forEach(s => { s.bakeR = null; s.bakeShift = null; s.bakeMix.v = s.bakeMix.t = s.bakeMix.vel = 0; s.morph = 0; s.morphFrom = null; });
-  A.fuseT = A.fuseT && A.fuseT.length === A.count ? A.fuseT : new Float32Array(A.count);
-  A.fuseT.fill(0);
-  B.mesh.visible = false;                // B 의 겉면은 숨기고, A 의 겉면 하나가 두 덩어리를 감싸요
-  B.contact.visible = false;
-  B.fuseHidden = true;
-  if (pointer && (pointer.slime === A || pointer.slime === B)) { if (pointer.def) releasePressDef(); pointer.mode = 'none'; }
-  if (A.bapung) removeBapung(A, true);
-  if (B.bapung) removeBapung(B, true);
-  A.deformers = []; A.dome = null;
-  startColorMix(A, B, axis);
-  kick(A, 0, 0.12);                       // 닿는 순간 살짝 꾹
-  sound.merge(A);
-  setActiveSlime(A);
-}
-
-// 매 순간: 다가가기 / 닿기 판정 / 합쳐지기
-function updateFusion(dt) {
-  if (fusion) { stepFusion(dt); return; }
-  if (slimes.length < 2) return;
-  const [A, B] = slimes;
-  if (B.spawnWait > 0) { B.spawnWait -= dt; return; }          // 새 슬라임이 나타나서 자리 잡는 중
-  // 장(모양 표)은 가까워지기 시작할 때 한 번만 계산해요
-  const near = () => {
-    if (!A.fuseBlob) A.fuseBlob = makeBlob(A);
-    if (!B.fuseBlob) B.fuseBlob = makeBlob(B);
-    blobPlace(A.fuseBlob); blobPlace(B.fuseBlob);
-    return [A.fuseBlob, B.fuseBlob];
-  };
-  const dist = Math.hypot(A.pos.x - B.pos.x, A.pos.z - B.pos.z);
-  const reachA = (A.fuseBlob ? A.fuseBlob.maxR : A.footR * 1.2) * A.worldScale() * FUSE.rho;
-  const reachB = (B.fuseBlob ? B.fuseBlob.maxR : B.footR * 1.2) * B.worldScale() * FUSE.rho;
-  if (dist > reachA + reachB) {
-    // 멀어지면 원래 모양으로
-    [A, B].forEach(s => { if (s.fuseBulged) { s.fuseBulged = false; s.buildRest(); } s.fuseBlob = null; });
-    return;
-  }
-  const [bA, bB] = near();
-  if (touching(bA, bB)) { startFusion(A, B, bA, bB); stepFusion(dt); return; }
-  // 손으로 잡고 있지 않으면 서로를 향해 천천히 다가가요 (끌어당기는 느낌)
-  const held = pointer && pointer.mode === 'move';
-  if (!held && dist < (reachA + reachB) * 0.78) {
-    const dir = new THREE.Vector3(B.pos.x - A.pos.x, 0, B.pos.z - A.pos.z).normalize();
-    const overlap = clamp(1 - dist / (reachA + reachB), 0, 1);
-    const v = FUSE.drift * (0.3 + overlap) * dt;
-    A.pos.addScaledVector(dir, v * 0.5); A.targetPos.copy(A.pos);
-    B.pos.addScaledVector(dir, -v * 0.5); B.targetPos.copy(B.pos);
-    blobPlace(bA); blobPlace(bB);
-  }
-  approachShape(A, bA, bB);
-  approachShape(B, bB, bA);
-}
-
-function stepFusion(dt) {
-  const F = fusion, A = F.A, B = F.B, bA = F.bA, bB = F.bB;
-  if (!slimes.includes(A) || !slimes.includes(B)) { fusion = null; return; }   // 초기화 등으로 사라졌으면 멈춤
-  F.t += dt;
-  // ③ 점성 있게 끌어당기기 (가운데 사이 거리 → 0)
-  stepSpring(F.sep, FUSE.pullK, FUSE.pullDamp, dt);
-  const sep = Math.max(0, F.sep.v);
-  const cx = bA.cx * F.wA + bB.cx * (1 - F.wA), cz = bA.cz * F.wA + bB.cz * (1 - F.wA);   // 무게 중심은 그대로
-  const ax = F.axis.x, az = F.axis.z;
-  A.pos.set(cx - ax * sep * (1 - F.wA), 0, cz - az * sep * (1 - F.wA)); A.targetPos.copy(A.pos);
-  B.pos.set(cx + ax * sep * F.wA, 0, cz + az * sep * F.wA); B.targetPos.copy(B.pos);
-  blobPlace(bA); blobPlace(bB);
-  // 안쪽 내용물은 덩어리가 움직인 만큼의 일부만 따라가요
-  const shiftOf = (s, b, c0) => (s.fuseShift || (s.fuseShift = new THREE.Vector3()))
-    .set(c0.x - b.cx, 0, c0.z - b.cz).multiplyScalar((1 - INSIDE_FOLLOW) / b.sc);
-  shiftOf(A, bA, F.a0); shiftOf(B, bB, F.b0);
-
-  // A 의 겉면 하나로 두 덩어리 감싸기
-  fusedShape(F);
-
-  // 합쳐지는 동안 색이 저절로 조금씩 섞여요
-  const m = A.mixState;
-  if (m) m.p = Math.max(m.p, Math.min(FUSE.mixAuto, F.t / 3 * FUSE.mixAuto));
-  if (Math.random() < dt * 1.2) sound.merge(A);
-
-  // ④ 가운데가 거의 겹치면 한 덩어리로 넘겨요
-  const rA = bA.maxR * bA.sc;
-  if (sep < rA * FUSE.handoff || F.t > 6) finishFusion(F);
-}
-
-// A 의 표면 점마다: 두 가운데를 잇는 선 위의 한 점에서 그 점의 방향으로 광선을 쏘아
-// 두 장을 더한 겉면에 붙여요. (A 쪽 방향 → A 가운데 근처에서, B 쪽 방향 → B 가운데 근처에서 출발)
-// → 목이 가늘 때도 두 덩어리 모두 매끈하게 감싸고, 가운데가 겹치면 보통 모양과 똑같아져요
-function fusedShape(F) {
-  const A = F.A, bA = F.bA, bB = F.bB, N = A.count, u = A.unit, r = A.rest, sc = bA.sc;
-  const tPrev = A.fuseT, ax = F.axis.x, az = F.axis.z;
-  let ox = 0, oy = 0, oz = 0, dx = 0, dy = 0, dz = 0;
-  const inside = t => {
-    const x = ox + dx * t, y = oy + dy * t, z = oz + dz * t;
-    return blobField(bA, x, y, z) + blobField(bB, x, y, z) >= FUSE_T;
-  };
-  let top = -9, foot = 0;
-  for (let i = 0; i < N; i++) {
-    dx = u[i * 3]; dy = u[i * 3 + 1]; dz = u[i * 3 + 2];
-    const f = (dx * ax + dz * az + 1) * 0.5;           // 0 = A 쪽 끝, 1 = B 쪽 끝
-    ox = lerp(bA.cx, bB.cx, f); oy = lerp(bA.cy, bB.cy, f); oz = lerp(bA.cz, bB.cz, f);
-    const guess = tPrev[i] > 0 ? tPrev[i] : lerp(blobR(bA, dx, dy, dz) * bA.sc, blobR(bB, dx, dy, dz) * bB.sc, f);
-    const t = tPrev[i] = marchOut(inside, guess, guess * 0.06 + 0.01);
-    // 세계 위치 → A 기준 좌표
-    const lx = (ox + dx * t - bA.cx) / sc, ly = (oy + dy * t - bA.cy) / sc, lz = (oz + dz * t - bA.cz) / sc;
-    r[i * 3] = lx; r[i * 3 + 1] = ly; r[i * 3 + 2] = lz;
-    if (ly > top) top = ly;
-    const h = Math.hypot(lx, lz); if (h > foot) foot = h;
-  }
-  A.topY = top;
-  A.fuseFoot = foot;
-  A.awake = true;
-}
-
-// ④ 한 덩어리로: 지금 모양을 새 크기의 "방향별 반지름"(bakeR)으로 넘겨 주면,
-//    기존 접기와 같은 방식으로 중력에 천천히 퍼지며 원래 슬라임 모양이 돼요
-function finishFusion(F) {
-  const A = F.A, B = F.B, bA = F.bA;
-  fusion = null;
-  // 새 크기 (부피를 더한 만큼)
-  const sa = A.settings.size, sb = B.settings.size;
-  const newSize = Math.min(140, Math.cbrt(sa * sa * sa + sb * sb * sb * FUSE.sizeMix));
-  const oldSc = A.worldScale();
-  const oldOrigin = new THREE.Vector3(bA.cx, bA.cy, bA.cz);
-  // 속 재료 · 기포의 지금 세계 위치를 먼저 적어 둬요 (새 기준으로 다시 붙이려고)
-  const carry = collectInsides(A).concat(collectInsides(B));
-  A.fuseShift = null; B.fuseShift = null;
-
-  A.scaleNow = newSize / 100;
-  A.settings.size = Math.round(newSize);
-  const sc = A.worldScale();
-  const newOrigin = new THREE.Vector3(A.pos.x, -A.floor * sc, A.pos.z);
-  // 지금 보이는 겉면 → 새 기준 좌표
-  const pos = A.geo.attributes.position.array, N = A.count, u = A.unit, R = new Float32Array(N);
-  const from = new Float32Array(pos.length);
-  for (let i = 0; i < N; i++) {
-    const wx = oldOrigin.x + A.rest[i * 3] * oldSc, wy = oldOrigin.y + A.rest[i * 3 + 1] * oldSc, wz = oldOrigin.z + A.rest[i * 3 + 2] * oldSc;
-    const lx = (wx - newOrigin.x) / sc, ly = (wy - newOrigin.y) / sc, lz = (wz - newOrigin.z) / sc;
-    R[i] = Math.max(0.03, lx * u[i * 3] + ly * u[i * 3 + 1] + lz * u[i * 3 + 2]);
-    from[i * 3] = (oldOrigin.x + pos[i * 3] * oldSc - newOrigin.x) / sc;
-    from[i * 3 + 1] = (oldOrigin.y + pos[i * 3 + 1] * oldSc - newOrigin.y) / sc;
-    from[i * 3 + 2] = (oldOrigin.z + pos[i * 3 + 2] * oldSc - newOrigin.z) / sc;
-  }
-  for (const g of A.seams) { let m = 0; for (const i of g) m += R[i]; m /= g.length; for (const i of g) R[i] = m; }
-  clearBake(A);
-  A.fuseBulged = false; A.fuseBlob = null; A.merging = false;
-  A.deformers = []; A.dome = null;
-  A.bakeR = R; A.bakeMix.v = A.bakeMix.t = 1; A.bakeMix.vel = 0;
-  A.bakeHold = 0.35; A.bakeMix.t = 1;          // 잠깐 그대로 있다가 퍼지기 시작
-  A.morphFrom = from; A.morphDX = 0; A.morphDZ = 0; A.morph = 1;
-  A.morphTop = A.floor; for (let k = 1; k < from.length; k += 3) A.morphTop = Math.max(A.morphTop, from[k]);
-  A.group.scale.setScalar(sc);
-  A.group.position.copy(newOrigin);
-  A.buildRest();
-  // 속 재료 · 기포 · 재료를 새 기준으로 다시 붙이기 (보이던 자리 그대로)
-  placeInsides(A, carry, newOrigin, sc);
-  A.updateMesh();
-
-  // 색: 저장했다 불러와도 섞인 느낌이 남도록 설정도 마블링으로
-  A.settings.colorMode = 'marble';
-  A.settings.colors = [A.settings.colors[0], B.settings.colors[0], A.settings.colors[1] === B.settings.colors[0] ? B.settings.colors[1] : A.settings.colors[1]];
-  if (A.mixState) A.mixState.p = Math.max(A.mixState.p, FUSE.mixAuto * 1.1);
-
-  B.parts = [];                                   // (옮겨 붙였으니 B 쪽 목록은 비워요)
-  B.dispose();
-  slimes.splice(slimes.indexOf(B), 1);
-  A.targetPos.copy(A.pos);
-  kick(A, 0.35, 0.2);                             // 하나가 되며 출렁
-  sound.merge(A);
-  $('#guideMove').hidden = true;
-  $('#whichSlime').hidden = true;
-  $('#btnSecond').disabled = false;
-  activeSlime = null;
-  setActiveSlime(A);
-  updateCameraTarget();
-  A.awake = true;
-}
-
-// 속 재료 · 기포 · 뿌린 재료의 세계 위치 모으기
-function collectInsides(s) {
-  const out = [], v = new THREE.Vector3();
-  s.group.updateMatrixWorld();
-  s.parts.forEach(p => { p.obj.getWorldPosition(v); out.push({ kind: 'part', item: p, from: s, w: v.clone() }); });
-  s.bubbles.forEach(b => { if (b.world) out.push({ kind: 'bubble', item: b, from: s, w: s.group.localToWorld(b.world.clone()) }); });
-  Object.keys(s.sprinkles).forEach(k => s.sprinkles[k].forEach(it => {
-    const len = it.q.length() || 1e-6, d = it.q.clone().divideScalar(len), p = new THREE.Vector3();
-    s.restPoint(d.x, d.y, d.z, 1 - len, p);
-    out.push({ kind: 'sprinkle', key: k, item: it, from: s, w: s.group.localToWorld(p) });
-  }));
-  return out;
-}
-function placeInsides(A, list, origin, sc) {
-  const col = new THREE.Color();
-  list.forEach(e => {
-    const L = e.w.clone().sub(origin).divideScalar(sc);
-    const len = L.length() || 1e-6, d = L.clone().divideScalar(len);
-    const R = A.radiusAt(d.x, d.y, d.z);
-    if (e.kind === 'part') {
-      const p = e.item;
-      p.dir.copy(d);
-      if (p.inside) p.depth = clamp(1 - len / R, 0.1, 0.6);
-      if (e.from !== A) { e.from.group.remove(p.obj); A.group.add(p.obj); A.parts.push(p); }
-    } else if (e.kind === 'bubble') {
-      e.item.q.copy(d).multiplyScalar(Math.min(0.8, len / R));
-      if (e.from !== A && A.bubbles.length < 90) A.bubbles.push(e.item);
-    } else {
-      e.item.q.copy(d).multiplyScalar(len / R);
-      if (e.from !== A) A.sprinkles[e.key].push(e.item);
-    }
-  });
-  Object.keys(A.sprinkles).forEach(k => {
-    const mesh = A.sprinkleMeshes[k], items = A.sprinkles[k];
-    if (items.length > mesh.instanceMatrix.count) items.splice(0, items.length - mesh.instanceMatrix.count);
-    items.forEach((it, i) => mesh.setColorAt(i, col.set(it.color)));
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  });
-}
-
-
-/* 14-4. 색 섞기
-   두 슬라임의 색 그림을 따로 보관해 두고, "어느 쪽 색을 쓸지"를 방향마다 정해서 다시 그려요.
-   - 처음: 두 덩어리가 닿은 곳(경계)만 혀처럼 번져 들어가요
-   - 섞일수록(p ↑): 경계가 물결치며 휘감기고, 줄무늬(마블링)가 점점 촘촘해져요
-   - 누르거나 문지르면 p 가 조금씩 올라가요. 그만 만지면 그 상태 그대로 남아요 (완전히 한 색이 되지는 않아요) */
-const MIX_W = 384, MIX_H = 192;   // 색 섞기 계산 크기 (크면 줄무늬가 또렷하지만 무거워요)
-let mixDirs = null;
-function mixDirTable() {
-  if (mixDirs) return mixDirs;
-  mixDirs = new Float32Array(MIX_W * MIX_H * 3);
-  for (let y = 0; y < MIX_H; y++) {
-    const th = (y + 0.5) / MIX_H * Math.PI, st = Math.sin(th), cy = Math.cos(th);
-    for (let x = 0; x < MIX_W; x++) {
-      const ph = (x + 0.5) / MIX_W * Math.PI * 2, k = (y * MIX_W + x) * 3;
-      mixDirs[k] = -Math.cos(ph) * st; mixDirs[k + 1] = cy; mixDirs[k + 2] = Math.sin(ph) * st;
-    }
-  }
-  return mixDirs;
-}
-function snapPixels(canvas) {
-  const c = document.createElement('canvas');
-  c.width = MIX_W; c.height = MIX_H;
-  const g = c.getContext('2d');
-  g.drawImage(canvas, 0, 0, MIX_W, MIX_H);
-  return g.getImageData(0, 0, MIX_W, MIX_H).data;
-}
-function startColorMix(A, B, axis) {
-  const canvas = document.createElement('canvas');
-  canvas.width = MIX_W; canvas.height = MIX_H;
-  A.mixState = {
-    a: snapPixels(A.canvas), b: snapPixels(B.canvas), ax: axis.x, az: axis.z,
-    p: 0, shown: -1, wait: 0, ph: rand(0, 6), canvas, ctx: canvas.getContext('2d'), img: null
-  };
-  A.mixState.img = A.mixState.ctx.createImageData(MIX_W, MIX_H);
-}
-// 만질 때 더 섞이기 (13번 구역의 누르기 · 문지르기 · 늘리기에서 불러요)
-function mixTouch(s, amount) {
-  if (s && s.mixState) s.mixState.p = Math.min(1, s.mixState.p + amount);
-}
-function renderColorMix(s) {
-  const m = s.mixState, D = mixDirTable(), out = m.img.data, A = m.a, B = m.b;
-  const p = m.p, ph = m.ph, ax = m.ax, az = m.az;
-  const soft = 0.035 + 0.12 * p;                       // 경계의 부드러움
-  const reach = 0.22 + 1.1 * p;                        // 번지는 범위 (닿은 곳 → 점점 넓게)
-  const amp = 0.1 + 0.55 * p;                          // 경계가 휘감기는 정도
-  const marble = smoothstep(0.12, 0.6, p);             // 휘감기는 줄기가 생기는 정도
-  const freq = 1.2 + 4.5 * p;                          // 줄기 촘촘함
-  const twist = 0.8 + 1.8 * p;                         // 줄기가 휘어지는 정도
-  const blend = smoothstep(0.7, 1, p) * 0.62;          // 아주 많이 섞였을 때 고르게 (끝까지 줄기는 조금 남아요)
-  for (let i = 0, k = 0; i < out.length; i += 4, k += 3) {
-    const x = D[k], y = D[k + 1], z = D[k + 2];
-    const a = x * ax + z * az;                         // -1 = A 쪽, +1 = B 쪽
-    // 휘감기는 물결 (3D 방향으로 계산해서 이음새가 없어요)
-    const n = Math.sin(4.1 * x + ph + 2.2 * Math.sin(3.3 * z + 0.7 * ph)) * 0.45
-            + Math.sin(5.3 * z + 2.1 + 1.8 * Math.sin(4.7 * y + ph)) * 0.35
-            + Math.sin(7.9 * y + 3.1 * x + ph * 1.3) * 0.2;
-    const near = Math.exp(-(a * a) / (reach * reach));
-    const w = a + amp * n * near;
-    let t = smoothstep(-soft, soft, w);                // 0 = A 색, 1 = B 색
-    if (marble > 0) {
-      // 한 번 더 비튼 물결로 줄기를 휘감고, 줄기마다 굵기를 다르게 → 등고선 같지 않은 마블링
-      const n2 = Math.sin(6.3 * (x + 0.45 * n) + 1.7 * ph) * 0.5 + Math.sin(5.1 * (z - 0.45 * n) + 2.3) * 0.3 + Math.sin(8.7 * (y + 0.35 * n) + ph) * 0.2;
-      const vein = 0.5 + 0.5 * Math.sin((w * freq + n2 * twist) * Math.PI);
-      const thick = 0.42 + 0.22 * Math.sin(n * 3.1 + ph);
-      const sharp = smoothstep(thick - 0.1, thick + 0.1, vein);
-      t = t + (sharp - t) * marble * near;
-    }
-    const ca = (1 - t) * (1 - blend) + 0.5 * blend, cb = 1 - ca;
-    out[i] = A[i] * ca + B[i] * cb;
-    out[i + 1] = A[i + 1] * ca + B[i + 1] * cb;
-    out[i + 2] = A[i + 2] * ca + B[i + 2] * cb;
-    out[i + 3] = 255;
-  }
-  m.ctx.putImageData(m.img, 0, 0);
-  s.ctx.save();
-  s.ctx.imageSmoothingEnabled = true;
-  s.ctx.drawImage(m.canvas, 0, 0, TEX_W, TEX_H);
-  s.ctx.restore();
-  s.texDirty = true;
-  m.shown = p;
-}
-// 매 순간: 섞인 정도가 바뀌었으면 (너무 자주는 말고) 다시 그려요
-function updateColorMix(s, dt) {
-  const m = s.mixState;
-  if (!m) return;
-  m.wait -= dt;
-  if (m.wait <= 0 && Math.abs(m.p - m.shown) > 0.008) { renderColorMix(s); m.wait = 0.08; }
+// 놓으면: 탄력 있게 다시 펴져요 (점도가 낮을수록 빨리)
+function foldRelease(s, d) {
+  const f = viscFlow(s), amount = d.amp.v / Math.PI;
+  d.amp.t = 0; d.k = FOLD.backK * f; d.damp = FOLD.backDamp * Math.sqrt(f); d.released = true;
+  kick(s, 0, 0.03 + amount * 0.06);
+  sound.plop(s, amount);
+  s.squash.t = 0;
 }
 
 
@@ -2846,7 +2402,6 @@ function setupPanel() {
   $('#btnImgClear')?.addEventListener('click', () => { activeSlime.settings.imgs = []; composeTexture(activeSlime); });
 
   // 저장 · 합치기 · 초기화
-  $('#btnSecond')?.addEventListener('click', makeSecondSlime);
   $('#btnSave')?.addEventListener('click', saveSlime);
   $('#btnResetShape')?.addEventListener('click', () => resetShape(activeSlime));
   $('#btnResetCustom')?.addEventListener('click', resetCustom);
@@ -3020,7 +2575,7 @@ let slowFrames = 0;
 
 function updateSlime(s, dt, time) {
   // 17-1. 크기 · 위치 부드럽게 따라가기
-  if (!s.merging) {   // 합쳐지는 중에는 위치 · 크기를 14번 구역(updateFusion)이 정해요
+  {
     const target = s.settings.size / 100;
     s.scaleNow = lerp(s.scaleNow, target, 1 - Math.exp(-dt * 8));
     if (!pointer || pointer.slime !== s || pointer.mode !== 'move') s.pos.lerp(s.targetPos, 1 - Math.exp(-dt * 5));
@@ -3047,6 +2602,7 @@ function updateSlime(s, dt, time) {
   s.deformers.forEach(d => {
     if (d.type === 'stretch') { stepSpring(d.ox, d.k, d.damp, dt); stepSpring(d.oy, d.k, d.damp, dt); stepSpring(d.oz, d.k, d.damp, dt); }
     else stepSpring(d.amp, d.k, d.damp, dt);
+    if (d.hOff) stepSpring(d.hOff, d.k, d.damp, dt);
     if (d.hold != null && (!pointer || pointer.def !== d)) {
       d.hold -= dt;
       if (d.hold <= 0 && !d.released) { d.amp.t = 0; d.k = d.type === 'cut' ? 5 : 3.5; d.damp = d.type === 'cut' ? 4.2 : 3.8; d.released = true; }
@@ -3075,18 +2631,11 @@ function updateSlime(s, dt, time) {
   const fp = s.footR * sc * 2.6 * (1 + s.squash.v * 0.6);
   s.contact.scale.set(fp, fp * 0.85, 1);
   s.contact.position.set(s.pos.x, 0.002, s.pos.z);
-  if (fusion && fusion.A === s) {
-    // 합쳐지는 중: 그림자도 두 덩어리를 함께 덮어요
-    const F = fusion, w = (F.bA.maxR * F.bA.sc + F.bB.maxR * F.bB.sc + Math.max(0, F.sep.v)) * 1.35;
-    s.contact.scale.set(w, w * 0.8, 1);
-    s.contact.position.set(lerp(F.A.pos.x, F.B.pos.x, 1 - F.wA), 0.002, lerp(F.A.pos.z, F.B.pos.z, 1 - F.wA));
-  }
 
   // 17-4. 표면 다시 계산 (움직일 때만 → 가만히 있을 땐 쉬어요)
-  if (s.awake && !s.fuseHidden) {
+  if (s.awake) {
     s.prepareDeform();
     s.updateMesh();
-    if (s.merging || s.fuseBulged) s.restN.set(s.geo.attributes.normal.array);   // 늘어난 · 합쳐진 모양에서 누를 방향
     if (!moving) s.awake = false;
   } else s.prepareDeform();
 
@@ -3097,7 +2646,6 @@ function updateSlime(s, dt, time) {
   placeInstances(s, s.sprinkleMeshes.bead, s.sprinkles.bead, dt, false);
   placeInstances(s, s.sprinkleMeshes.powder, s.sprinkles.powder, dt, false);
   s.parts.forEach(p => placePart(s, p));
-  updateColorMix(s, dt);
   if (s.texDirty) { s.tex.needsUpdate = true; s.texDirty = false; }
 }
 
@@ -3108,7 +2656,6 @@ function frame() {
   const time = clock.elapsedTime;
   try {
     updateHold(dt);
-    updateFusion(dt);
     slimes.slice().forEach(s => updateSlime(s, dt, time));
     updateBurst(dt);
   } catch (e) {
