@@ -3,7 +3,8 @@
    -------------------------------------------------------------
    슬랑이 = 말랑한 고무 외피 + 안쪽 점성 젤 + 속 재료.
    슬랑이를 끌어 녹은 왁스통에 담그면, 외피 바깥에 "왁스 껍질"이 따로 한 겹 생겨요.
-   왁스는 흘러내리다가 굳고, 굳으면 톡 깨뜨리거나 쭉 벗길 수 있어요.
+   왁스는 흘러내리다가 굳고, 굳으면 톡 · 꾹 눌러 깨뜨리거나(금이 번지다 조각나요) 쭉 벗길 수 있어요.
+   왁스통보다 큰 슬랑이도 담그고 있으면 저절로 천천히 돌면서 겉면 전체가 코팅돼요.
 
    목차
    1. 기본값 · 목록  ← 슬랑이 종류, 색, 속 재료, 왁스 색은 여기서 고쳐요
@@ -14,7 +15,7 @@
    6. 누르면 말랑하게 들어가기 (변형)
    7. 속 재료 (크런치 · 폼볼 · 비즈 · 글리터 · 장식) — 출렁이는 움직임
    8. 왁스통 (녹은 왁스 · 물결 · 떨어지는 방울)
-   9. 왁스 코팅 (담그기 · 흘러내림 · 굳기 · 여러 겹)
+   9. 왁스 코팅 (담그기 · 자동으로 돌며 골고루 · 흘러내림 · 굳기 · 여러 겹)
    10. 왁스 깨뜨리기 · 껍질 벗기기 (조각이 떨어져 테이블에 남아요)
    11. 마우스 · 터치 조작 (끌기 · 돌리기 · 누르기 · 벗기기)
    12. 설정 패널 · 왁스 막대 연결
@@ -282,6 +283,8 @@ function solveFrames() {
 function placeCamera() {
   camera.position.copy(CAM.target).addScaledVector(camDir, CAM.dist);
   camera.lookAt(CAM.target);
+  // 깨지는 순간 아주 살짝 흔들려요 (타격감)
+  if (CAM.shake > 0.0005) { camera.position.x += (Math.random() - 0.5) * CAM.shake; camera.position.y += (Math.random() - 0.5) * CAM.shake; }
   camera.updateMatrixWorld();
 }
 // 매 순간: 들어 옮기는 중이면 WIDE, 아니면 슬랑이를 따라가는 FOCUS
@@ -297,6 +300,7 @@ function moveCamera(dt) {
   const k = 1 - Math.exp(-dt * (wide ? 4.5 : 2.2));
   CAM.target.lerp(tgt, k);
   CAM.dist = lerp(CAM.dist, goal.dist, k);
+  CAM.shake = (CAM.shake || 0) * Math.exp(-dt * 16);
   placeCamera();
 }
 
@@ -932,7 +936,15 @@ function addSplat(d) {
    - 색이 다른 왁스를 다시 입히면 위에 겹쳐져요. (투명할수록 아래 색이 비쳐요)
    - 꺼내면 아직 묽은 왁스가 아래쪽 이웃 점으로 흘러내려 방울이 맺히고,
      시간이 지나면 굳어서(HARD_START ~ HARD_FULL 초) 광택이 정해져요. */
-const dip = { active: false, marked: null, quiet: 0, color: [1, 1, 1], L: 1, rough: 0.1 };
+const dip = { active: false, marked: null, quiet: 0, color: [1, 1, 1], L: 1, rough: 0.1, done: 0, keep: 0, holdY: 0, axis: null, turnT: 0, fullShown: false };
+// 자동 돌리기: 왁스에 닿아 있는 동안 아직 안 묻은 쪽이 아래(왁스 쪽)로 가도록 천천히 돌려요
+//  → 슬랑이가 왁스통보다 커서 다 들어가지 않아도 겉면 전체가 골고루 코팅돼요
+const AUTO_TURN = {
+  speed: 0.8,     // 돌아가는 빠르기 (라디안/초) — 큰 슬랑이는 크기만큼 천천히 (겉면이 같은 빠르기로 지나가게)
+  keep: 0.1,      // 돌리는 동안 가장 낮은 곳이 왁스에 잠겨 있는 깊이 (돌다가 왁스 밖으로 빠지지 않게)
+  done: 0.995,    // 이만큼 묻으면 다 된 것 (99.5%)
+  pullOut: 0.3    // 손으로 이만큼 들어 올리면 자동 돌리기를 멈추고 꺼내요
+};
 const now = () => performance.now() / 1000;
 
 // 슬랑이 점들의 실제(세계) 위치 → 왁스 속인지 판단 · 흘러내릴 방향 계산에 사용
@@ -964,12 +976,19 @@ function updateDip(s) {
     coatVertex(s, i, t);
   }
   s.inWax = submerged / s.N;
+  if (dip.active) {
+    let n = 0;
+    for (let i = 0; i < s.N; i++) n += dip.marked[i];
+    dip.done = n / s.N;
+  }
   if (submerged) dip.quiet = 0;
   else if (dip.active && (dip.quiet += 1) > 6) endDip(s);
 }
 function startDip(s) {
   dip.active = true;
   dip.marked = new Uint8Array(s.N);
+  dip.done = 0; dip.keep = 0; dip.axis = null; dip.turnT = 0; dip.fullShown = false;
+  dip.holdY = s.carryTarget ? s.carryTarget.y : s.pos.y;
   dip.color = hexToRgb(state.wax.color).map(v => Math.pow(v, 2.2));
   dip.L = WAX_OPACITY[state.wax.opacity];
   dip.rough = WAX_ROUGH[state.wax.gloss];
@@ -978,11 +997,14 @@ function startDip(s) {
 }
 function endDip(s) {
   dip.active = false;
+  dip.keep = 0;
   // 이번에 담근 곳의 깨졌던 삼각형도 다시 덮여요
   for (let t = 0; t < s.T; t++) {
     const a = s.index[t * 3], b = s.index[t * 3 + 1], c = s.index[t * 3 + 2];
     if (dip.marked[a] + dip.marked[b] + dip.marked[c] >= 2) s.triVis[t] = 1;
   }
+  // 새 왁스가 덮인 곳의 금은 사라져요
+  if (s.crackSet) s.crackSet.forEach(e => { if (dip.marked[e.a] && dip.marked[e.b]) s.crackSet.delete(e); });
   s.layers++;
   stats.dips++;
   s.lastCoat = now();
@@ -991,6 +1013,48 @@ function endDip(s) {
   updateNow();
   rebuildCracks(s);
   showHint(s.layers === 1 ? '꺼내면 왁스가 흘러내리다가 굳어요. 여러 번 담글수록 두꺼워져요.' : `${s.layers}번 담갔어요. 색을 바꿔 담그면 여러 겹이 돼요.`);
+}
+// 9-1. 자동 돌리기 (들고 왁스에 담그고 있는 동안 매 순간)
+const _au = new THREE.Vector3(), _ax = new THREE.Vector3(), _aq = new THREE.Quaternion(), DOWN = new THREE.Vector3(0, -1, 0);
+function autoTurn(s, dt) {
+  if (!dip.active || !s.held) { dip.keep = 0; return; }
+  // 손으로 쭉 들어 올리면 꺼내는 것 → 돌리기 멈춤
+  if (s.carryTarget.y > dip.holdY + AUTO_TURN.pullOut) { dip.keep = 0; return; }
+  dip.holdY = Math.min(dip.holdY, s.carryTarget.y);
+  if (dip.done >= AUTO_TURN.done) {
+    dip.keep = 0;
+    if (!dip.fullShown) { dip.fullShown = true; showHint('골고루 다 코팅됐어요! 들어 올려 꺼내 보세요.'); }
+    return;
+  }
+  // 아직 안 묻은 점들의 가운데 (위쪽에 있는 점일수록 크게 쳐요 → 남은 곳 중 가장 위쪽을 먼저 아래로)
+  const pos = s.skinGeo.attributes.position.array, m = dip.marked;
+  let maxY = -Infinity;
+  for (let i = 0; i < s.N; i++) if (!m[i] && s.worldY[i] > maxY) maxY = s.worldY[i];
+  let cx = 0, cy = 0, cz = 0, wsum = 0;
+  for (let i = 0; i < s.N; i++) {
+    if (m[i]) continue;
+    const w = Math.exp((s.worldY[i] - maxY) / 0.35);
+    cx += pos[i * 3] * w; cy += pos[i * 3 + 1] * w; cz += pos[i * 3 + 2] * w; wsum += w;
+  }
+  if (wsum <= 0) return;
+  _au.set(cx / wsum, cy / wsum, cz / wsum).applyQuaternion(s.group.quaternion);
+  if (_au.lengthSq() < 1e-6) _au.set(0, 1, 0);
+  _au.normalize();
+  // 그 방향이 아래(왁스 쪽)를 향하도록 도는 축
+  _ax.crossVectors(_au, DOWN);
+  if (_ax.lengthSq() < 0.02) _ax.set(1, 0, 0).applyQuaternion(s.group.quaternion).setY(0);   // 이미 아래쪽이면 옆으로 살짝 굴려요
+  if (_ax.lengthSq() < 1e-6) _ax.set(0, 0, 1);
+  _ax.normalize();
+  if (!dip.axis) dip.axis = _ax.clone(); else dip.axis.lerp(_ax, 1 - Math.exp(-dt * 3)).normalize();   // 축이 갑자기 바뀌지 않게
+  // 처음엔 천천히 시작해요 · 클수록 천천히
+  dip.turnT += dt;
+  const ease = smoothstep(0.15, 0.9, dip.turnT);
+  const ang = AUTO_TURN.speed / Math.max(0.8, s.horiz) * ease * dt;
+  _aq.setFromAxisAngle(dip.axis, ang);
+  s.quatTarget.premultiply(_aq).normalize();
+  // 돌리는 동안 가장 낮은 곳이 왁스 속 같은 깊이에 있도록 (돌다가 왁스 밖으로 빠지지 않게)
+  dip.keep = AUTO_TURN.keep;
+  if (dip.turnT > 0.6) showHintQuiet(`천천히 돌면서 골고루 코팅하는 중… ${Math.floor(dip.done * 100)}%`);
 }
 // 점 하나에 왁스 한 겹 입히기 (위에 겹쳐 그리듯 색 섞기)
 function coatVertex(s, i, t) {
@@ -1102,11 +1166,25 @@ function triCovered(s, tri) {
 
 
 /* ---------- 10. 왁스 깨뜨리기 · 껍질 벗기기 ----------
-   표면을 수백 개의 작은 "조각 구역"으로 나눠 두고,
-   - 처음 톡: 근처에 금이 가요(가는 선).
-   - 금 간 곳을 다시 톡: 여러 구역이 한꺼번에 떨어져 나가며, 큰 조각 · 작은 조각 · 부스러기가 섞여 튀어요.
+   표면을 수백 개의 작은 "조각 구역"으로 나눠 두고, 구역 사이 경계선을 따라 금이 가요.
+   - 굳은 왁스를 꾹 누르면: 누르는 힘(압력)이 커질수록 누른 곳에서 금이 여러 갈래로 뻗어 나가요.
+     압력이 끝까지 차면 '빠각' 깨져요. (톡 짧게 누르면 짧은 금만, 금 간 곳을 다시 톡 하면 깨져요)
+   - 깨질 때: 금이 지나간 선을 따라 조각이 나뉘어요 → 크고 작은 조각이 튀고,
+     가장자리 조각 몇 개는 잠깐 붙어 있다가 툭 떨어지고, 부스러기도 흩어져요.
+     금 모양 · 조각 크기 · 튀는 방향 · 소리는 매번 랜덤이라 같은 장면이 반복되지 않아요.
    - 껍질 벗기기: 누른 구역부터 끄는 방향으로 이웃 구역이 이어 붙으며 한 장으로 벗겨져요.
    떨어진 조각은 두께가 있는 3D 조각이 되어 테이블에 굴러 남아요. */
+// 깨기 설정 (숫자만 고쳐요)
+const BREAK = {
+  pressTime: 0.75,   // 꾹 누르고 이만큼(초) 지나면 압력이 꽉 차서 깨져요
+  tap: 0.32,         // 톡 짧게 눌렀을 때의 압력
+  branches: [3, 6],  // 한 번에 뻗는 금 갈래 수 (최소 ~ 최대)
+  crackLen: 11,      // 압력이 꽉 찼을 때 금 한 갈래 길이 (경계선 칸 수)
+  crackSpeed: 0.014, // 금이 한 칸 번지는 시간(초) — 금이 쭉 뻗어 나가는 게 보여요
+  radius: [0.16, 0.5],   // 깨져 떨어지는 범위 (압력 약할 때 ~ 강할 때)
+  hang: 0.35,        // 가장자리 조각 중 잠깐 붙어 있다가 떨어지는 비율
+  shake: 0.035       // 깨지는 순간 화면 흔들림 (0 이면 안 흔들려요)
+};
 const CELL_GAP = 0.11;   // 조각 구역 하나의 크기 (작을수록 잘게 나뉘어요). 깨질 때는 이 구역 여러 개가 뭉쳐 큰 조각이 되기도 해요
 function makeCells(s) {
   const rnd = seeded(33);
@@ -1148,6 +1226,16 @@ function makeCells(s) {
     s.cellEdges[c1].push(edge); s.cellEdges[c2].push(edge);
   });
   s.cracked = new Uint8Array(seeds.length);
+  // 금이 따라가는 길: 구역 경계선의 점 → 이어진 경계선들
+  s.bndAdj = new Map();
+  const seenE = new Set();
+  s.cellEdges.forEach(list => list.forEach(e => {
+    if (seenE.has(e)) return; seenE.add(e);
+    [e.a, e.b].forEach(v => { const l = s.bndAdj.get(v); if (l) l.push(e); else s.bndAdj.set(v, [e]); });
+  }));
+  s.bndVerts = Array.from(s.bndAdj.keys());
+  s.crackSet = new Set();     // 금 간 경계선
+  s.crackQueue = [];          // 곧 번질 금 (시간 차를 두고 하나씩 보여요)
   const lg = new THREE.BufferGeometry();
   lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
   lg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(6), 3));
@@ -1168,6 +1256,11 @@ function rebuildCracks(s) {
       seen.add(e);
       if (triCovered(s, e.t1) && triCovered(s, e.t2)) s.crackList.push(e);
     });
+  });
+  if (s.crackSet) s.crackSet.forEach(e => {
+    if (seen.has(e)) return;
+    seen.add(e);
+    if (triCovered(s, e.t1) && triCovered(s, e.t2)) s.crackList.push(e);
   });
   const n = Math.max(1, s.crackList.length);
   s.crackGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 6), 3));
@@ -1194,52 +1287,178 @@ function updateCrackLines(s) {
   s.crackGeo.attributes.color.needsUpdate = true;
 }
 
-// 톡 눌러 깨뜨리기
-function crackAt(s, tri, localPoint) {
-  const cell = s.cellOf[tri];
-  const seeds = s.cellSeeds;
-  // 근처 구역에 금이 가요
-  seeds.forEach((q, c) => { if (len3(q[0] - localPoint.x, q[1] - localPoint.y, q[2] - localPoint.z) < 0.42) s.cracked[c] = 1; });
-  // 처음 누른 곳(아직 금이 없던 곳)은 금만 가요
-  if (!s.wasCracked || !s.wasCracked[cell]) {
-    s.wasCracked = s.wasCracked || new Uint8Array(seeds.length);
-    seeds.forEach((q, c) => { if (s.cracked[c]) s.wasCracked[c] = 1; });
-    s.squash.vel += 0.6;
-    rebuildCracks(s);
+// 10-1. 금 번지기: 누른 곳에서 가장 가까운 경계선 점에서 출발해, 여러 갈래로 경계선을 따라 뻗어요
+const _cv = new THREE.Vector3(), _cn = new THREE.Vector3(), _cd = new THREE.Vector3();
+function restOf(s, v, out) { return out.set(s.rest[v * 3], s.rest[v * 3 + 1], s.rest[v * 3 + 2]); }
+function nearestBnd(s, p) {
+  let best = -1, bd = Infinity;
+  for (const v of s.bndVerts) {
+    const d = (s.rest[v * 3] - p.x) ** 2 + (s.rest[v * 3 + 1] - p.y) ** 2 + (s.rest[v * 3 + 2] - p.z) ** 2;
+    if (d < bd) { bd = d; best = v; }
+  }
+  return best;
+}
+// 한 갈래: 정해진 방향(조금씩 흔들리며)으로 경계선을 따라 steps 칸
+function crackBranch(s, start, dir, steps, delay0) {
+  let cur = start, prev = -1, t = delay0;
+  const d = dir.clone();
+  for (let k = 0; k < steps; k++) {
+    const list = s.bndAdj.get(cur);
+    if (!list) break;
+    restOf(s, cur, _cv);
+    let best = null, bs = -Infinity, bv = -1;
+    for (const e of list) {
+      const o = e.a === cur ? e.b : e.a;
+      if (o === prev) continue;
+      _cd.set(s.rest[o * 3] - _cv.x, s.rest[o * 3 + 1] - _cv.y, s.rest[o * 3 + 2] - _cv.z).normalize();
+      const sc = _cd.dot(d) + (Math.random() - 0.5) * 0.9;     // 지그재그로 (실제 금처럼)
+      if (sc > bs) { bs = sc; best = e; bv = o; }
+    }
+    if (!best || bs < -0.35) break;
+    if (!s.crackSet.has(best)) s.crackQueue.push({ e: best, at: now() + t });
+    t += BREAK.crackSpeed * (0.6 + Math.random() * 0.8);
+    _cd.set(s.rest[bv * 3] - _cv.x, s.rest[bv * 3 + 1] - _cv.y, s.rest[bv * 3 + 2] - _cv.z).normalize();
+    d.lerp(_cd, 0.35).normalize();
+    // 가끔 곁가지
+    if (k > 2 && Math.random() < 0.12) {
+      const side = new THREE.Vector3().crossVectors(d, restOf(s, bv, new THREE.Vector3()).normalize()).multiplyScalar(Math.random() < 0.5 ? -1 : 1);
+      crackBranch(s, bv, side.lerp(d, 0.3).normalize(), Math.round((steps - k) * 0.5), t);
+    }
+    prev = cur; cur = bv;
+  }
+}
+// 금 여러 갈래 (압력이 클수록 길고 많이)
+function crackBurst(s, rest, restN, pressure) {
+  const v0 = nearestBnd(s, rest);
+  if (v0 < 0) return;
+  const [lo, hi] = BREAK.branches;
+  const n = Math.round(lerp(lo, hi, Math.min(1, pressure + Math.random() * 0.3)));
+  const tx = new THREE.Vector3().crossVectors(restN, Math.abs(restN.y) < 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0)).normalize();
+  const ty = new THREE.Vector3().crossVectors(restN, tx);
+  const a0 = Math.random() * Math.PI * 2;
+  for (let i = 0; i < n; i++) {
+    const a = a0 + (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.9;
+    const dir = tx.clone().multiplyScalar(Math.cos(a)).addScaledVector(ty, Math.sin(a));
+    const steps = Math.max(2, Math.round(BREAK.crackLen * pressure * (0.55 + Math.random() * 0.75)));
+    crackBranch(s, v0, dir, steps, Math.random() * 0.02);
+  }
+}
+// 번질 차례가 된 금을 보여 줘요 (매 순간)
+function flushCracks(s, all) {
+  if (!s.crackQueue || !s.crackQueue.length) return;
+  const t = now();
+  let added = 0;
+  s.crackQueue = s.crackQueue.filter(q => {
+    if (!all && q.at > t) return true;
+    if (!s.crackSet.has(q.e)) { s.crackSet.add(q.e); added++; }
+    return false;
+  });
+  if (added) { rebuildCracks(s); if (!all && Math.random() < 0.5) sndCreak(added); }
+}
+// 누른 곳 근처에 이미 금이 얼마나 있는지
+function cracksNear(s, rest, r) {
+  let n = 0;
+  const r2 = r * r;
+  s.crackSet.forEach(e => {
+    if (!triCovered(s, e.t1)) return;
+    const x = s.rest[e.a * 3] - rest.x, y = s.rest[e.a * 3 + 1] - rest.y, z = s.rest[e.a * 3 + 2] - rest.z;
+    if (x * x + y * y + z * z < r2) n++;
+  });
+  return n;
+}
+
+// 10-2. 꾹 누르는 동안 (15번 구역 매 순간에서 불러요): 압력이 올라가며 금이 단계적으로 번져요
+function pressHard(s, hit, held) {
+  const p = Math.min(1, held / BREAK.pressTime);
+  const stage = p >= 1 ? 4 : p > 0.72 ? 3 : p > 0.45 ? 2 : p > 0.2 ? 1 : 0;
+  if (stage > (hit.stage || 0)) {
+    hit.stage = stage;
+    if (stage < 4) {
+      crackBurst(s, hit.rest, hit.restN, 0.18 + stage * 0.12);
+      sndStress(stage);
+      s.squash.vel += 0.15 * stage;
+    }
+  }
+  s.squash.t = -0.02 * p;      // 꾹 누르는 만큼 살짝 눌려요 (굳은 왁스라 조금만)
+  return p;
+}
+
+// 10-3. 톡 · 꾹 누른 뒤 떼었을 때
+function crackAt(s, tri, localPoint, hit, pressure) {
+  const rest = hit ? hit.rest : localPoint, restN = hit ? hit.restN : localPoint.clone().normalize();
+  const p = pressure == null ? BREAK.tap : pressure;
+  const already = cracksNear(s, rest, 0.24);
+  // 금이 없던 곳을 살짝 누르면: 금만 가요
+  if (p < 0.95 && already < 3) {
+    crackBurst(s, rest, restN, Math.max(p, BREAK.tap));
+    s.squash.vel += 0.5;
     stats.cracks++;
     sndCrack();
     return;
   }
-  // 금 간 곳을 다시 누르면: 주변 구역을 한 덩어리(크기는 매번 랜덤)로 떼어 낸 뒤,
-  // 그 덩어리를 크고 작은 조각으로 랜덤하게 나눠서 튕겨 내요
-  const cluster = growCluster(s, cell, BREAK_SIZES[Math.floor(Math.random() * BREAK_SIZES.length)]);
-  const groups = splitRandom(s, cluster);
-  groups.forEach(g => breakGroup(s, g, localPoint));
-  seeds.forEach((q, c) => { if (s.cracked[c]) s.wasCracked[c] = 1; });
-  sndShatter(groups.length, cluster.length);
-  s.squash.vel += 0.8 + cluster.length * 0.05;
-  jiggleParts(s, 0.5);
+  shatterAt(s, tri, rest, restN, localPoint, Math.max(p, 0.45 + Math.random() * 0.3));
+}
+
+// 10-4. 깨지기: 금을 더 번지게 한 뒤 → 금이 지나간 선을 따라 조각을 나눠 떼어 내요
+function shatterAt(s, tri, rest, restN, localPoint, pressure) {
+  crackBurst(s, rest, restN, 0.55 + pressure * 0.45);
+  flushCracks(s, true);
+  const R = lerp(BREAK.radius[0], BREAK.radius[1], pressure) * (0.75 + Math.random() * 0.55);
+  const hitCell = s.cellOf[tri];
+  // 범위 안의 굳은 구역 (가장자리는 들쭉날쭉하게)
+  const region = new Set();
+  s.cellSeeds.forEach((q, c) => {
+    const d = len3(q[0] - rest.x, q[1] - rest.y, q[2] - rest.z);
+    if (d < R * (0.8 + Math.random() * 0.4) && s.cellTris[c].some(t => triCovered(s, t))) region.add(c);
+  });
+  if (s.cellTris[hitCell].some(t => triCovered(s, t))) region.add(hitCell);
+  if (!region.size) { sndCrack(); rebuildCracks(s); return; }
+  // 금이 지나간 경계로 나뉜 덩어리 찾기 (금이 없는 경계로 이어진 구역끼리 한 조각)
+  const crackedPair = (c1, c2) => s.cellEdges[c1].some(e => s.crackSet.has(e) && (s.cellOf[e.t1] === c2 || s.cellOf[e.t2] === c2));
+  const left = new Set(region), pieces = [];
+  while (left.size) {
+    const first = left.values().next().value; left.delete(first);
+    const g = [first];
+    for (let i = 0; i < g.length; i++) {
+      s.cellAdj[g[i]].forEach(n => { if (left.has(n) && !crackedPair(g[i], n)) { left.delete(n); g.push(n); } });
+    }
+    pieces.push(g);
+  }
+  // 너무 큰 덩어리는 크고 작게 더 나눠요 · 한 덩어리뿐이면 두세 개로
+  const groups = [];
+  pieces.forEach(g => {
+    if (g.length > 7 || (pieces.length === 1 && g.length > 2)) splitRandom(s, g).forEach(x => groups.push(x));
+    else groups.push(g);
+  });
+  // 가운데(누른 곳)에 가까운 조각은 세게 튀고, 바깥 조각 몇 개는 잠깐 매달렸다가 떨어져요
+  groups.forEach(g => {
+    const c = s.cellSeeds[g[0]];
+    const dist = len3(c[0] - rest.x, c[1] - rest.y, c[2] - rest.z) / Math.max(R, 0.05);
+    const hang = dist > 0.55 && g.length >= 2 && Math.random() < BREAK.hang ? 0.08 + Math.random() * 0.45 : 0;
+    breakGroup(s, g, rest, pressure, dist, hang);
+  });
+  // 깨진 자리 둘레에 남는 잔금 (다음에 또 깨기 좋게)
+  const rim = [];
+  region.forEach(c => s.cellEdges[c].forEach(e => { if (triCovered(s, e.t1) || triCovered(s, e.t2)) rim.push(e.a); }));
+  for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n && rim.length; i++) {
+    const v = rim[Math.floor(Math.random() * rim.length)];
+    const out = restOf(s, v, new THREE.Vector3()).sub(rest).normalize();
+    crackBranch(s, v, out, 2 + Math.floor(Math.random() * 4), 0.05 + Math.random() * 0.1);
+  }
+  region.forEach(c => { s.wasCracked = s.wasCracked || new Uint8Array(s.cellSeeds.length); s.wasCracked[c] = 1; });
+  sndShatter(groups.length, region.size, pressure);
+  s.squash.vel += 0.7 + region.size * 0.04 + pressure * 0.5;
+  jiggleParts(s, 0.4 + pressure * 0.4);
+  CAM.shake = Math.max(CAM.shake || 0, BREAK.shake * (0.5 + pressure));
   rebuildCracks(s);
   stats.cracks++;
-}
-// 한 번에 떨어져 나가는 구역 개수 (여러 값 중에서 랜덤) — 큰 값이 많을수록 시원하게 깨져요
-const BREAK_SIZES = [3, 5, 7, 9, 12, 16, 22];
-// 누른 구역에서 시작해 이웃으로 번지며 덩어리 만들기
-function growCluster(s, start, size) {
-  const out = [], seen = new Set([start]), queue = [start];
-  while (queue.length && out.length < size) {
-    const c = queue.splice(Math.floor(Math.random() * Math.min(queue.length, 3)), 1)[0];
-    if (s.cellTris[c].some(t => triCovered(s, t))) out.push(c);
-    s.cellAdj[c].forEach(n => { if (!seen.has(n)) { seen.add(n); queue.push(n); } });
-  }
-  return out;
 }
 // 덩어리를 크고 작은 조각으로 나누기 (1개짜리 부스러기부터 6개짜리 큰 판까지)
 const PIECE_SIZES = [1, 1, 1, 2, 2, 3, 4, 6];
 function splitRandom(s, cluster) {
   const left = new Set(cluster), groups = [];
   while (left.size) {
-    const first = left.values().next().value;
+    const arr = Array.from(left), first = arr[Math.floor(Math.random() * arr.length)];
     const want = PIECE_SIZES[Math.floor(Math.random() * PIECE_SIZES.length)];
     const g = [first]; left.delete(first);
     for (let i = 0; i < g.length && g.length < want; i++) {
@@ -1249,19 +1468,18 @@ function splitRandom(s, cluster) {
   }
   return groups;
 }
-function breakGroup(s, cells, localPoint) {
+function breakGroup(s, cells, rest, pressure, dist, hang) {
   const tris = [];
   cells.forEach(c => s.cellTris[c].forEach(t => { if (triCovered(s, t)) tris.push(t); }));
   if (!tris.length) return;
   tris.forEach(t => { s.triVis[t] = 0; });
-  // 작은 조각일수록 더 멀리 · 빠르게 튀어요
-  const power = (0.7 + Math.random() * 0.6) * (1.25 / Math.sqrt(cells.length));
-  makeShard(s, tris, null, power, localPoint);
-  // 깨진 자리에서 작은 부스러기도 튀어요
-  crumbsFrom(s, tris, Math.round(2 + Math.random() * 3 * cells.length));
+  // 작은 조각 · 누른 곳 가까운 조각일수록 더 멀리 · 빠르게 튀어요
+  const power = (0.55 + Math.random() * 0.7) * (1.15 / Math.sqrt(cells.length)) * (0.6 + pressure * 0.6) * (1.25 - Math.min(1, dist) * 0.6);
+  makeShard(s, tris, null, hang ? 0.15 : power, rest, hang);
+  // 깨진 자리에서 작은 부스러기 · 가루도 튀어요
+  crumbsFrom(s, tris, Math.round((1 + Math.random() * 3) * cells.length * (0.6 + pressure)));
   s.waxDirty = true;
 }
-
 // 조각 만들기: 바깥면(왁스 겉) + 안쪽면(외피에 닿던 면) + 옆면 → 두께 있는 조각
 const shards = [];
 function shardGeometry(s, tris, liftFn) {
@@ -1304,7 +1522,7 @@ function shardMaterial(s, tris) {
   r /= tris.length;
   return new THREE.MeshPhysicalMaterial({ vertexColors: true, transparent: true, roughness: r, clearcoat: 1 - r, clearcoatRoughness: 0.1, side: THREE.DoubleSide, sheen: 0.3, sheenColor: new THREE.Color(0xffffff) });
 }
-function makeShard(s, tris, geo, power, localPoint) {
+function makeShard(s, tris, geo, power, localPoint, hang) {
   const g = geo || shardGeometry(s, tris);
   // 조각 가운데를 기준점으로 → 세계 좌표로 옮기기
   s.group.updateMatrixWorld();
@@ -1319,11 +1537,21 @@ function makeShard(s, tris, geo, power, localPoint) {
   mesh.renderOrder = 3;
   scene.add(mesh);
   const out = center.clone().sub(s.group.position).setY(0.2).normalize();
+  // 누른 곳에서 바깥쪽으로 밀려나는 방향도 섞어요 (깨진 곳을 중심으로 사방으로 튀게)
+  if (localPoint) {
+    const hitW = s.group.localToWorld(localPoint.clone());
+    const away = center.clone().sub(hitW);
+    if (away.lengthSq() > 1e-6) out.addScaledVector(away.normalize(), 0.6).normalize();
+  }
+  const big = clamp(g.boundingSphere.radius / 0.25, 0.3, 1.5);   // 큰 조각일수록 덜 튀고 덜 돌아요
   const sh = {
     mesh, r: g.boundingSphere.radius,
-    v: out.multiplyScalar(1.2 * power).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1.4 * power, (Math.random() - 0.5) * 0.6)),
-    w: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9).multiplyScalar(Math.min(1.6, power)),
-    rest: false
+    v: out.multiplyScalar(1.2 * power).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, (0.9 + Math.random() * 0.8) * power, (Math.random() - 0.5) * 0.6)),
+    w: new THREE.Vector3((Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9, (Math.random() - 0.5) * 9).multiplyScalar(Math.min(1.6, power) / big),
+    rest: false,
+    delay: hang || 0,                                    // 잠깐 매달려 있다가 떨어지는 조각
+    tilt: new THREE.Vector3(Math.random() - 0.5, 0, Math.random() - 0.5).normalize(),
+    big
   };
   shards.push(sh);
   if (shards.length > 140) { const old = shards.shift(); scene.remove(old.mesh); old.mesh.geometry.dispose(); old.mesh.material.dispose(); }
@@ -1352,7 +1580,8 @@ function crumbsFrom(s, tris, n) {
     crumbs.push({
       p, v: out.multiplyScalar(1 + Math.random() * 2.2).add(new THREE.Vector3((Math.random() - 0.5) * 1.5, 1 + Math.random() * 1.5, (Math.random() - 0.5) * 1.5)),
       q: new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.random() * 6, Math.random() * 6, Math.random() * 6)),
-      w: (Math.random() - 0.5) * 20, s: Math.max(0.012, th * (0.35 + Math.random() * 0.5)), color: c, rest: false
+      // 크기도 제각각: 가루 · 알갱이 · 가끔 작은 덩어리
+      w: (Math.random() - 0.5) * 20, s: Math.max(0.007, th * (Math.random() < 0.35 ? 0.15 + Math.random() * 0.2 : Math.random() < 0.85 ? 0.35 + Math.random() * 0.5 : 0.9 + Math.random() * 0.6)), color: c, rest: false
     });
   }
   while (crumbs.length > 400) crumbs.shift();
@@ -1370,6 +1599,7 @@ function updateCrumbs(dt) {
     const inPot = Math.hypot(c.p.x - POT.x, c.p.z - POT.z) < POT_IN;
     if (inPot && c.p.y < WAX_Y) { crumbs.splice(i, 1); continue; }
     if (c.p.y < c.s * 0.5) {
+      if (c.v.y < -1.5) sndCrumb(c.s);
       c.p.y = c.s * 0.5;
       c.v.y = Math.abs(c.v.y) * 0.3; c.v.x *= 0.5; c.v.z *= 0.5; c.w *= 0.5;
       if (c.v.lengthSq() < 0.04) c.rest = true;
@@ -1392,6 +1622,14 @@ function updateShards(dt) {
   for (let i = shards.length - 1; i >= 0; i--) {
     const sh = shards[i];
     if (sh.rest) continue;
+    if (sh.delay > 0) {
+      // 매달린 조각: 살짝 들리며 기울다가 → 툭 떨어져요
+      sh.delay -= dt;
+      _dq.setFromAxisAngle(sh.tilt, dt * 0.9);
+      sh.mesh.quaternion.premultiply(_dq);
+      if (sh.delay <= 0) { sh.v.y = 0.2 + Math.random() * 0.3; sndFlake(sh.big); }
+      continue;
+    }
     sh.v.y -= 9.8 * dt;
     sh.mesh.position.addScaledVector(sh.v, dt);
     const wl = sh.w.length();
@@ -1408,7 +1646,7 @@ function updateShards(dt) {
     const floorY = sh.r * 0.25;
     if (p.y < floorY) {
       p.y = floorY;
-      if (sh.v.y < -1.2) sndShardLand(-sh.v.y);
+      if (sh.v.y < -1.2) sndShardLand(-sh.v.y, sh.big);
       sh.v.y = Math.abs(sh.v.y) * 0.25;
       sh.v.x *= 0.55; sh.v.z *= 0.55;
       sh.w.multiplyScalar(0.5);
@@ -1603,7 +1841,7 @@ function onUp(e) {
   if (p.mode === 'object') {
     // 톡 누르기
     if (p.def) release(S, p.def);
-    if (p.hard) crackAt(S, p.hit.tri, p.hit.local);
+    if (p.hard && !p.broke) { S.squash.t = 0; crackAt(S, p.hit.tri, p.hit.local, p.hit, p.pressure || BREAK.tap); }
   } else if (p.mode === 'carry') {
     endCarry();
   } else if (p.mode === 'peel') {
@@ -1677,18 +1915,37 @@ function endCarry() {
 }
 
 // 슬랑이의 가장 낮은 점 · 옆으로 퍼진 정도 (돌릴 때마다 계산)
+// 높이별 폭: radBelow[k] = 가장 낮은 곳에서 k × FIT_BIN 높이까지 부분의 가장 넓은 반지름
+//  → 큰 슬랑이도 아래쪽 좁은 부분은 통 안으로 들어갈 수 있게 (11번 · 15번 구역)
+const FIT_BIN = 0.05, FIT_N = 80;
 function measure(s) {
   const pos = s.skinGeo.attributes.position.array, q = s.group.quaternion;
   const v = new THREE.Vector3();
   let low = Infinity, high = -Infinity, horiz = 0;
+  if (!s.radBelow) { s.radBelow = new Float32Array(FIT_N); s._my = new Float32Array(s.N); s._mr = new Float32Array(s.N); }
   for (let i = 0; i < s.N; i += 3) {
     v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).applyQuaternion(q);
     if (v.y < low) low = v.y;
     if (v.y > high) high = v.y;
     const h = Math.hypot(v.x, v.z);
     if (h > horiz) horiz = h;
+    s._my[i] = v.y; s._mr[i] = h;
   }
+  const rb = s.radBelow.fill(0);
+  for (let i = 0; i < s.N; i += 3) {
+    const k = Math.min(FIT_N - 1, Math.floor((s._my[i] - low) / FIT_BIN));
+    if (s._mr[i] > rb[k]) rb[k] = s._mr[i];
+  }
+  for (let k = 1; k < FIT_N; k++) if (rb[k] < rb[k - 1]) rb[k] = rb[k - 1];
   s.low = low; s.high = high; s.horiz = horiz;
+}
+// 통 안쪽 벽까지 room 만큼 여유가 있을 때, 아래에서부터 얼마나 깊이(높이) 넣을 수 있는지
+//  (말랑해서 조금 눌리며 들어가도록 폭을 85% 로 봐요)
+function fitDepth(s, room) {
+  if (!s.radBelow || room <= 0) return 0;
+  let k = 0;
+  while (k < FIT_N && s.radBelow[k] * 0.85 < room) k++;
+  return k * FIT_BIN;
 }
 
 
@@ -1965,6 +2222,14 @@ function snapImage() {
 
 // 안내 문구 (잠깐 보였다 사라져요)
 let hintTimer = 0;
+// 안내 글자만 바꾸기 (이미 떠 있으면 다시 튀어나오지 않게 · 진행률처럼 자주 바뀌는 글자용)
+function showHintQuiet(text) {
+  const el = $('#slHint');
+  if (el.hidden) { showHint(text); return; }
+  el.textContent = text;
+  clearTimeout(hintTimer);
+  hintTimer = setTimeout(() => { el.hidden = true; }, 3600);
+}
 function showHint(text) {
   const el = $('#slHint');
   clearTimeout(hintTimer);
@@ -1998,6 +2263,11 @@ function updateWaxState() {
 /* ---------- 14. 효과음 ----------
    소리 파일 없이 브라우저가 바로 만들어 내는 소리예요. (인터넷 · 저장 공간을 쓰지 않아요)
    - 누르기: 슬랑이 종류마다 소리가 달라요 (TYPE_SOUND 에서 고쳐요)
+   - 치즈 · 젤리곰 · 커스텀은 재질 소리(MATERIAL)로: 짧은 잡음 알갱이를 여러 개 겹쳐
+     실제 재료를 가까이서 만지는 듯한 소리를 만들어요 (기계음 같은 높낮이 소리는 쓰지 않아요)
+     · 치즈: 끈적 쫀득 (누를 때 찌걱, 오래 누르면 쫀득쫀득, 뗄 때 쩍 떨어지는 소리)
+     · 젤리곰: 탱글 촉촉 (누를 때 촉촉한 꾹, 뗄 때 '쪽' + 탱글 떨림)
+     · 커스텀: 점도 · 투명도 설정에 따라 치즈(되직)와 젤리(묽고 투명) 사이 소리
    - 속 재료가 들어 있으면 누를 때 그 재료 소리가 섞여요 (크런치 바삭 · 비즈 달그락 · 폼볼 보슬)
    - 들기 · 내려놓기 · 왁스에 담그기 · 꺼내기 · 방울 · 굳음 · 금 · 깨짐 · 조각 · 벗기기 · 돌리기 · 초기화
      모두 서로 다른 소리를 써요.
@@ -2030,6 +2300,8 @@ function ensureAudio() {
       SND.master = c.createGain();
       SND.master.gain.value = SND.on ? 0.8 : 0;
       SND.master.connect(comp).connect(c.destination);
+      // 재질 소리 전용 볼륨 (잡음 알갱이 소리는 작게 나서 따로 키워요 · MAT_VOL)
+      SND.matBus = c.createGain(); SND.matBus.gain.value = MAT_VOL; SND.matBus.connect(SND.master);
       const len = Math.floor(c.sampleRate * 0.6), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       SND.noise = buf;
@@ -2074,8 +2346,108 @@ function tone(t, f0, f1, dur, gain, wave = 'sine', mid) {
 }
 const typeSound = () => TYPE_SOUND[state.type] || TYPE_SOUND.custom;
 
+// 재질 소리 설정
+//   thud  : 손이 닿는 둔탁한 울림 높이(Hz) — 아주 작게 / band : 찌걱 소리 알갱이 높이 범위(Hz)
+//   grains: 누를 때 알갱이 수 (끈적할수록 많고 낮게) / q : 알갱이 울림 / stick : 뗄 때 쩍 붙었다 떨어지는 정도
+//   wet   : 촉촉한 '쪽' 정도 / wobble : 탱글하게 떨리는 정도 / squeak : 고무처럼 뽀득 (아주 작게)
+const MAT_VOL = 5;   // 재질 소리 전체 크기 (치즈 · 젤리곰 · 커스텀)
+const MATERIAL = {
+  cheese: { thud: 82,  band: [320, 1250], grains: 24, q: 3.8, stick: 1.05, wet: 0.12, wobble: 0.1, squeak: 0.045 },
+  bear:   { thud: 125, band: [700, 2500], grains: 12, q: 2.6, stick: 0.35, wet: 0.9,  wobble: 1,   squeak: 0.02 }
+};
+function materialOf() {
+  if (state.type === 'custom') {
+    // 커스텀: 점도가 높을수록 치즈처럼 끈적, 낮고 투명할수록 젤리처럼 촉촉 · 탱글
+    const m = state.visc / 100, c = state.clear / 100;
+    return {
+      thud: lerp(125, 80, m), band: [lerp(760, 330, m), lerp(2600, 1250, m)], grains: Math.round(lerp(10, 24, m)),
+      q: lerp(2.4, 3.8, m), stick: lerp(0.3, 1.05, m), wet: clamp(lerp(0.85, 0.12, m) + 0.2 * c, 0, 1),
+      wobble: lerp(1, 0.15, m), squeak: lerp(0.02, 0.04, m)
+    };
+  }
+  return MATERIAL[state.type] || null;
+}
+// 알갱이: 아주 짧은 잡음 한 톨 (찌걱 · 바삭 · 톡의 재료)
+function grain(t, f, q, dur, gain) {
+  noise(t, dur, 'bandpass', f, f * (0.85 + Math.random() * 0.25), q, gain);
+}
+// 떨리는 잡음 (젤리가 탱글탱글 떨리는 소리): 잡음 크기를 rate 번/초로 흔들어요
+function wobbleNoise(t, dur, f, q, gain, rate) {
+  const c = SND.ctx, src = c.createBufferSource(), bp = c.createBiquadFilter(), g = c.createGain(), am = c.createGain(), lfo = c.createOscillator(), depth = c.createGain();
+  src.buffer = SND.noise;
+  bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(gain, t + 0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  lfo.frequency.setValueAtTime(rate, t); lfo.frequency.exponentialRampToValueAtTime(rate * 0.7, t + dur);
+  am.gain.value = 0.5; depth.gain.value = 0.5;
+  lfo.connect(depth).connect(am.gain);
+  src.connect(bp).connect(am).connect(g).connect(SND.master);
+  src.start(t, Math.random() * 0.3); src.stop(t + dur + 0.03);
+  lfo.start(t); lfo.stop(t + dur + 0.03);
+}
+// 재질 소리는 전용 볼륨(matBus)을 거쳐 나가요
+function onMatBus(fn) {
+  const prev = SND.master;
+  if (SND.matBus) SND.master = SND.matBus;
+  try { fn(); } finally { SND.master = prev; }
+}
+// 재질 누르기: 닿는 울림 + 공기가 밀려나는 찌걱 + 끈적한 알갱이들 (+ 젤리면 촉촉한 소리)
+function matPress(m, depth) {
+  const t = ready('squish', 0.05); if (!t) return;
+  const k = 0.9 + Math.random() * 0.2, g = clamp(depth, 0.4, 1);
+  noise(t, 0.05, 'lowpass', m.thud * 3.2, m.thud * 1.4, 0.7, 0.22 * g);                    // 손이 닿는 둔탁한 '꾹'
+  noise(t + 0.004, 0.16 + Math.random() * 0.08, 'bandpass', m.band[0] * 1.5 * k, m.band[0] * k, 1.2, 0.15 * g);   // 공기가 밀려나는 소리
+  for (let i = 0; i < m.grains; i++) {
+    const at = t + 0.008 + Math.pow(Math.random(), 1.6) * 0.22;
+    grain(at, lerp(m.band[0], m.band[1], Math.random()) * k, m.q + Math.random() * 2, 0.003 + Math.random() * 0.007, (0.035 + Math.random() * 0.08) * g);
+  }
+  if (m.wet > 0.3) for (let i = 0; i < 3; i++) grain(t + 0.01 + Math.random() * 0.08, 2600 + Math.random() * 1800, 5, 0.003, 0.05 * m.wet * g);   // 촉촉한 물기
+  if (m.squeak > 0 && Math.random() < 0.7) noise(t + 0.03 + Math.random() * 0.05, 0.07, 'bandpass', (900 + Math.random() * 500) * k, (1150 + Math.random() * 500) * k, 14, m.squeak * g);   // 아주 작은 뽀득
+  sndInside(t);
+}
+// 재질 떼기: 끈적할수록 '쩍' (붙어 있던 곳이 짧은 틱틱 소리로 떨어지다가 톡) · 젤리는 '쪽' + 탱글 떨림
+function matRelease(m, amount) {
+  const t = ready('release', 0.06); if (!t) return;
+  const a = clamp(amount * 6, 0.3, 1), k = 0.9 + Math.random() * 0.2;
+  if (m.stick > 0.2) {
+    let at = t, gap = 0.016 + Math.random() * 0.01;
+    const n = Math.round(4 + m.stick * 8 + Math.random() * 3);
+    for (let i = 0; i < n; i++) {                      // 점점 빨라지며 떨어지는 '쩌억'
+      grain(at, lerp(m.band[0], m.band[1], Math.random()) * k, 4 + Math.random() * 3, 0.004, (0.03 + Math.random() * 0.05) * a * m.stick);
+      at += gap; gap *= 0.82;
+    }
+    noise(at, 0.035, 'lowpass', 1400 * k, 500 * k, 0.8, 0.13 * a * m.stick);   // 마지막에 톡 떨어지는 소리
+  }
+  if (m.wet > 0.3) noise(t + 0.01, 0.028, 'bandpass', 1100 * k, 2600 * k, 5, 0.12 * a * m.wet);   // 촉촉한 '쪽'
+  if (m.wobble > 0.3) wobbleNoise(t + 0.02, 0.22 + 0.12 * m.wobble, lerp(m.band[0], m.band[1], 0.25) * k, 1.4, 0.07 * a * m.wobble, 11 + Math.random() * 4);   // 탱글탱글
+}
+// 재질 · 꾹 누르고 있는 동안: 쫀득쫀득 · 뽀득 (가끔씩, 매번 조금씩 다르게)
+function sndHold(held) {
+  const m = materialOf(); if (!m) return;
+  onMatBus(() => matHold(m, held));
+}
+function matHold(m, held) {
+  const t = ready('hold', 0.07 + Math.random() * 0.12); if (!t) return;
+  const g = clamp((held - 0.3) * 1.5, 0.2, 0.8), k = 0.9 + Math.random() * 0.2;
+  const n = 1 + Math.floor(Math.random() * (2 + m.stick * 2));
+  for (let i = 0; i < n; i++) grain(t + Math.random() * 0.05, lerp(m.band[0], m.band[1], Math.random() * 0.7) * k, m.q, 0.004 + Math.random() * 0.006, (0.025 + Math.random() * 0.04) * g);
+  if (Math.random() < 0.35) noise(t, 0.05, 'bandpass', m.band[0] * k, m.band[0] * 0.8 * k, 1.6, 0.05 * g);
+  if (m.wet > 0.4 && Math.random() < 0.3) grain(t + 0.02, 2800 + Math.random() * 1500, 6, 0.003, 0.03 * m.wet * g);
+}
+function matLand(m, power) {
+  const t = ready('land', 0.12); if (!t) return;
+  const a = clamp(power / 4, 0.2, 1);
+  noise(t, 0.07, 'lowpass', m.thud * 3, m.thud, 0.8, 0.35 * a);
+  for (let i = 0; i < Math.round(m.grains * 0.4); i++) grain(t + Math.random() * 0.1, lerp(m.band[0], m.band[1], Math.random()), m.q, 0.004, 0.05 * a);
+  if (m.wobble > 0.3) wobbleNoise(t + 0.01, 0.2, m.band[0] * 1.2, 1.2, 0.06 * a * m.wobble, 12);
+  sndInside(t);
+}
+
 // 14-1. 누르기 · 놓기 (종류마다 다르게)
 function sndSquish(depth = 1) {
+  const m = materialOf();
+  if (m) { onMatBus(() => matPress(m, depth)); return; }
   const t = ready('squish', 0.05); if (!t) return;
   const p = typeSound(), k = 0.94 + Math.random() * 0.12;
   tone(t, p.body * k, p.body * p.drop * k, 0.16, 0.42 * depth, p.wave);
@@ -2085,6 +2457,8 @@ function sndSquish(depth = 1) {
   sndInside(t);
 }
 function sndRelease(amount) {
+  const m = materialOf();
+  if (m) { onMatBus(() => matRelease(m, amount)); return; }
   const t = ready('release', 0.06); if (!t) return;
   const p = typeSound(), a = clamp(amount * 6, 0.25, 1);
   tone(t, p.body * 0.8, p.body * (1 + 0.35 * p.bounce), 0.14 + 0.08 * p.bounce, 0.26 * a, p.wave === 'sawtooth' ? 'triangle' : p.wave, p.bounce > 1 ? p.body * 1.9 : 0);
@@ -2102,11 +2476,23 @@ function sndInside(t) {
 
 // 14-2. 들기 · 내려놓기
 function sndLift() {
+  const m = materialOf();
+  if (m) {
+    // 재질: 바닥에서 살짝 떨어지는 소리 (끈적하면 짧은 쩍)
+    const t = ready('lift', 0.2); if (!t) return;
+    onMatBus(() => {
+      noise(t, 0.1, 'bandpass', 500, 1100, 1, 0.07);
+      for (let i = 0; i < Math.round(2 + m.stick * 4); i++) grain(t + i * 0.012 + Math.random() * 0.006, lerp(m.band[0], m.band[1], Math.random()), 4, 0.004, 0.04 * m.stick + 0.01);
+    });
+    return;
+  }
   const t = ready('lift', 0.2); if (!t) return;
   noise(t, 0.18, 'bandpass', 500, 1400, 1.2, 0.12);
   tone(t, typeSound().body * 1.1, typeSound().body * 1.5, 0.1, 0.12, 'sine');
 }
 function sndLand(power) {
+  const m = materialOf();
+  if (m) { onMatBus(() => matLand(m, power)); return; }
   const t = ready('land', 0.12); if (!t) return;
   const p = typeSound(), a = clamp(power / 4, 0.2, 1);
   tone(t, p.body * 0.75, p.body * 0.4, 0.14, 0.45 * a, 'sine');
@@ -2158,23 +2544,51 @@ function sndCrack() {
   crackle(t + 0.008, 7, 0.09, k, 0.18);                         // 금이 번지는 '치지직'
   tone(t, 2600 * k, 2100 * k, 0.02, 0.07, 'triangle');
 }
-function sndShatter(pieces, size) {
+// 깨지기: '빠각' 첫 소리 → 두꺼운 왁스가 갈라지는 바삭 몸통 → 조각이 갈라지는 바사삭 → 손에 닿는 둔탁함
+//   (매번 높이 · 길이 · 알갱이 수가 조금씩 달라요)
+function sndShatter(pieces, size, pressure = 0.6) {
   const t = ready('shatter', 0.08); if (!t) return;
-  const k = 1 / (1 + (waxDepth() - 1) * 0.08), big = clamp((size || pieces) / 12, 0.4, 1.6);
-  noise(t, 0.014, 'highpass', 7000 * k, 5000 * k, 0.7, 0.5);                       // 첫 '빠각'
-  noise(t + 0.004, 0.06 + 0.03 * big, 'bandpass', 2200 * k, 1100 * k, 1.1, 0.3);   // 껍질이 갈라지는 '바삭' 몸통
-  tone(t, 480 * k, 230 * k, 0.04, 0.1, 'sine');                                    // 가벼운 '톡' (무겁지 않게)
-  crackle(t + 0.006, Math.round(16 + 10 * big + pieces * 2), 0.12 + 0.08 * big, k, 0.22);   // 바사삭
-  for (let i = 0; i < 2 + Math.round(big * 2); i++) {                              // 끝에 조각이 부딪히는 '챙'
-    const f = (3000 + Math.random() * 2600) * k;
-    tone(t + 0.08 + Math.random() * 0.2, f, f * 0.9, 0.03, 0.04, 'triangle');
+  const k = (1 / (1 + (waxDepth() - 1) * 0.08)) * (0.9 + Math.random() * 0.2), big = clamp((size || pieces) / 12, 0.4, 1.6);
+  noise(t, 0.004, 'highpass', 7500 * k, 6000 * k, 0.7, 0.55);                                  // 날카로운 첫 '빠'
+  noise(t + 0.001, 0.012, 'bandpass', (2800 + Math.random() * 1200) * k, 2000 * k, 1.6, 0.32);   // '각'
+  noise(t + 0.004, 0.05 + 0.03 * big, 'bandpass', 1500 * k, 700 * k, 1.1, 0.24 + 0.08 * pressure);   // 두꺼운 왁스가 갈라지는 몸통
+  noise(t, 0.05, 'lowpass', 260, 120, 0.7, 0.12 + 0.12 * pressure);                              // 손에 전해지는 둔탁함
+  crackle(t + 0.005, Math.round(14 + 10 * big + pieces * 2), 0.06 + 0.07 * big, k, 0.2);        // 바사삭
+  for (let i = 0; i < Math.min(8, pieces); i++) {                                                // 조각마다 '틱' 하고 갈라지는 소리
+    const f = (2400 + Math.random() * 3600) * k;
+    grain(t + 0.01 + Math.random() * 0.11, f, 6 + Math.random() * 4, 0.004 + Math.random() * 0.004, 0.05 + Math.random() * 0.05);
   }
 }
-function sndShardLand(speed) {
-  const t = ready('tink', 0.035); if (!t) return;
-  const f = 2200 + Math.random() * 2000, g = clamp(speed / 6, 0.03, 0.12);
-  tone(t, f, f * 0.85, 0.03, g, 'triangle');
-  noise(t, 0.008, 'highpass', 6000, 5000, 0.8, g * 1.2);   // 테이블에 닿는 '틱'
+// 꾹 누르는 동안 압력이 올라갈 때: 끼긱 · 틱 (금이 가기 직전의 긴장감)
+function sndStress(stage) {
+  const t = ready('stress', 0.05); if (!t) return;
+  const k = (1 / (1 + (waxDepth() - 1) * 0.08)) * (0.9 + Math.random() * 0.2);
+  for (let i = 0; i < 2 + stage * 2; i++) grain(t + Math.random() * 0.06, (3500 + Math.random() * 4500) * k, 5 + Math.random() * 5, 0.003, 0.1 + stage * 0.06);
+  noise(t, 0.03 + stage * 0.01, 'bandpass', (1700 + Math.random() * 600) * k, 1400 * k, 8, 0.08 + stage * 0.05);
+}
+// 금이 번질 때: 아주 작은 틱틱
+function sndCreak(n) {
+  const t = ready('creak', 0.025); if (!t) return;
+  for (let i = 0; i < Math.min(3, n); i++) grain(t + Math.random() * 0.02, 4000 + Math.random() * 4500, 7, 0.0025, 0.03 + Math.random() * 0.03);
+}
+// 매달려 있던 조각이 툭 떨어질 때
+function sndFlake(big = 1) {
+  const t = ready('flake', 0.03); if (!t) return;
+  noise(t, 0.003, 'highpass', 6500, 5500, 0.7, 0.18);
+  grain(t + 0.001, (3200 + Math.random() * 1500) / big, 4, 0.01, 0.1);
+}
+// 조각이 테이블에 떨어질 때: 큰 조각은 낮게 '톡', 작은 조각은 높게 '틱'
+function sndShardLand(speed, big = 1) {
+  const t = ready('tink', 0.03); if (!t) return;
+  const g = clamp(speed / 6, 0.03, 0.14), f = (1500 + Math.random() * 1800) / clamp(big, 0.5, 1.5);
+  noise(t, 0.003, 'highpass', 6000, 5000, 0.8, g * 1.1);    // 닿는 '틱'
+  grain(t, f, 9 + Math.random() * 5, 0.014 + 0.01 * big, g * 0.9);   // 왁스 조각의 짧은 울림
+  if (big > 0.9) noise(t, 0.03, 'lowpass', 500, 200, 0.7, g * 0.6);
+}
+// 부스러기가 후두둑
+function sndCrumb(size) {
+  const t = ready('crumb', 0.018); if (!t) return;
+  grain(t, 5000 + Math.random() * 3500, 6, 0.002, clamp(size * 1.5, 0.01, 0.04));
 }
 function sndMelt() {
   const t = ready('melt', 0.1); if (!t) return;
@@ -2244,7 +2658,11 @@ function updateObject(s, dt) {
     const d = Math.hypot(tgt.x - POT.x, tgt.z - POT.z);
     const inside = d + s.horiz * 0.55 < POT_IN;
     const near = d - s.horiz < POT_OUT + 0.05;
-    const minLow = inside ? POT_FLOOR + 0.02 : near ? RIM_Y + 0.03 : 0.02;
+    let minLow = inside ? POT_FLOOR + 0.02 : near ? RIM_Y + 0.03 : 0.02;
+    // 큰 슬랑이: 아래쪽 좁은 부분이 들어가는 깊이만큼은 통 안으로 내려갈 수 있어요
+    if (near && !inside) minLow = Math.min(minLow, Math.max(POT_FLOOR + 0.02, RIM_Y + 0.03 - fitDepth(s, POT_IN - 0.04 - d)));
+    // 자동으로 돌며 코팅하는 동안: 가장 낮은 곳을 왁스 속 같은 깊이로 (모양이 바뀌어도 왁스에서 빠지지 않게)
+    if (dip.keep > 0) tgt.y = Math.min(tgt.y, WAX_Y - dip.keep - s.low);
     tgt.y = Math.max(tgt.y, minLow - s.low);
     s.pos.lerp(tgt, 1 - Math.exp(-dt * 14));
     s.vel.set(0, 0, 0);
@@ -2298,7 +2716,14 @@ function frame() {
     if (pointer && pointer.def && pointer.mode === 'object') {
       const held = (performance.now() - pointer.t0) / 1000;
       if (held > 0.3) { pointer.def.amp.t = Math.min(0.32, 0.13 + (held - 0.3) * 0.12); pointer.def.r = Math.min(0.55, 0.3 + (held - 0.3) * 0.12); s.squash.t = Math.min(0.08, (held - 0.3) * 0.05); }
+      if (held > 0.3) sndHold(held);
+    } else if (pointer && pointer.mode === 'object' && pointer.hard && !pointer.broke) {
+      // 굳은 왁스를 꾹: 압력이 올라가며 금이 번지다가, 꽉 차면 깨져요
+      const held = (performance.now() - pointer.t0) / 1000;
+      pointer.pressure = pressHard(s, pointer.hit, held);
+      if (pointer.pressure >= 1) { pointer.broke = true; s.squash.t = 0; shatterAt(s, pointer.hit.tri, pointer.hit.rest, pointer.hit.restN, pointer.hit.local, 1); }
     } else s.squash.t = 0;
+    flushCracks(s);
     // 스프링
     s.deformers.forEach(d => stepSpring(d.amp, d.k, d.damp, dt));
     s.deformers = s.deformers.filter(d => !(d.released && resting(d.amp) && Math.abs(d.amp.v) < 1e-3));
@@ -2312,7 +2737,7 @@ function frame() {
     const nearPot = Math.hypot(s.pos.x - POT.x, s.pos.z - POT.z) < POT_OUT + s.horiz + 0.2;
     if (nearPot || s.wetCount || dip.active) {
       computeWorld(s);
-      if (nearPot) updateDip(s);
+      if (nearPot) { updateDip(s); autoTurn(s, dt); }
       else { s.inWax = 0; if (dip.active) endDip(s); }   // 왁스통에서 멀어지면 담그기 끝
       if (s.wetCount || dip.active) flowWax(s, dt);
     }
