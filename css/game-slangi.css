@@ -9,6 +9,7 @@
    5. 아래 가운데: 왁스 막대 (색 · 투명도 · 광택)
    6. 설정 패널 (CUSTOMIZE)
    7. 모바일
+   8. 웹캠 모드 (손가락 끝 표시 · 상태)
    모든 규칙은 .game-slangi 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
 
@@ -245,4 +246,20 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   .game-slangi .sl__tools { left: 8px; bottom: 100px; }   /* 휴대폰: 아래 왁스 막대 바로 위 왼쪽 */
   .game-slangi .sl__waxbar { left: 8px; right: 8px; bottom: 8px; justify-content: center; border-radius: 18px; padding: 7px 8px; }
   .game-slangi .sl__types { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+
+/* ---------- 8. 웹캠 모드 ----------
+   영상은 숨기고(손 인식에만 써요), 손가락 끝 동그라미만 게임 화면 위에 그려요. */
+.game-slangi .sl__camvideo { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+.game-slangi .sl__camlayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; }
+.game-slangi .sl__camstat {
+  position: absolute; left: 12px; top: 12px; z-index: 3; margin: 0;
+  padding: 6px 12px; border-radius: 999px;
+  background: var(--c-bg); border: 1.5px solid var(--c-text); color: var(--c-text);
+  font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none;
+}
+.game-slangi .sl__camstat[hidden] { display: none; }
+@media (max-width: 760px) {
+  .game-slangi .sl__camstat { top: 52px; left: 8px; font-size: 11px; }
 }
