@@ -5,7 +5,7 @@
    1. 사이트에 맞추는 설정 (헤더 아래 고정 · 메뉴 배경)
    2. 위쪽 막대 (지금 슬랑이 · BEFORE/AFTER · RESET · SAVE · CUSTOMIZE)
    3. 게임 화면 · 안내 문구 · 왁스 굳는 상태
-   4. 왼쪽 아래: 손 모드 · 돌리기
+   4. 왼쪽 아래: 왁스 조각 치우기 · 껍질 벗기기
    5. 아래 가운데: 왁스 막대 (색 · 투명도 · 광택)
    6. 설정 패널 (CUSTOMIZE)
    7. 모바일
@@ -66,6 +66,7 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .sl__gl canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .game-slangi .sl__gl canvas { cursor: grab; }
 .game-slangi .sl__gl.is-grabbing canvas { cursor: grabbing; }
+.game-slangi .sl__gl.is-ready canvas { cursor: move; }   /* 꾹 눌러 옮길 준비가 됐을 때 */
 
 .game-slangi .sl__hint {
   position: absolute; left: 50%; top: 14px; z-index: 2; margin: 0;
@@ -107,16 +108,12 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .sl__fallback[hidden] { display: none; }
 
 
-/* ---------- 4. 왼쪽 아래: 손 모드 · 돌리기 ---------- */
-.game-slangi .sl__hand {
+/* ---------- 4. 왼쪽 아래: 왁스 조각 치우기 · 껍질 벗기기 ---------- */
+.game-slangi .sl__tools {
   position: absolute; left: 12px; bottom: 12px; z-index: 3;
-  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
 }
 .game-slangi .sl__seg { display: flex; flex-wrap: wrap; gap: 4px; }
-.game-slangi .sl__hand .sl__seg {
-  padding: 3px; border-radius: 999px;
-  background: var(--c-bg); border: 1.5px solid var(--c-text);
-}
 .game-slangi .sl__seg button {
   height: 30px; padding: 0 13px;
   border: 0; border-radius: 999px;
@@ -125,7 +122,6 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   transition: background .2s, color .2s;
 }
 .game-slangi .sl__seg button[aria-checked="true"] { background: var(--c-text); color: var(--c-bg); }
-.game-slangi .sl__turns { display: flex; flex-wrap: wrap; gap: 4px; }
 .game-slangi .sl__mini {
   height: 28px; padding: 0 11px;
   border: 1.5px solid var(--c-text); border-radius: 999px;
@@ -135,6 +131,7 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 }
 .game-slangi .sl__mini:hover { background: var(--c-white); }
 .game-slangi .sl__mini:active { transform: scale(.94); }
+.game-slangi .sl__mini[aria-pressed="true"] { background: var(--c-text); color: var(--c-bg); }   /* 껍질 벗기기 켜짐 */
 
 
 /* ---------- 5. 아래 가운데: 왁스 막대 ---------- */
@@ -245,8 +242,7 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   .game-slangi .sl__hint { font-size: 12px; top: 10px; }
   .game-slangi .sl__wax-state { top: 54px; }
   /* 손 모드는 위 왼쪽, 왁스 막대는 아래 가득 */
-  .game-slangi .sl__hand { left: 8px; bottom: auto; top: 96px; }
-  .game-slangi .sl__turns { flex-direction: column; }
+  .game-slangi .sl__tools { left: 8px; bottom: 100px; }   /* 휴대폰: 아래 왁스 막대 바로 위 왼쪽 */
   .game-slangi .sl__waxbar { left: 8px; right: 8px; bottom: 8px; justify-content: center; border-radius: 18px; padding: 7px 8px; }
   .game-slangi .sl__types { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
