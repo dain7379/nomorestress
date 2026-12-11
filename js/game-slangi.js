@@ -43,6 +43,17 @@ const TYPES = [
   { id: 'custom',     name: '커스텀',   en: 'CUSTOM',     skin: '#FFFFFF', gel: '#ACA0CC', alpha: 0.86, parts: { bead: 20 } }
 ];
 
+// 처음 시작할 때 나오는 슬랑이: 색이 거의 없는 투명하고 묽은 버터 슬랑이
+//  (다른 종류를 고르거나 버터를 다시 고르면 원래 종류별 모습 · 물성으로 바뀌어요)
+const START_PRESET = {
+  id: 'butter', name: '투명 버터', en: 'CLEAR BUTTER', skin: '#FFFDF7', gel: '#FFFFFF', alpha: 0.16, parts: {},
+  plain: true,     // 외피에 노란 무늬 없이
+  clearLook: true, // 유리처럼 맑게: 몸은 거의 투명, 겉면 반짝임만 또렷하게 (5번 구역)
+  runny: true,     // 묽게: 누르면 넓게 퍼지고, 천천히 흘러 돌아와요
+  clear: 100,      // 속 젤 투명도 (100 = 완전히 투명)
+  visc: 6          // 점도 (0 묽게 ~ 100 되직하게)
+};
+
 // 속 젤 색 고르기 칸
 const GEL_COLORS = ['#FFE9A6', '#FF9CB0', '#ACA0CC', '#BDF162', '#A9D8F0', '#FFFFFF'];
 
@@ -368,7 +379,7 @@ const SHAPES = {
 function skinColor(type, x, y, z) {
   const base = hexToRgb(type.skin);
   switch (type.id) {
-    case 'butter': return y > 0.24 ? mixRgb(base, hexToRgb('#FFEBA3'), 0.35) : base;
+    case 'butter': return type.plain ? base : y > 0.24 ? mixRgb(base, hexToRgb('#FFEBA3'), 0.35) : base;
     case 'peanut': {
       const dot = Math.sin(x * 30) * Math.sin(y * 30) + Math.sin(z * 30) * Math.sin(x * 29);
       return mixRgb(base, hexToRgb('#C9965A'), smoothstep(0.6, 1.4, dot) * 0.6);
@@ -502,6 +513,17 @@ function buildSlangi(type) {
   s.skin.castShadow = true;
   s.skin.renderOrder = 1;
   s.group.add(s.skin);
+  // 맑은 슬랑이: 몸은 거의 투명하게, 겉면의 빛 반사만 더해서 유리 · 물처럼 보이게
+  if (type.clearLook) {
+    s.skinMat.sheen = 0; s.skinMat.roughness = 0.08; s.skinMat.clearcoat = 1;
+    const shineMat = new THREE.MeshPhysicalMaterial({
+      color: 0x000000, roughness: 0.12, metalness: 0, clearcoat: 0.6, clearcoatRoughness: 0.06, envMapIntensity: 0.35,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+    });
+    s.shine = new THREE.Mesh(skinGeo, shineMat);
+    s.shine.renderOrder = 3;
+    s.group.add(s.shine);
+  }
 
   // 5-3. 속 젤 (외피 안쪽으로 한 겹 들어간 같은 모양)
   const gelGeo = new THREE.BufferGeometry();
@@ -676,6 +698,7 @@ function updateSkin(s) {
 function press(s, restPoint, restNormal) {
   const d = { c: restPoint.clone(), n: restNormal.clone(), r: 0.3, amp: spring(0), k: 220, damp: 22 };
   d.amp.t = 0.13;
+  if (s.type.runny) { d.r = 0.42; d.amp.t = 0.16; d.k = 90; d.damp = 16; }   // 묽은 슬랑이: 넓고 부드럽게 퍼져요
   s.deformers.push(d);
   s.awake = true;
   return d;
@@ -683,6 +706,7 @@ function press(s, restPoint, restNormal) {
 function release(s, d) {
   const v = state.visc / 100;
   d.amp.t = 0; d.k = lerp(40, 12, v); d.damp = lerp(5, 8.5, v); d.released = true;
+  if (s.type.runny) { d.k = 7; d.damp = 5.5; }   // 묽은 슬랑이: 튕기지 않고 천천히 흘러 돌아와요
   sndRelease(d.amp.v);
   s.squash.vel -= d.amp.v * 1.6;
   jiggleParts(s, 0.6);
@@ -1176,7 +1200,8 @@ function triCovered(s, tri) {
    떨어진 조각은 두께가 있는 3D 조각이 되어 테이블에 굴러 남아요. */
 // 깨기 설정 (숫자만 고쳐요)
 const BREAK = {
-  pressTime: 0.75,   // 꾹 누르고 이만큼(초) 지나면 압력이 꽉 차서 깨져요
+  delay: 0.4,        // 꾹 누르고 이만큼(초)은 압력이 오르지 않아요 (그 사이에 끌면 옮기기 · 11번 구역)
+  pressTime: 0.75,   // 그 뒤 이만큼(초) 더 누르고 있으면 압력이 꽉 차서 깨져요
   tap: 0.32,         // 톡 짧게 눌렀을 때의 압력
   branches: [3, 6],  // 한 번에 뻗는 금 갈래 수 (최소 ~ 최대)
   crackLen: 11,      // 압력이 꽉 찼을 때 금 한 갈래 길이 (경계선 칸 수)
@@ -1369,7 +1394,8 @@ function cracksNear(s, rest, r) {
 
 // 10-2. 꾹 누르는 동안 (15번 구역 매 순간에서 불러요): 압력이 올라가며 금이 단계적으로 번져요
 function pressHard(s, hit, held) {
-  const p = Math.min(1, held / BREAK.pressTime);
+  // 옮기려고 꾹 누르는 동안(GRAB_HOLD)은 아직 금이 가지 않아요 → 그 뒤부터 압력이 올라가요
+  const p = clamp((held - BREAK.delay) / BREAK.pressTime, 0, 1);
   const stage = p >= 1 ? 4 : p > 0.72 ? 3 : p > 0.45 ? 2 : p > 0.2 ? 1 : 0;
   if (stage > (hit.stage || 0)) {
     hit.stage = stage;
@@ -1379,7 +1405,7 @@ function pressHard(s, hit, held) {
       s.squash.vel += 0.15 * stage;
     }
   }
-  s.squash.t = -0.02 * p;      // 꾹 누르는 만큼 살짝 눌려요 (굳은 왁스라 조금만)
+  if (p > 0) s.squash.t = -0.02 * p;      // 꾹 누르는 만큼 살짝 눌려요 (굳은 왁스라 조금만)
   return p;
 }
 
@@ -1746,11 +1772,14 @@ function endPeel() {
 }
 
 
-/* ---------- 11. 마우스 · 터치 조작 ----------
-   - 슬랑이를 끌기: 들어 올려 옮겨요. 왁스통 위에서 내리면 담가져요.
-   - 빈 곳을 끌기: 슬랑이를 돌려요.
+/* ---------- 11. 마우스 · 터치 조작 (마우스 · 터치 똑같이) ----------
+   - 슬랑이를 누르자마자 짧고 빠르게 끌기 (또는 빈 곳 끌기): 슬랑이를 돌려요. 휙 끌고 놓으면 조금 더 돌다 멈춰요.
+   - 슬랑이를 꾹 누르고 있다가(GRAB_HOLD 초) 끌기: 들어 올려 옮겨요. 왁스통 위에서 내리면 담가져요.
    - 슬랑이를 톡: 말랑하게 눌려요. (굳은 왁스 위라면 금이 가고, 한 번 더 누르면 깨져요)
-   - 껍질 벗기기 모드: 굳은 왁스를 누른 채 끌면 쭉 벗겨져요. */
+   - 내려놓으면 바닥면이 작업대와 평행하도록 자세가 저절로 바로잡혀요 (돌린 방향은 그대로).
+   - 껍질 벗기기 (왼쪽 아래 버튼으로 켜고 끄기): 굳은 왁스를 누른 채 끌면 쭉 벗겨져요. */
+const GRAB_HOLD = 0.32;    // 이만큼(초) 꾹 누르고 있다가 끌면 옮기기 · 그보다 빨리 끌면 돌리기
+const SPIN = { decay: 3.5, max: 9 };   // 휙 돌린 뒤 멈추는 빠르기 · 최대 회전 빠르기
 const raycaster = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 let pointer = null;
@@ -1791,7 +1820,8 @@ function onDown(e) {
   const scr = toNDC(e);
   renderer.domElement.setPointerCapture(e.pointerId);
   glBox.classList.add('is-grabbing');
-  pointer = { id: e.pointerId, start: scr, last: scr, t0: performance.now(), moved: 0 };
+  pointer = { id: e.pointerId, start: scr, last: scr, t0: performance.now(), moved: 0, vx: 0, vy: 0, lt: performance.now() };
+  if (S) S.spin = null;   // 누르면 돌던 것이 멈춰요
   stats.touches++;
   const hit = hitSlangi();
   if (!hit || state.compare) { pointer.mode = 'rotate'; return; }
@@ -1813,13 +1843,29 @@ function onMove(e) {
   const dx = scr.x - pointer.last.x, dy = scr.y - pointer.last.y;
   pointer.moved += Math.hypot(dx, dy);
   pointer.last = scr;
+  const tNow = performance.now(), dts = Math.max(0.001, (tNow - pointer.lt) / 1000);
+  pointer.vx = lerp(pointer.vx, dx / dts, 0.4); pointer.vy = lerp(pointer.vy, dy / dts, 0.4); pointer.lt = tNow;
   if (pointer.mode === 'rotate') {
     rotateBy(dx * 0.012, dy * 0.012);
+    if (pointer.onSlangi) sndTwist(Math.hypot(pointer.vx, pointer.vy));   // 슬랑이를 잡고 돌리면 말랑하게 비틀리는 소리
   } else if (pointer.mode === 'object' && pointer.moved > 7) {
-    // 끌기 시작 → 들어 올리기
-    if (pointer.def) { release(S, pointer.def); pointer.def = null; }
-    pointer.mode = 'carry';
-    startCarry(pointer.hit.point);
+    const held = (tNow - pointer.t0) / 1000;
+    if (pointer.def) {   // 누르던 자국은 소리 없이 부드럽게 풀어요
+      const d = pointer.def, v = state.visc / 100;
+      d.amp.t = 0; d.k = S.type.runny ? 7 : lerp(40, 12, v); d.damp = S.type.runny ? 5.5 : lerp(5, 8.5, v); d.released = true;
+      pointer.def = null;
+    }
+    if (pointer.ready || held >= GRAB_HOLD) {
+      // 꾹 누르고 있다가 끌기 → 들어 올려 옮기기
+      pointer.mode = 'carry';
+      glBox.classList.remove('is-ready');
+      startCarry(pointer.hit.point);
+    } else {
+      // 누르자마자 빠르게 끌기 → 돌리기
+      pointer.mode = 'rotate';
+      pointer.onSlangi = true;
+      rotateBy(dx * 0.012, dy * 0.012);
+    }
   } else if (pointer.mode === 'carry') {
     moveCarry();
   } else if (pointer.mode === 'peel') {
@@ -1837,7 +1883,12 @@ function onUp(e) {
   if (!pointer || e.pointerId !== pointer.id) return;
   const p = pointer;
   pointer = null;
-  glBox.classList.remove('is-grabbing');
+  glBox.classList.remove('is-grabbing', 'is-ready');
+  if (p.mode === 'rotate' && S && performance.now() - p.lt < 80) {
+    // 휙 끌고 놓으면 조금 더 돌다가 멈춰요
+    const k = 0.012;
+    S.spin = { yaw: clamp(p.vx * k, -SPIN.max, SPIN.max), pitch: clamp(p.vy * k, -SPIN.max, SPIN.max) };
+  }
   if (p.mode === 'object') {
     // 톡 누르기
     if (p.def) release(S, p.def);
@@ -1906,8 +1957,21 @@ function moveCarry() {
   S.carryTarget.copy(p).add(pointer.offset);
   S.carryTarget.y += 0.25;
 }
+// 내려놓을 때: 돌린 방향(좌우)은 그대로 두고, 기울거나 뒤집힌 것만 바로 세워요 → 바닥면이 작업대와 평행
+const _lvF = new THREE.Vector3();
+function levelOnDrop(s) {
+  // 슬랑이의 오른쪽(X) 방향이 바닥에서 어느 쪽을 보는지 → 그 방향으로만 돌린 자세
+  _lvF.set(1, 0, 0).applyQuaternion(s.quatTarget);
+  let yaw;
+  if (_lvF.x * _lvF.x + _lvF.z * _lvF.z > 0.02) yaw = Math.atan2(-_lvF.z, _lvF.x);
+  else { _lvF.set(0, 0, -1).applyQuaternion(s.quatTarget); yaw = Math.atan2(-_lvF.x, -_lvF.z); }   // 옆으로 세워져 있으면 앞쪽(-Z) 방향으로
+  s.quatTarget.setFromAxisAngle(AXIS_Y, yaw);
+  s.spin = null;
+  s.leveling = 0.6;   // 바로 서는 동안은 천천히 (무게감 있게)
+}
 function endCarry() {
   S.held = false;
+  levelOnDrop(S);
   const d = Math.hypot(S.pos.x - POT.x, S.pos.z - POT.z);
   // 왁스통 근처에서 놓으면 원래 자리로 돌아가요 (가는 동안 왁스가 흘러내려요)
   if (d < POT_OUT + S.horiz) { S.returning = true; }
@@ -1956,14 +2020,23 @@ const state = {
 };
 function defaultsFor(type) {
   state.gel = type.gel;
-  state.clear = 70;
-  state.visc = 45;
+  state.clear = type.clear != null ? type.clear : 70;
+  state.visc = type.visc != null ? type.visc : 45;
   state.parts = {};
   PARTS.forEach(p => { state.parts[p.id] = type.parts[p.id] || 0; });
 }
 function applyGel() {
   if (!S) return;
   const c = new THREE.Color(state.gel), T = state.clear / 100;
+  if (S.type.clearLook) {
+    // 맑은 슬랑이: 빛을 통과시키는 대신 옅게 비치는 젤 (투명도가 높을수록 거의 안 보여요)
+    S.gelMat.transmission = 0; S.gelMat.transparent = true; S.gelMat.depthWrite = false;
+    S.gelMat.color.copy(c).lerp(new THREE.Color('#F2EEE2'), 0.4);
+    S.gelMat.opacity = lerp(0.75, 0.16, T);
+    S.gelMat.roughness = 0.05;
+    S.gelMat.needsUpdate = true;
+    return;
+  }
   S.gelMat.color.copy(c);
   S.gelMat.transmission = T;
   S.gelMat.attenuationColor.copy(c);
@@ -1972,7 +2045,7 @@ function applyGel() {
 }
 
 function setType(id) {
-  const type = TYPES.find(t => t.id === id);
+  const type = state.preset && id === 'butter' ? START_PRESET : TYPES.find(t => t.id === id);
   state.type = id;
   if (S) disposeSlangi(S);
   clearTable();
@@ -1989,7 +2062,7 @@ function setType(id) {
   updateNow();
 }
 function updateNow() {
-  const type = TYPES.find(t => t.id === state.type);
+  const type = state.preset && state.type === 'butter' ? START_PRESET : TYPES.find(t => t.id === state.type);
   const el = $('#slNow');
   el.textContent = `${type.en} · ${type.name} 슬랑이`;
   if (S && S.layers) {
@@ -2053,7 +2126,8 @@ function setupPanel() {
     label.textContent = t.name;
     b.appendChild(label);
     b.addEventListener('click', () => {
-      if (t.id === state.type) return;
+      if (t.id === state.type && !state.preset) return;
+      state.preset = false;                                  // 처음 투명 버터 → 고른 종류 그대로
       defaultsFor(t);
       setType(t.id);
       sndType();
@@ -2109,7 +2183,7 @@ function setupPanel() {
   });
 
   $('#btnResetCustom').addEventListener('click', () => {
-    const t = TYPES.find(x => x.id === state.type);
+    const t = state.preset && state.type === 'butter' ? START_PRESET : TYPES.find(x => x.id === state.type);
     defaultsFor(t);
     state.wax = Object.assign({}, WAX_DEFAULT);
     applyGel();
@@ -2122,13 +2196,13 @@ function setupPanel() {
   $$('#waxOpacity button').forEach(b => b.addEventListener('click', () => { state.wax.opacity = b.dataset.val; syncWaxBar(); }));
   $$('#waxGloss button').forEach(b => b.addEventListener('click', () => { state.wax.gloss = b.dataset.val; syncWaxBar(); }));
 
-  // 손 모드 · 돌리기
-  $$('[data-hand]').forEach(b => b.addEventListener('click', () => {
-    state.hand = b.dataset.hand;
-    $$('[data-hand]').forEach(x => x.setAttribute('aria-checked', String(x === b)));
-    if (state.hand === 'peel') showHint('굳은 왁스를 누른 채 끌면 껍질이 벗겨져요.');
-  }));
-  $$('[data-turn]').forEach(b => b.addEventListener('click', () => turn(b.dataset.turn)));
+  // 왼쪽 아래: 왁스 조각 치우기 · 껍질 벗기기 켜고 끄기
+  $('#btnClearShards').addEventListener('click', sweepShards);
+  $('#btnPeel').addEventListener('click', () => {
+    state.hand = state.hand === 'peel' ? 'grab' : 'peel';
+    $('#btnPeel').setAttribute('aria-pressed', String(state.hand === 'peel'));
+    showHint(state.hand === 'peel' ? '굳은 왁스를 누른 채 끌면 껍질이 벗겨져요.' : '껍질 벗기기를 껐어요.');
+  });
 
   // 위쪽 버튼
   $('#btnReset').addEventListener('click', resetSlangi);
@@ -2185,6 +2259,47 @@ function renderTypeThumbs() {
 
 
 /* ---------- 13. 초기화 · 이미지 저장 · 전후 비교 ---------- */
+// 왁스 조각 치우기: 흩어진 조각 · 부스러기 · 떨어진 왁스 방울이 조금씩 시간 차를 두고 작아지며 사라져요
+let sweeping = false;
+function sweepShards() {
+  const n = shards.length + crumbs.length + (pot ? pot.splats.length : 0);
+  if (!n) { showHint('치울 왁스 조각이 없어요.'); return; }
+  sweeping = true;
+  shards.forEach(sh => { sh.sweep = { t: -Math.random() * 0.35, s0: sh.mesh.scale.x }; });
+  crumbs.forEach(c => { c.sweep = { t: -Math.random() * 0.35, s0: c.s }; });
+  if (pot) pot.splats.forEach(d => { d.sweep = { t: -Math.random() * 0.35, r0: d.r }; });
+  sndSweep();
+}
+const SWEEP_TIME = 0.45;   // 조각 하나가 사라지는 데 걸리는 시간(초)
+function updateSweep(dt) {
+  if (!sweeping) return;
+  let left = 0;
+  for (let i = shards.length - 1; i >= 0; i--) {
+    const sh = shards[i]; if (!sh.sweep) continue;
+    sh.sweep.t += dt;
+    const k = clamp(sh.sweep.t / SWEEP_TIME, 0, 1);
+    if (k >= 1) { scene.remove(sh.mesh); sh.mesh.geometry.dispose(); sh.mesh.material.dispose(); shards.splice(i, 1); continue; }
+    left++;
+    sh.mesh.scale.setScalar(sh.sweep.s0 * (1 - k * k));
+  }
+  for (let i = crumbs.length - 1; i >= 0; i--) {
+    const c = crumbs[i]; if (!c.sweep) continue;
+    c.sweep.t += dt;
+    const k = clamp(c.sweep.t / SWEEP_TIME, 0, 1);
+    if (k >= 1) { crumbs.splice(i, 1); continue; }
+    left++;
+    c.s = c.sweep.s0 * (1 - k * k);
+  }
+  if (pot) for (let i = pot.splats.length - 1; i >= 0; i--) {
+    const d = pot.splats[i]; if (!d.sweep) continue;
+    d.sweep.t += dt;
+    const k = clamp(d.sweep.t / SWEEP_TIME, 0, 1);
+    if (k >= 1) { pot.splats.splice(i, 1); continue; }
+    left++;
+    d.r = d.sweep.r0 * (1 - k * k);
+  }
+  if (!left) sweeping = false;
+}
 function clearTable() {
   shards.splice(0).forEach(sh => { scene.remove(sh.mesh); sh.mesh.geometry.dispose(); sh.mesh.material.dispose(); });
   crumbs.length = 0;
@@ -2262,32 +2377,15 @@ function updateWaxState() {
 
 /* ---------- 14. 효과음 ----------
    소리 파일 없이 브라우저가 바로 만들어 내는 소리예요. (인터넷 · 저장 공간을 쓰지 않아요)
-   - 누르기: 슬랑이 종류마다 소리가 달라요 (TYPE_SOUND 에서 고쳐요)
-   - 치즈 · 젤리곰 · 커스텀은 재질 소리(MATERIAL)로: 짧은 잡음 알갱이를 여러 개 겹쳐
-     실제 재료를 가까이서 만지는 듯한 소리를 만들어요 (기계음 같은 높낮이 소리는 쓰지 않아요)
-     · 치즈: 끈적 쫀득 (누를 때 찌걱, 오래 누르면 쫀득쫀득, 뗄 때 쩍 떨어지는 소리)
-     · 젤리곰: 탱글 촉촉 (누를 때 촉촉한 꾹, 뗄 때 '쪽' + 탱글 떨림)
+   - 슬랑이 · 속 재료 소리는 모두 재질 소리(MATERIAL)예요: 짧은 잡음 알갱이를 여러 개 겹쳐
+     실제 재료를 가까이서 만지는 듯한 부드러운 중저음으로 만들어요 (MAT_TONE 보다 높은 소리는 깎아요).
+     누르기 · 꾹 누르고 있기 · 떼기 · 잡고 돌리기(비틀기) · 들기 · 내려놓기 · 껍질 벗기기(찢기) · 속 재료 소리가 있어요.
      · 커스텀: 점도 · 투명도 설정에 따라 치즈(되직)와 젤리(묽고 투명) 사이 소리
-   - 속 재료가 들어 있으면 누를 때 그 재료 소리가 섞여요 (크런치 바삭 · 비즈 달그락 · 폼볼 보슬)
-   - 들기 · 내려놓기 · 왁스에 담그기 · 꺼내기 · 방울 · 굳음 · 금 · 깨짐 · 조각 · 벗기기 · 돌리기 · 초기화
-     모두 서로 다른 소리를 써요.
+   - 왁스: 담그기 · 꺼내기 · 방울 · 굳음 · 금 · 깨짐 · 조각 · 치우기
    SOUND ON/OFF 는 이 브라우저에 기억돼요. */
 const SND = { ctx: null, master: null, noise: null, on: true, last: {} };
 try { SND.on = localStorage.getItem('nms:slangiSound') !== 'off'; } catch (e) {}
 
-// 종류별 누르기 소리
-//   body : 몸통 소리 높이(Hz) / drop : 눌릴 때 내려가는 비율 / wave : sine(부드럽게) · triangle(통통) · sawtooth(끽끽)
-//   air  : 공기 · 젤 소리 필터 높이 / airQ : 클수록 '쮸웁'처럼 울림 / grain : 바삭한 알갱이 개수 / bounce : 놓을 때 '뽀잉' 정도
-const TYPE_SOUND = {
-  butter:     { body: 140, drop: 0.62, wave: 'sine',     air: 650,  airQ: 0.8, grain: 0, bounce: 0.6 },   // 뭉-
-  peanut:     { body: 190, drop: 0.7,  wave: 'triangle', air: 1600, airQ: 1.2, grain: 7, bounce: 0.5 },   // 사각사각
-  cheese:     { body: 420, drop: 0.78, wave: 'sawtooth', air: 2400, airQ: 4,   grain: 0, bounce: 0.7 },   // 끼익
-  toast:      { body: 120, drop: 0.7,  wave: 'sine',     air: 1300, airQ: 0.6, grain: 2, bounce: 0.4 },   // 푸슉
-  strawberry: { body: 250, drop: 0.7,  wave: 'sine',     air: 420,  airQ: 7,   grain: 0, bounce: 0.8, juicy: true },  // 쮸왑
-  bear:       { body: 300, drop: 0.75, wave: 'triangle', air: 900,  airQ: 2,   grain: 0, bounce: 1.4 },   // 뽀잉
-  donut:      { body: 105, drop: 0.66, wave: 'sine',     air: 450,  airQ: 1,   grain: 0, bounce: 0.5 },   // 뭉글
-  custom:     { body: 200, drop: 0.7,  wave: 'sine',     air: 900,  airQ: 1.5, grain: 0, bounce: 0.8 }    // 뽁
-};
 
 function ensureAudio() {
   try {
@@ -2301,7 +2399,9 @@ function ensureAudio() {
       SND.master.gain.value = SND.on ? 0.8 : 0;
       SND.master.connect(comp).connect(c.destination);
       // 재질 소리 전용 볼륨 (잡음 알갱이 소리는 작게 나서 따로 키워요 · MAT_VOL)
-      SND.matBus = c.createGain(); SND.matBus.gain.value = MAT_VOL; SND.matBus.connect(SND.master);
+      SND.matBus = c.createGain(); SND.matBus.gain.value = MAT_VOL;
+      const soft = c.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = MAT_TONE; soft.Q.value = 0.5;
+      SND.matBus.connect(soft).connect(SND.master);
       const len = Math.floor(c.sampleRate * 0.6), buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
       SND.noise = buf;
@@ -2344,28 +2444,36 @@ function tone(t, f0, f1, dur, gain, wave = 'sine', mid) {
   o.connect(g); out.connect(SND.master);
   o.start(t); o.stop(t + dur + 0.03);
 }
-const typeSound = () => TYPE_SOUND[state.type] || TYPE_SOUND.custom;
 
 // 재질 소리 설정
 //   thud  : 손이 닿는 둔탁한 울림 높이(Hz) — 아주 작게 / band : 찌걱 소리 알갱이 높이 범위(Hz)
 //   grains: 누를 때 알갱이 수 (끈적할수록 많고 낮게) / q : 알갱이 울림 / stick : 뗄 때 쩍 붙었다 떨어지는 정도
 //   wet   : 촉촉한 '쪽' 정도 / wobble : 탱글하게 떨리는 정도 / squeak : 고무처럼 뽀득 (아주 작게)
-const MAT_VOL = 5;   // 재질 소리 전체 크기 (치즈 · 젤리곰 · 커스텀)
+const MAT_VOL = 4;      // 재질 소리 전체 크기
+const MAT_TONE = 2200;  // 재질 소리의 가장 높은 소리 (이보다 높은 소리는 부드럽게 깎아요 → 날카롭지 않게)
+// 모든 슬랑이 종류의 재질 (부드러운 중저음 중심)
 const MATERIAL = {
-  cheese: { thud: 82,  band: [320, 1250], grains: 24, q: 3.8, stick: 1.05, wet: 0.12, wobble: 0.1, squeak: 0.045 },
-  bear:   { thud: 125, band: [700, 2500], grains: 12, q: 2.6, stick: 0.35, wet: 0.9,  wobble: 1,   squeak: 0.02 }
+  butter:     { thud: 75,  band: [190, 700],  grains: 14, q: 2,   stick: 0.6,  wet: 0.2,  wobble: 0.2, squeak: 0 },      // 부드러운 버터: 뭉근 · 쫀득
+  peanut:     { thud: 80,  band: [230, 900],  grains: 20, q: 2.4, stick: 0.45, wet: 0.05, wobble: 0.1, squeak: 0 },      // 땅콩: 살짝 꺼끌한 쫀득
+  cheese:     { thud: 78,  band: [210, 820],  grains: 20, q: 2.6, stick: 0.95, wet: 0.1,  wobble: 0.1, squeak: 0.02 },   // 치즈: 끈적 쫀득
+  toast:      { thud: 70,  band: [220, 850],  grains: 10, q: 1.8, stick: 0.3,  wet: 0,    wobble: 0.1, squeak: 0, air: 1 },   // 토스트: 폭신 · 공기
+  strawberry: { thud: 90,  band: [260, 950],  grains: 12, q: 2.2, stick: 0.4,  wet: 0.7,  wobble: 0.4, squeak: 0 },      // 딸기: 과즙 · 촉촉
+  bear:       { thud: 95,  band: [280, 1050], grains: 11, q: 2.2, stick: 0.3,  wet: 0.6,  wobble: 0.9, squeak: 0.015 },  // 젤리곰: 탱글 촉촉
+  donut:      { thud: 70,  band: [190, 720],  grains: 12, q: 1.9, stick: 0.5,  wet: 0.1,  wobble: 0.2, squeak: 0, air: 0.5 },   // 도넛: 폭신한 반죽
+  runny:      { thud: 65,  band: [150, 580],  grains: 7,  q: 1.6, stick: 0.15, wet: 0.75, wobble: 0.5, squeak: 0 }       // 처음 투명 버터: 묽은 액체
 };
 function materialOf() {
+  if (state.preset && state.type === 'butter') return MATERIAL.runny;
   if (state.type === 'custom') {
     // 커스텀: 점도가 높을수록 치즈처럼 끈적, 낮고 투명할수록 젤리처럼 촉촉 · 탱글
     const m = state.visc / 100, c = state.clear / 100;
     return {
-      thud: lerp(125, 80, m), band: [lerp(760, 330, m), lerp(2600, 1250, m)], grains: Math.round(lerp(10, 24, m)),
-      q: lerp(2.4, 3.8, m), stick: lerp(0.3, 1.05, m), wet: clamp(lerp(0.85, 0.12, m) + 0.2 * c, 0, 1),
-      wobble: lerp(1, 0.15, m), squeak: lerp(0.02, 0.04, m)
+      thud: lerp(95, 75, m), band: [lerp(270, 200, m), lerp(1050, 800, m)], grains: Math.round(lerp(10, 20, m)),
+      q: lerp(2.1, 2.6, m), stick: lerp(0.3, 0.95, m), wet: clamp(lerp(0.65, 0.1, m) + 0.15 * c, 0, 1),
+      wobble: lerp(0.9, 0.15, m), squeak: lerp(0.012, 0.02, m)
     };
   }
-  return MATERIAL[state.type] || null;
+  return MATERIAL[state.type] || MATERIAL.butter;
 }
 // 알갱이: 아주 짧은 잡음 한 톨 (찌걱 · 바삭 · 톡의 재료)
 function grain(t, f, q, dur, gain) {
@@ -2396,15 +2504,16 @@ function onMatBus(fn) {
 function matPress(m, depth) {
   const t = ready('squish', 0.05); if (!t) return;
   const k = 0.9 + Math.random() * 0.2, g = clamp(depth, 0.4, 1);
-  noise(t, 0.05, 'lowpass', m.thud * 3.2, m.thud * 1.4, 0.7, 0.22 * g);                    // 손이 닿는 둔탁한 '꾹'
-  noise(t + 0.004, 0.16 + Math.random() * 0.08, 'bandpass', m.band[0] * 1.5 * k, m.band[0] * k, 1.2, 0.15 * g);   // 공기가 밀려나는 소리
+  noise(t, 0.07, 'lowpass', m.thud * 3, m.thud * 1.2, 0.7, 0.26 * g);                      // 손이 닿는 묵직한 '꾹'
+  noise(t + 0.006, 0.2 + Math.random() * 0.1, 'bandpass', m.band[0] * 1.6 * k, m.band[0] * k, 0.9, 0.16 * g);   // 공기가 천천히 밀려나는 소리
+  if (m.air) noise(t + 0.01, 0.25, 'bandpass', 500 * k, 260 * k, 0.8, 0.08 * m.air * g);  // 폭신한 빵 · 반죽 속 공기
   for (let i = 0; i < m.grains; i++) {
-    const at = t + 0.008 + Math.pow(Math.random(), 1.6) * 0.22;
-    grain(at, lerp(m.band[0], m.band[1], Math.random()) * k, m.q + Math.random() * 2, 0.003 + Math.random() * 0.007, (0.035 + Math.random() * 0.08) * g);
+    const at = t + 0.01 + Math.pow(Math.random(), 1.4) * 0.26;
+    grain(at, lerp(m.band[0], m.band[1], Math.random()) * k, m.q + Math.random(), 0.006 + Math.random() * 0.01, (0.03 + Math.random() * 0.05) * g);
   }
-  if (m.wet > 0.3) for (let i = 0; i < 3; i++) grain(t + 0.01 + Math.random() * 0.08, 2600 + Math.random() * 1800, 5, 0.003, 0.05 * m.wet * g);   // 촉촉한 물기
-  if (m.squeak > 0 && Math.random() < 0.7) noise(t + 0.03 + Math.random() * 0.05, 0.07, 'bandpass', (900 + Math.random() * 500) * k, (1150 + Math.random() * 500) * k, 14, m.squeak * g);   // 아주 작은 뽀득
-  sndInside(t);
+  if (m.wet > 0.3) for (let i = 0; i < 2; i++) grain(t + 0.02 + Math.random() * 0.1, 1100 + Math.random() * 700, 3, 0.006, 0.04 * m.wet * g);   // 촉촉한 물기
+  if (m.squeak > 0 && Math.random() < 0.5) noise(t + 0.04 + Math.random() * 0.05, 0.08, 'bandpass', (600 + Math.random() * 250) * k, (720 + Math.random() * 250) * k, 9, m.squeak * g);   // 아주 작은 뽀득
+  sndInside(t, g);
 }
 // 재질 떼기: 끈적할수록 '쩍' (붙어 있던 곳이 짧은 틱틱 소리로 떨어지다가 톡) · 젤리는 '쪽' + 탱글 떨림
 function matRelease(m, amount) {
@@ -2414,13 +2523,13 @@ function matRelease(m, amount) {
     let at = t, gap = 0.016 + Math.random() * 0.01;
     const n = Math.round(4 + m.stick * 8 + Math.random() * 3);
     for (let i = 0; i < n; i++) {                      // 점점 빨라지며 떨어지는 '쩌억'
-      grain(at, lerp(m.band[0], m.band[1], Math.random()) * k, 4 + Math.random() * 3, 0.004, (0.03 + Math.random() * 0.05) * a * m.stick);
-      at += gap; gap *= 0.82;
+      grain(at, lerp(m.band[0], m.band[1], Math.random()) * k, 2.5 + Math.random() * 1.5, 0.007, (0.025 + Math.random() * 0.04) * a * m.stick);
+      at += gap; gap *= 0.84;
     }
-    noise(at, 0.035, 'lowpass', 1400 * k, 500 * k, 0.8, 0.13 * a * m.stick);   // 마지막에 톡 떨어지는 소리
+    noise(at, 0.05, 'lowpass', 900 * k, 300 * k, 0.7, 0.12 * a * m.stick);   // 마지막에 묵직하게 떨어지는 소리
   }
-  if (m.wet > 0.3) noise(t + 0.01, 0.028, 'bandpass', 1100 * k, 2600 * k, 5, 0.12 * a * m.wet);   // 촉촉한 '쪽'
-  if (m.wobble > 0.3) wobbleNoise(t + 0.02, 0.22 + 0.12 * m.wobble, lerp(m.band[0], m.band[1], 0.25) * k, 1.4, 0.07 * a * m.wobble, 11 + Math.random() * 4);   // 탱글탱글
+  if (m.wet > 0.3) noise(t + 0.01, 0.04, 'bandpass', 600 * k, 1300 * k, 2.5, 0.1 * a * m.wet);   // 촉촉한 '쪽' (낮고 부드럽게)
+  if (m.wobble > 0.3) wobbleNoise(t + 0.02, 0.26 + 0.14 * m.wobble, lerp(m.band[0], m.band[1], 0.2) * k, 1.2, 0.07 * a * m.wobble, 8 + Math.random() * 3);   // 탱글탱글
 }
 // 재질 · 꾹 누르고 있는 동안: 쫀득쫀득 · 뽀득 (가끔씩, 매번 조금씩 다르게)
 function sndHold(held) {
@@ -2431,73 +2540,54 @@ function matHold(m, held) {
   const t = ready('hold', 0.07 + Math.random() * 0.12); if (!t) return;
   const g = clamp((held - 0.3) * 1.5, 0.2, 0.8), k = 0.9 + Math.random() * 0.2;
   const n = 1 + Math.floor(Math.random() * (2 + m.stick * 2));
-  for (let i = 0; i < n; i++) grain(t + Math.random() * 0.05, lerp(m.band[0], m.band[1], Math.random() * 0.7) * k, m.q, 0.004 + Math.random() * 0.006, (0.025 + Math.random() * 0.04) * g);
-  if (Math.random() < 0.35) noise(t, 0.05, 'bandpass', m.band[0] * k, m.band[0] * 0.8 * k, 1.6, 0.05 * g);
-  if (m.wet > 0.4 && Math.random() < 0.3) grain(t + 0.02, 2800 + Math.random() * 1500, 6, 0.003, 0.03 * m.wet * g);
+  for (let i = 0; i < n; i++) grain(t + Math.random() * 0.06, lerp(m.band[0], m.band[1], Math.random() * 0.6) * k, m.q, 0.007 + Math.random() * 0.008, (0.02 + Math.random() * 0.035) * g);
+  if (Math.random() < 0.4) noise(t, 0.08, 'bandpass', m.band[0] * k, m.band[0] * 0.8 * k, 1.2, 0.05 * g);
+  if (m.wet > 0.4 && Math.random() < 0.3) grain(t + 0.02, 1000 + Math.random() * 600, 3, 0.006, 0.03 * m.wet * g);
 }
 function matLand(m, power) {
   const t = ready('land', 0.12); if (!t) return;
   const a = clamp(power / 4, 0.2, 1);
   noise(t, 0.07, 'lowpass', m.thud * 3, m.thud, 0.8, 0.35 * a);
-  for (let i = 0; i < Math.round(m.grains * 0.4); i++) grain(t + Math.random() * 0.1, lerp(m.band[0], m.band[1], Math.random()), m.q, 0.004, 0.05 * a);
-  if (m.wobble > 0.3) wobbleNoise(t + 0.01, 0.2, m.band[0] * 1.2, 1.2, 0.06 * a * m.wobble, 12);
-  sndInside(t);
+  for (let i = 0; i < Math.round(m.grains * 0.4); i++) grain(t + Math.random() * 0.12, lerp(m.band[0], m.band[1], Math.random()), m.q, 0.007, 0.04 * a);
+  if (m.wobble > 0.3) wobbleNoise(t + 0.01, 0.24, m.band[0] * 1.2, 1.1, 0.06 * a * m.wobble, 9);
+  sndInside(t, a);
 }
 
 // 14-1. 누르기 · 놓기 (종류마다 다르게)
 function sndSquish(depth = 1) {
   const m = materialOf();
-  if (m) { onMatBus(() => matPress(m, depth)); return; }
-  const t = ready('squish', 0.05); if (!t) return;
-  const p = typeSound(), k = 0.94 + Math.random() * 0.12;
-  tone(t, p.body * k, p.body * p.drop * k, 0.16, 0.42 * depth, p.wave);
-  if (p.juicy) noise(t, 0.2, 'bandpass', p.air, p.air * 3.4, p.airQ, 0.4);
-  else noise(t, 0.14, p.airQ > 2 ? 'bandpass' : 'lowpass', p.air * k, p.air * 0.4 * k, p.airQ, 0.3);
-  for (let i = 0; i < p.grain; i++) noise(t + 0.01 + i * 0.014 + Math.random() * 0.008, 0.012, 'bandpass', 2600 + Math.random() * 1800, 2000, 2, 0.12);
-  sndInside(t);
+  onMatBus(() => matPress(m, depth));
 }
 function sndRelease(amount) {
   const m = materialOf();
-  if (m) { onMatBus(() => matRelease(m, amount)); return; }
-  const t = ready('release', 0.06); if (!t) return;
-  const p = typeSound(), a = clamp(amount * 6, 0.25, 1);
-  tone(t, p.body * 0.8, p.body * (1 + 0.35 * p.bounce), 0.14 + 0.08 * p.bounce, 0.26 * a, p.wave === 'sawtooth' ? 'triangle' : p.wave, p.bounce > 1 ? p.body * 1.9 : 0);
-  noise(t, 0.08, 'lowpass', p.air * 0.6, p.air * 1.2, 0.7, 0.1 * a);
+  onMatBus(() => matRelease(m, amount));
 }
 // 속 재료가 안에서 부딪히는 소리 (양이 많을수록 크게)
-function sndInside(t) {
+// 속 재료가 안에서 부딪히는 소리 (양이 많을수록 크게 · 낮고 부드럽게)
+function sndInside(t, g = 1) {
   const P = state.parts;
   const crunch = (P.crunch || 0) / 100, bead = (P.bead || 0) / 100, foam = (P.foam || 0) / 100, glit = (P.glitter || 0) / 100;
-  for (let i = 0; i < Math.round(crunch * 8); i++) noise(t + 0.02 + Math.random() * 0.12, 0.016, 'bandpass', 1800 + Math.random() * 2500, 1200, 1.6, 0.16);
-  for (let i = 0; i < Math.round(bead * 5); i++) tone(t + 0.03 + Math.random() * 0.14, 2400 + Math.random() * 900, 2100, 0.025, 0.07);
-  if (foam > 0) noise(t + 0.02, 0.18, 'highpass', 3500, 5000, 0.5, 0.05 * foam);
-  if (glit > 0) for (let i = 0; i < 3; i++) tone(t + 0.05 + i * 0.05, 4200 + Math.random() * 1500, 5200, 0.05, 0.025 * glit);
+  onMatBus(() => {
+    for (let i = 0; i < Math.round(crunch * 7); i++) grain(t + 0.03 + Math.random() * 0.16, 650 + Math.random() * 900, 2.2, 0.008 + Math.random() * 0.008, 0.06 * g);   // 크런치: 사각사각 (낮게)
+    for (let i = 0; i < Math.round(bead * 5); i++) grain(t + 0.04 + Math.random() * 0.18, 900 + Math.random() * 500, 7, 0.012, 0.04 * g);   // 비즈: 젤 속에서 '톡톡'
+    if (foam > 0) noise(t + 0.02, 0.22, 'bandpass', 900, 600, 0.9, 0.05 * foam * g);                // 폼볼: 보슬보슬
+    if (glit > 0) noise(t + 0.04, 0.2, 'bandpass', 1500, 1200, 1.5, 0.025 * glit * g);              // 글리터: 사르르 (아주 작게)
+  });
 }
 
 // 14-2. 들기 · 내려놓기
 function sndLift() {
+  // 바닥에서 살짝 떨어지는 소리 (끈적하면 짧게 쩍)
   const m = materialOf();
-  if (m) {
-    // 재질: 바닥에서 살짝 떨어지는 소리 (끈적하면 짧은 쩍)
-    const t = ready('lift', 0.2); if (!t) return;
-    onMatBus(() => {
-      noise(t, 0.1, 'bandpass', 500, 1100, 1, 0.07);
-      for (let i = 0; i < Math.round(2 + m.stick * 4); i++) grain(t + i * 0.012 + Math.random() * 0.006, lerp(m.band[0], m.band[1], Math.random()), 4, 0.004, 0.04 * m.stick + 0.01);
-    });
-    return;
-  }
   const t = ready('lift', 0.2); if (!t) return;
-  noise(t, 0.18, 'bandpass', 500, 1400, 1.2, 0.12);
-  tone(t, typeSound().body * 1.1, typeSound().body * 1.5, 0.1, 0.12, 'sine');
+  onMatBus(() => {
+    noise(t, 0.14, 'bandpass', 380, 700, 0.9, 0.07);
+    for (let i = 0; i < Math.round(2 + m.stick * 4); i++) grain(t + i * 0.014 + Math.random() * 0.006, lerp(m.band[0], m.band[1], Math.random()), 2.5, 0.007, 0.035 * m.stick + 0.01);
+  });
 }
 function sndLand(power) {
   const m = materialOf();
-  if (m) { onMatBus(() => matLand(m, power)); return; }
-  const t = ready('land', 0.12); if (!t) return;
-  const p = typeSound(), a = clamp(power / 4, 0.2, 1);
-  tone(t, p.body * 0.75, p.body * 0.4, 0.14, 0.45 * a, 'sine');
-  noise(t, 0.08, 'lowpass', 900, 200, 0.8, 0.3 * a);
-  sndInside(t);
+  onMatBus(() => matLand(m, power));
 }
 
 // 14-3. 왁스: 담그기 '꿀렁' · 보글보글 · 꺼낼 때 '쭈욱' · 방울 '똑' · 다 굳으면 '띵'
@@ -2523,8 +2613,8 @@ function sndDrip(intoPot) {
 }
 function sndHard() {
   const t = ready('hard', 1); if (!t) return;
-  tone(t, 1046, 1046, 0.5, 0.08, 'sine');
-  tone(t + 0.09, 1568, 1568, 0.6, 0.06, 'sine');
+  tone(t, 523, 523, 0.45, 0.035, 'sine');           // 다 굳으면 아주 작게 '띵' (낮고 부드럽게)
+  tone(t + 0.09, 784, 784, 0.5, 0.025, 'sine');
 }
 
 // 14-4. 깨기 · 조각 · 벗기기 (왁스가 두꺼울수록 낮고 묵직하게)
@@ -2597,17 +2687,47 @@ function sndMelt() {
 }
 function sndPeelStart() {
   const t = ready('peel0', 0.1); if (!t) return;
-  noise(t, 0.12, 'bandpass', 1400, 900, 2.5, 0.22);   // 찌익
-  tone(t, 340, 260, 0.05, 0.1, 'triangle');
+  onMatBus(() => {
+    noise(t, 0.16, 'bandpass', 700, 480, 1.4, 0.12);   // 찌익 (낮고 부드럽게)
+    for (let i = 0; i < 5; i++) grain(t + Math.random() * 0.12, 500 + Math.random() * 700, 2.5, 0.008, 0.05);
+  });
 }
 function sndPeelTear() {
-  const t = ready('peel', 0.05); if (!t) return;
-  noise(t, 0.09, 'bandpass', 900 + Math.random() * 900, 1500 + Math.random() * 900, 2, 0.18);
+  const t = ready('peel', 0.06); if (!t) return;
+  onMatBus(() => {
+    noise(t, 0.12, 'bandpass', 450 + Math.random() * 300, 700 + Math.random() * 300, 1.3, 0.1);
+    for (let i = 0; i < 3; i++) grain(t + Math.random() * 0.08, 600 + Math.random() * 700, 3, 0.007, 0.05);
+  });
 }
 function sndPeelOff() {
   const t = ready('peeloff', 0.1); if (!t) return;
-  noise(t, 0.06, 'lowpass', 1500, 400, 1, 0.3);    // 팍
-  tone(t, 300, 150, 0.08, 0.22, 'sine');
+  onMatBus(() => {
+    noise(t, 0.08, 'lowpass', 900, 260, 0.8, 0.2);    // 툭
+    noise(t, 0.12, 'lowpass', 180, 90, 0.7, 0.18);
+  });
+}
+
+// 슬랑이를 잡고 돌릴 때: 말랑하게 비틀리는 소리 (빠를수록 조금 크게)
+function sndTwist(speed) {
+  const t = ready('twist', 0.09 + Math.random() * 0.05); if (!t) return;
+  const m = materialOf(), g = clamp(speed / 1500, 0.15, 0.7), k = 0.9 + Math.random() * 0.2;
+  onMatBus(() => {
+    noise(t, 0.12, 'bandpass', m.band[0] * 1.3 * k, m.band[0] * k, 1.3, 0.14 * g);
+    for (let i = 0; i < 2 + Math.round(m.stick * 2); i++) grain(t + Math.random() * 0.08, lerp(m.band[0], m.band[1], Math.random() * 0.7) * k, m.q, 0.008, 0.07 * g);
+    if (m.squeak > 0 && Math.random() < 0.3) noise(t + 0.03, 0.07, 'bandpass', 620 * k, 700 * k, 9, m.squeak * 0.8 * g);
+    if (m.wobble > 0.5 && Math.random() < 0.3) wobbleNoise(t, 0.18, m.band[0] * 1.2, 1.1, 0.04 * g * m.wobble, 9);
+  });
+}
+// 꾹 눌러 옮길 준비가 됐을 때: 낮고 부드러운 '뭉'
+function sndGrabReady() {
+  const t = ready('grab', 0.3); if (!t) return;
+  onMatBus(() => noise(t, 0.09, 'lowpass', 260, 110, 0.7, 0.22));
+}
+// 왁스 조각 치우기: 쓸어 담는 부드러운 '스르르'
+function sndSweep() {
+  const t = ready('sweep', 0.4); if (!t) return;
+  noise(t, 0.5, 'bandpass', 700, 320, 0.8, 0.12);
+  for (let i = 0; i < 7; i++) grain(t + 0.05 + Math.random() * 0.35, 900 + Math.random() * 900, 4, 0.006, 0.03);
 }
 
 // 14-5. 그 밖의 버튼
@@ -2616,10 +2736,8 @@ function sndTurn() {
   noise(t, 0.28, 'bandpass', 300, 1200, 0.9, 0.16);   // 휙
 }
 function sndType() {
-  const t = ready('type', 0.08); if (!t) return;
-  const p = typeSound();
-  tone(t, p.body * 1.4, p.body * 2.2, 0.08, 0.2, p.wave === 'sawtooth' ? 'triangle' : p.wave);
-  tone(t + 0.07, p.body * 2.2, p.body * 1.6, 0.1, 0.14, 'sine');
+  const m = materialOf();
+  onMatBus(() => matPress(m, 0.5));
 }
 function sndReset() {
   const t = ready('reset', 0.3); if (!t) return;
@@ -2647,7 +2765,9 @@ let slow = 0;
 function updateObject(s, dt) {
   // 15-1. 돌리기 (부드럽게)
   const before = s.group.quaternion.clone();
-  s.group.quaternion.slerp(s.quatTarget, 1 - Math.exp(-dt * 10));
+  // 내려놓으며 바로 설 때는 조금 천천히 · 평소엔 빠르게 따라 돌아요
+  if (s.leveling > 0) s.leveling -= dt;
+  s.group.quaternion.slerp(s.quatTarget, 1 - Math.exp(-dt * (s.leveling > 0 ? 6 : 10)));
   const turning = before.angleTo(s.group.quaternion) > 1e-4;
   if (turning || s.awake || s.held || s.returning) measure(s);
 
@@ -2712,10 +2832,28 @@ function frame() {
   const time = clock.elapsedTime;
   if (S) {
     const s = S;
+    // 꾹 누르고 있으면 → 옮길 준비 (살짝 들썩 · 손 모양이 바뀌어요)
+    if (pointer && pointer.mode === 'object' && !pointer.ready && pointer.moved <= 7 && (performance.now() - pointer.t0) / 1000 >= GRAB_HOLD) {
+      pointer.ready = true;
+      glBox.classList.add('is-ready');
+      s.squash.vel -= 0.35;
+      sndGrabReady();
+      if (!state.moveHintShown) { state.moveHintShown = true; showHint('꾹 — 이대로 끌면 슬랑이를 옮길 수 있어요.'); }
+    }
+    // 휙 돌린 뒤 남은 회전
+    if (s.spin && !s.held && !(pointer && pointer.mode === 'rotate')) {
+      rotateBy(s.spin.yaw * dt, s.spin.pitch * dt);
+      const f = Math.exp(-dt * SPIN.decay);
+      s.spin.yaw *= f; s.spin.pitch *= f;
+      if (Math.abs(s.spin.yaw) + Math.abs(s.spin.pitch) < 0.05) s.spin = null;
+    }
     // 누르고 있으면 점점 깊게
     if (pointer && pointer.def && pointer.mode === 'object') {
       const held = (performance.now() - pointer.t0) / 1000;
-      if (held > 0.3) { pointer.def.amp.t = Math.min(0.32, 0.13 + (held - 0.3) * 0.12); pointer.def.r = Math.min(0.55, 0.3 + (held - 0.3) * 0.12); s.squash.t = Math.min(0.08, (held - 0.3) * 0.05); }
+      if (held > 0.3) {
+        const run = s.type.runny ? 1.5 : 1;   // 묽은 슬랑이는 더 넓게 퍼져요
+        pointer.def.amp.t = Math.min(0.32, 0.13 + (held - 0.3) * 0.12); pointer.def.r = Math.min(0.55 * run, 0.3 + (held - 0.3) * 0.12 * run); s.squash.t = Math.min(0.08 * run, (held - 0.3) * 0.05 * run);
+      }
       if (held > 0.3) sndHold(held);
     } else if (pointer && pointer.mode === 'object' && pointer.hard && !pointer.broke) {
       // 굳은 왁스를 꾹: 압력이 올라가며 금이 번지다가, 꽉 차면 깨져요
@@ -2751,6 +2889,7 @@ function frame() {
   updatePot(dt, time);
   updateShards(dt);
   updateCrumbs(dt);
+  updateSweep(dt);
   updateWaxState();
   renderer.render(scene, camera);
 
@@ -2784,7 +2923,8 @@ window.getSlangiGameResult = getSlangiGameResult;
   setupCrumbs();
   layoutStage();
   makePot();
-  defaultsFor(TYPES[0]);
+  state.preset = true;            // 처음엔 투명하고 묽은 버터 슬랑이
+  defaultsFor(START_PRESET);
   setupPanel();
   setType('butter');
   syncPanel();
@@ -2804,6 +2944,6 @@ window.getSlangiGameResult = getSlangiGameResult;
   frame();
   // 시작 카드를 닫으면 첫 안내
   const start = $('#gameStart');
-  if (start) start.addEventListener('click', e => { if (e.target.closest('[data-mode]')) setTimeout(() => showHint('슬랑이를 끌어서 오른쪽 뒤 왁스통에 담가 보세요.'), 300); });
-  else showHint('슬랑이를 끌어서 오른쪽 뒤 왁스통에 담가 보세요.');
+  if (start) start.addEventListener('click', e => { if (e.target.closest('[data-mode]')) setTimeout(() => showHint('슬랑이를 꾹 누른 채 끌어서 오른쪽 뒤 왁스통에 담가 보세요.'), 300); });
+  else showHint('슬랑이를 꾹 누른 채 끌어서 오른쪽 뒤 왁스통에 담가 보세요.');
 })();
