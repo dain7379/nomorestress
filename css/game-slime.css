@@ -10,7 +10,7 @@
    5. 패널 — 탭 · 각 탭 내용
    6. 전체 화면
    7. 모바일 (화면 폭 900px 이하)
-   8. 캠(AR) 모드 — 웹캠 배경 · 손 그림 · 상태 표시 · 미리보기
+   8. 캠 모드 — 손가락 끝 표시 · 상태 표시 (영상은 숨김)
    ============================================================= */
 
 
@@ -459,36 +459,25 @@
 }
 
 
-/* ---------- 8. 캠(AR) 모드 ----------
-   겹치는 순서: 웹캠 영상(맨 뒤) → 3D 슬라임 · 테이블 → 손 · 팔 그림 → 버튼 · 안내 */
+/* ---------- 8. 캠 모드 ----------
+   게임 화면은 그대로예요. 웹캠 영상은 손 인식에만 쓰고 화면에는 보이지 않아요.
+   손 표시 캔버스(handlayer)에는 펴진 손가락 끝 동그라미만 그려요. */
 .slime .slime__camvideo {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transform: scaleX(-1);        /* 거울처럼 좌우 반전 */
-  display: none;
+  left: 0;
+  top: 0;
+  width: 2px;
+  height: 2px;
+  opacity: 0;                   /* 영상은 숨겨요 (재생은 계속돼야 손 인식이 돼요) */
   pointer-events: none;
 }
-.slime .slime__stage.is-cam .slime__camvideo { display: block; }
-.slime .slime__stage.is-cam { background: var(--c-text); }
 .slime .slime__handlayer {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
-  pointer-events: none;         /* 손 그림은 보기만, 마우스는 아래 슬라임으로 */
+  pointer-events: none;         /* 손가락 표시는 보기만, 마우스는 아래 슬라임으로 */
 }
-
-/* 캠 위에서도 글자가 잘 보이게 */
-.slime .slime__stage.is-cam .slime__hint {
-  color: var(--c-text);
-  background: rgb(242 240 232 / .82);
-  border-radius: 999px;
-  padding: 5px 12px 6px;
-}
-.slime .slime__stage.is-cam .slime__top .slime__chip { background: var(--c-bg); }
 
 /* 손 인식 상태 */
 .slime .slime__camstat {
@@ -498,7 +487,8 @@
   gap: 7px;
   padding: 6px 12px;
   border-radius: 999px;
-  background: rgb(242 240 232 / .9);
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1.5px var(--c-text);
   font-size: 12.5px;
   font-weight: 700;
   color: var(--c-text);
@@ -525,7 +515,8 @@
   margin: 0;
   padding: 14px 18px;
   border-radius: 18px;
-  background: rgb(242 240 232 / .94);
+  background: var(--c-bg);
+  box-shadow: inset 0 0 0 1.5px var(--c-text);
   color: var(--c-text);
   font-size: 13.5px;
   line-height: 1.6;
@@ -534,27 +525,9 @@
 }
 .slime .slime__camtip[hidden] { display: none; }
 
-/* 미리보기 (손 마디 확인용) */
-.slime .slime__pip {
-  position: absolute;
-  left: 16px;
-  bottom: 64px;
-  width: 192px;
-  border-radius: 14px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1.5px rgb(242 240 232 / .9);
-  pointer-events: none;
-}
-.slime .slime__pip[hidden] { display: none; }
-.slime .slime__pip canvas { display: block; width: 100%; height: auto; }
-
-.slime .slime__artools[hidden] { display: none; }
 .slime .slime__guide[hidden] { display: none; }
 
 @media (max-width: 900px) {
-  /* 휴대폰: 버튼이 여러 줄이 되니 미리보기는 왼쪽 위, 안내 글자는 조금 아래로 */
-  .slime .slime__pip { width: 104px; left: 10px; top: 104px; bottom: auto; }
+  /* 휴대폰: 상태 표시를 조금 작게 */
   .slime .slime__camstat { padding: 5px 10px; font-size: 11.5px; }
-  .slime .slime__stage.is-cam .slime__hint { top: 176px; max-width: calc(100% - 28px); }
-  .slime .slime__stage.is-cam .slime__top .slime__chip { padding: 5px 9px; font-size: 11.5px; }
 }
