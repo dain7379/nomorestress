@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>슬랑이 왁뿌 — NO MORE STRESS</title>
   <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
-  <link rel="stylesheet" href="../css/game-slangi.css?v=20261209a">
+  <link rel="stylesheet" href="../css/game-slangi.css?v=20261211a">
 </head>
 <body>
 
@@ -40,18 +40,10 @@
         <p class="sl__wax-state" id="slWaxState" hidden></p>
         <p class="sl__compare" id="slCompareTag" hidden>BEFORE · 코팅 전</p>
 
-        <!-- 2-2. 왼쪽 아래: 손 모드 · 돌리기 -->
-        <div class="sl__hand">
-          <div class="sl__seg" role="radiogroup" aria-label="손 모드">
-            <button type="button" data-hand="grab" aria-checked="true" role="radio">잡기 · 담그기</button>
-            <button type="button" data-hand="peel" aria-checked="false" role="radio">껍질 벗기기</button>
-          </div>
-          <div class="sl__turns">
-            <button type="button" class="sl__mini" data-turn="left" aria-label="왼쪽으로 돌리기">↺ 돌리기</button>
-            <button type="button" class="sl__mini" data-turn="right" aria-label="오른쪽으로 돌리기">돌리기 ↻</button>
-            <button type="button" class="sl__mini" data-turn="flip">뒤집기</button>
-            <button type="button" class="sl__mini" data-turn="up">바로 놓기</button>
-          </div>
+        <!-- 2-2. 왼쪽 아래: 왁스 조각 치우기 · 껍질 벗기기 (누를 때마다 켜고 끄기) -->
+        <div class="sl__tools">
+          <button type="button" class="sl__mini" id="btnClearShards">왁스 조각 치우기</button>
+          <button type="button" class="sl__mini" id="btnPeel" aria-pressed="false">껍질 벗기기</button>
         </div>
 
         <!-- 2-3. 아래 가운데: 다음에 입힐 왁스 -->
@@ -120,9 +112,9 @@
         <h2 class="game-start__title" id="gameStartTitle">슬랑이를 왁스에 퐁당!</h2>
         <ul class="game-start__list">
           <li>CUSTOMIZE 에서 <b>슬랑이 모양</b>을 고르고, 속 젤 색과 <b>속 재료</b>를 넣어요.</li>
-          <li>슬랑이를 끌어서 오른쪽 뒤 <b>왁스통</b>에 담갔다 꺼내요. 담글수록 두꺼워지고, 깊이 담글수록 넓게 코팅돼요.</li>
-          <li>빈 곳을 끌면 슬랑이가 돌아가요. 돌려서 여러 방향으로 담가 보세요. 아래 WAX 에서 색을 바꾸면 여러 겹으로 입힐 수 있어요.</li>
-          <li>왁스가 굳으면 <b>톡 눌러 깨뜨리거나</b>, <b>껍질 벗기기</b>로 쭉 벗겨 보세요.</li>
+          <li>슬랑이를 꾹 눌러 오른쪽 뒤 <b>왁스통</b>으로 옮겨 담갔다 꺼내요. 담그고 있으면 저절로 돌면서 골고루 코팅돼요.</li>
+          <li>슬랑이를 <b>빠르게 끌면 돌아가고</b>, <b>꾹 누른 채 끌면 옮겨져요</b>. 아래 WAX 에서 색을 바꾸면 여러 겹으로 입힐 수 있어요.</li>
+          <li>왁스가 굳으면 <b>톡 · 꾹 눌러 깨뜨리거나</b>, 왼쪽 아래 <b>껍질 벗기기</b>로 쭉 벗겨 보세요. 흩어진 조각은 <b>왁스 조각 치우기</b>로 정리해요.</li>
         </ul>
         <div class="game-start__btns">
           <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
@@ -136,6 +128,6 @@
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
-  <script src="../js/game-slangi.js?v=20261211a"></script>
+  <script src="../js/game-slangi.js?v=20261211b"></script>
 </body>
 </html>
