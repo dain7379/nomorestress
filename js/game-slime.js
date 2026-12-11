@@ -3,7 +3,7 @@
    -------------------------------------------------------------
    Three.js(3D 그림 라이브러리)로 실제 3D 슬라임을 그리고,
    마우스·터치로 누르고 늘리고 접고 자를 수 있게 해요.
-   캠을 켜면 웹캠 영상 위 가상 테이블에 슬라임을 놓고 실제 손으로 만져요 (20번 구역).
+   캠을 켜면 같은 화면에서 손가락 끝 위치만 인식해서 슬라임을 만져요 (20번 구역 · 영상은 안 보여요).
 
    목차
    1. 기본값 · 목록  ← 기본 색, 질감 등은 여기서 고쳐요
@@ -25,7 +25,7 @@
    17. 매 순간 그리기 (움직임 계산 + 화면 그리기)
    18. 게임 결과 모으기 (나중에 CHART 저장용)
    19. ASMR 소리 (질감 · 퍼진 정도마다 다른 소리)
-   20. 웹캠 AR 모드 (실제 손 + 가상 테이블 + 3D 슬라임)
+   20. 웹캠 모드 (손가락 끝 위치만 인식 · 여러 손가락 동시에)
    21. 시작
    ============================================================= */
 
@@ -47,16 +47,13 @@ const SLIME_DEFAULT = {
   imgAlpha: 85                                 // 이미지 진하기
 };
 
-// "슬라임 하나 더 만들기"로 생기는 두 번째 슬라임의 색·질감
-const SECOND_SLIME = { colors: ['#BDF162', '#FFFFFF', '#ACA0CC'], texture: 'butter', opacity: 0, gloss: 'gloss', size: 78 };
-
 // 질감을 고르면 자동으로 맞춰지는 투명도
 const TEXTURE_OPACITY = { clear: 95, jelly: 72, butter: 0, fluffy: 0, glitter: 72 };
 
 // 만지는 법 안내 (도구 없이 움직임에 따라 알아서 반응해요 — 13번 구역)
 const GESTURE_HINT = '톡 · 꾹 누르고, 문지르고, 당겨 보세요. 가장자리를 꾹 잡고 있다가 가운데로 끌면 둥글게 접혀요. 가운데를 잡고 위로 천천히 끌어올리면 바풍! 바풍을 누르면 펑.';
 // 캠 모드 안내 (짧게 — 아래 손으로 만지는 법 목록도 함께 보여요)
-const CAM_HINT = '손을 테이블 위로 올려 보세요. 검지로 콕 누르고, 엄지와 검지로 집어 옮겨요.';
+const CAM_HINT = '검지를 펴서 슬라임 위에 올리면 닿아요. 그대로 움직이면 늘어나고, 손가락을 접거나 빼면 놓아요. 빠르게 휘저으면 출렁여요.';
 const ACTION_HINTS = {
   press: '꾹 누르는 중', hold: '넓게 퍼지는 중', rub: '문지르는 중', stretch: '쭈욱 늘리는 중', fold: '접는 중 — 가운데로 끌수록 가장자리가 둥글게 말려 접혀요 · 놓으면 말랑하게 다시 펴져요', bapung: '바풍 부푸는 중 — 위로 끌어올릴수록 커져요 · 놓으면 그대로, 누르면 펑',
   cut: '자르는 중 — 슬라임을 가로질러 그어요', move: '옮기는 중'
@@ -72,6 +69,22 @@ const GRAVITY = {
   backK: 12,         // 누르거나 늘렸다 놓은 뒤 돌아오는 빠르기 (작을수록 묵직하고 느리게)
   backDamp: 6.5
 };
+
+// 늘리기 (잡은 곳 + 주변이 점성 있게 딸려와요 — 8번 · 13번 구역)
+const STRETCH = {
+  near: 0.6,         // 잡은 곳 둘레 (천천히 당길 때) — 이 안은 손을 거의 그대로 따라와요
+  nearFast: 0.3,     // 빠르게 당길 때는 좁게 → 가늘고 길게 늘어나요
+  far: 1.25,         // 함께 딸려오는 주변 범위 (슬라임 반지름의 배수)
+  farW: 0.34,        // 천천히 당길 때 주변이 딸려오는 정도 (0 ~ 1)
+  farWFast: 0.14,    // 빠르게 당길 때 (주변이 미처 못 따라와요)
+  farK: 24,          // 주변이 따라오는 빠르기 (작을수록 늦게 · 끈적하게)
+  farKFast: 8,
+  backFar: 0.5,      // 놓았을 때 주변은 잡은 곳보다 이만큼 더 천천히 돌아와요
+  vol: 0.02,         // 늘어난 만큼 몸통이 살짝 줄어드는 정도 (부피 보존)
+  volMax: 0.05
+};
+// 놓은 뒤 퍼지는 잔물결
+const RIPPLE = { amp: 0.035, speed: 2.6, wave: 7, fade: 2.4, life: 1.8 };
 
 const SAVE_KEY = 'nms:slimeSaves';   // 저장 목록 (이 브라우저에만 저장돼요)
 const SAVE_MAX = 6;                  // 최대 저장 개수
@@ -125,6 +138,7 @@ const SEG_H = isSmallScreen ? 78 : 108;
 let renderer, scene, camera, envMap, groundShadow, contactTex;
 const COLOR_BG = cssVar('--c-bg', '#F2F0E8');
 const COLOR_TEXT = cssVar('--c-text', '#3A3345');
+const COLOR_POINT = cssVar('--c-point', '#ACA0CC');
 const SHADOW_BLEND = { transparent: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 let pixelRatio = Math.min(window.devicePixelRatio || 1, isSmallScreen ? 1.5 : 1.75);
 
@@ -230,13 +244,11 @@ function updateCameraTarget() {
   camDistTarget = Math.max(two ? 8.4 : 7.4, need);
 }
 function placeCamera() {
-  const ar = typeof AR !== 'undefined' && AR.on;
-  // 캠 모드는 조금 더 낮은 눈높이에서 봐요 → 테이블이 화면 아래쪽에 놓이고 웹캠 영상이 넓게 보여요
-  const dir = new THREE.Vector3(0, ar ? 0.24 : 0.38, 1).normalize();
-  const zoom = ar ? AR.zoom : 1, lift = ar ? AR.lift : 0;       // 캠 화면에 맞추기 (20번 구역)
-  camera.position.copy(dir.multiplyScalar(camDist / zoom));
-  camera.position.y += 0.35 + lift;
-  camera.lookAt(0, 0.42 + lift, 0);
+  // 캠 모드에서도 같은 화면이에요 (손가락 위치만 이 화면 좌표로 바꿔서 써요 — 20번 구역)
+  const dir = new THREE.Vector3(0, 0.38, 1).normalize();
+  camera.position.copy(dir.multiplyScalar(camDist));
+  camera.position.y += 0.35;
+  camera.lookAt(0, 0.42, 0);
 }
 
 
@@ -731,7 +743,8 @@ function fixSeamNormals(geo, seams) {
 
    변형 종류 (deformer)
    - press   : 누르기 (움푹 + 주변이 살짝 부풀어 올라요)
-   - stretch : 늘리기 (잡은 곳 주변이 끌려와요, 빠를수록 얇게)
+   - stretch : 늘리기 (잡은 곳은 손을 따라오고, 주변은 거리에 따라 점점 약하게 · 조금 늦게 딸려와요)
+   - ripple  : 놓은 뒤 잡았던 곳에서 퍼지는 잔물결
    - stamp   : 도장 무늬
    - dome    : 바풍 (풍선처럼 부풀어요)
    - cut     : 자르기 (홈이 파이고 양쪽이 벌어졌다가 다시 붙어요)
@@ -742,6 +755,10 @@ Slime.prototype.prepareDeform = function () {
   this._sq = this.squash.v;
   this._air = Math.max(0, this.air.v);
   this._H = Math.max(0.3, this.topY - this.floor);
+  // 늘어난 길이만큼 몸통이 살짝 줄어들어요 (부피가 너무 늘지 않게)
+  let vol = 0;
+  for (const d of this.deformers) if (d.type === 'stretch') vol += Math.hypot(d.ox.v, d.oy.v, d.oz.v) * STRETCH.vol * (d.r / STRETCH.near);
+  this._vol = Math.min(STRETCH.volMax, vol);
 };
 
 Slime.prototype.deform = function (x, y, z, out) {
@@ -792,6 +809,13 @@ Slime.prototype.deform = function (x, y, z, out) {
         const f = Math.pow(1 - t * t, 0.75) * d.amp.v;
         dx += d.n.x * f; dy += d.n.y * f; dz += d.n.z * f;
       }
+    } else if (d.type === 'ripple') {
+      // 잔물결: 잡았던 곳에서 동그랗게 퍼져 나가며 잦아들어요 (바닥은 그대로)
+      const dist = Math.sqrt(ex * ex + ez * ez), front = d.age * RIPPLE.speed;
+      if (dist > front + 0.25 || d.amp.v < 1e-4) continue;
+      const env = smoothstep(front + 0.25, front - 0.35, dist) * Math.exp(-dist * 0.5);
+      const up = clamp((y - this.floor) / this._H, 0, 1);
+      dy += Math.sin((dist - front) * RIPPLE.wave) * d.amp.v * env * up;
     }
   }
   let px = x + dx, py = y + dy, pz = z + dz;
@@ -841,6 +865,7 @@ Slime.prototype.deform = function (x, y, z, out) {
 
   // 늘리기 · 자르기 (지금 보이는 모양 기준)
   dx = 0; dy = 0; dz = 0;
+  let nearMax = 0;
   for (let i = 0; i < list.length; i++) {
     const d = list[i];
     if (d.type !== 'stretch' && d.type !== 'cut') continue;
@@ -849,8 +874,17 @@ Slime.prototype.deform = function (x, y, z, out) {
     const d2 = ex * ex + ey * ey + ez * ez;
     if (d.type === 'stretch') {
       const r2 = d.r * d.r;
-      if (d2 > r2 * 9) continue;
-      const f = Math.exp(-d2 / r2);
+      const f = d2 > r2 * 9 ? 0 : Math.exp(-d2 / r2);
+      // 주변: 거리가 멀수록 약하게 (가장자리가 매끈하게 0 이 되는 곡선) · 조금 늦게 따라오는 값(fx)으로
+      if (d.fx) {
+        const t2 = d2 / (d.R * d.R);
+        if (t2 < 1) {
+          const g = (1 - t2) * (1 - t2) * (1 - t2) * d.w * (1 - f);
+          dx += d.fx.v * g; dy += d.fy.v * g; dz += d.fz.v * g;
+        }
+      }
+      if (f > nearMax) nearMax = f;
+      if (f === 0) continue;
       const ox = d.ox.v, oy = d.oy.v, oz = d.oz.v;
       dx += ox * f; dy += oy * f; dz += oz * f;
       // 늘어난 부분은 가늘어져요
@@ -880,6 +914,11 @@ Slime.prototype.deform = function (x, y, z, out) {
       const sep = Math.tanh(s / 0.05) * a * 0.24 * Math.exp(-s * s / 0.5);
       dx += d.n.x * sep; dz += d.n.z * sep;
     }
+  }
+  // 부피 보존: 늘어난 만큼 잡은 곳에서 먼 몸통이 살짝 낮고 좁아져요 (잡은 곳은 손을 그대로 따라오게)
+  if (this._vol > 0) {
+    const k = this._vol * (1 - nearMax);
+    dx -= px * k * 0.5; dz -= pz * k * 0.5; dy -= (py - this.floor) * k;
   }
   px += dx; py += dy; pz += dz;
 
@@ -1826,12 +1865,58 @@ function releasePressDef() {
   if (d && d.type === 'press') { const f = viscFlow(pointer.slime || activeSlime); d.amp.t = 0; d.k = 60 * f; d.damp = 10 * Math.sqrt(f); d.released = true; }
   pointer.def = null;
 }
+// 늘리기 만들기 · 당기기 · 놓기 (마우스와 웹캠 손가락이 같이 써요)
+//  잡은 곳(ox · oy · oz): 손을 바로 따라와요
+//  주변(fx · fy · fz): 같은 방향으로, 거리에 따라 약하게, 조금 늦게 따라와요 → 점성 있게 딸려오는 느낌
+function makeStretch(s, worldPoint) {
+  const d = { type: 'stretch', c: s.mesh.worldToLocal(worldPoint.clone()), r: STRETCH.near,   // 지금 보이는 모양에서 잡은 곳 (접힌 뒤에도 손 방향 그대로)
+             thin: 0.25, ox: spring(0), oy: spring(0), oz: spring(0), k: 260, damp: 24,
+             fx: spring(0), fy: spring(0), fz: spring(0), fk: STRETCH.farK, fdamp: 2 * Math.sqrt(STRETCH.farK) * 0.85,
+             R: s.footR * STRETCH.far, w: STRETCH.farW };
+  s.deformers.push(d);
+  return d;
+}
+// off: 잡은 곳이 끌려간 거리 (슬라임 기준 좌표) · speed: 손 빠르기 (화면 px/초)
+function setStretch(s, d, off, speed) {
+  d.ox.t = off.x; d.oy.t = off.y; d.oz.t = off.z;
+  d.fx.t = off.x; d.fy.t = off.y; d.fz.t = off.z;
+  const fast = clamp(speed / 1600, 0, 1), f = viscFlow(s);
+  d.r = lerp(d.r, lerp(STRETCH.near, STRETCH.nearFast, fast), 0.15);      // 빠를수록 잡은 곳만 가늘게
+  d.thin = lerp(0.2, 0.55, fast);
+  d.w = lerp(d.w, lerp(STRETCH.farW, STRETCH.farWFast, fast), 0.15);      // 천천히 당길수록 주변이 많이 딸려와요
+  d.fk = lerp(STRETCH.farK, STRETCH.farKFast, fast) * f;                  // 빠를수록 · 되직할수록 주변이 늦게 따라와요
+  d.fdamp = 2 * Math.sqrt(d.fk) * 0.85;
+  s.awake = true;
+}
+// 놓으면: 잡은 곳은 중력에 축 처지며 돌아오고, 주변은 더 천천히 돌아오며, 잔물결이 퍼져요
+function releaseStretch(s, d, quiet) {
+  const len = Math.hypot(d.ox.v, d.oy.v, d.oz.v), f = viscFlow(s);
+  if (!quiet) {
+    sound.snap(s, len);
+    if (len > 0.55) trapAir(s, len);   // 늘렸다 놓으면 작은 공기방울이 갇혀요
+  }
+  d.ox.t = d.oy.t = d.oz.t = 0; d.k = GRAVITY.backK * f; d.damp = GRAVITY.backDamp * Math.sqrt(f); d.released = true;
+  d.fx.t = d.fy.t = d.fz.t = 0; d.fk = GRAVITY.backK * f * STRETCH.backFar; d.fdamp = 2 * Math.sqrt(d.fk) * 0.9;
+  d.oy.vel -= Math.min(len, 1.5) * 0.8;
+  kick(s, -Math.sign(d.ox.v) * Math.min(len, 1.5) * (quiet ? 0.025 : 0.05), 0.03);
+  addRipple(s, d.c, Math.min(len, 1.5) / 1.5 * (quiet ? 0.5 : 1));
+}
+// 잔물결 하나 (오래된 것부터 지워서 너무 많이 쌓이지 않게)
+function addRipple(s, c, strength) {
+  if (strength < 0.08) return;
+  const old = s.deformers.filter(d => d.type === 'ripple');
+  if (old.length >= 3) s.deformers.splice(s.deformers.indexOf(old[0]), 1);
+  const a = RIPPLE.amp * strength;
+  s.deformers.push({ type: 'ripple', c: new THREE.Vector3(c.x, 0, c.z), age: 0, a0: a, amp: { v: a, t: 0, vel: 0 }, released: true });
+  s.awake = true;
+}
+function stretchResting(d) {
+  return isResting(d.ox) && isResting(d.oy) && isResting(d.oz) && (!d.fx || (isResting(d.fx) && isResting(d.fy) && isResting(d.fz)));
+}
 function toStretch(s) {
   releasePressDef();
   const hit = pointer.hit;
-  const d = { type: 'stretch', c: s.mesh.worldToLocal(hit.point.clone()), r: 0.6,   // 지금 보이는 모양에서 잡은 곳 (접힌 뒤에도 손 방향 그대로)
-             thin: 0.25, ox: spring(0), oy: spring(0), oz: spring(0), k: 260, damp: 24 };
-  s.deformers.push(d);
+  const d = makeStretch(s, hit.point);
   pointer.mode = 'stretch'; pointer.def = d;
   pointer.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), hit.point);
   pointer.grab = hit.point.clone();
@@ -2021,12 +2106,7 @@ function onPointerMove(e) {
       const off = worldToLocalDir(s, p.sub(pointer.grab));
       const maxL = 2.2;
       if (off.length() > maxL) off.setLength(maxL);
-      const d = pointer.def;
-      d.ox.t = off.x; d.oy.t = off.y; d.oz.t = off.z;
-      // 빠르게 당길수록 얇게
-      const fast = clamp(pointer.speed / 1600, 0, 1);
-      d.r = lerp(d.r, lerp(0.62, 0.3, fast), 0.15);
-      d.thin = lerp(0.2, 0.55, fast);
+      setStretch(s, pointer.def, off, pointer.speed);   // 빠르게 당길수록 잡은 곳만 얇게, 천천히면 주변까지 딸려와요
       sound.stretch(s, off.length(), pointer.speed);
     }
     const hit = hitSlime(s);
@@ -2083,14 +2163,7 @@ function onPointerUp(e) {
       lastTap = { t: now, x: p.start.x, y: p.start.y };
     }
   } else if (p.mode === 'stretch') {
-    const d = p.def;
-    const len = Math.hypot(d.ox.v, d.oy.v, d.oz.v);
-    sound.snap(s, len);
-    if (len > 0.55) trapAir(s, len);   // 늘렸다 놓으면 작은 공기방울이 갇혀요
-    // 놓으면 중력에 축 처지면서 묵직하게 몸통으로 돌아와요 (튕기지 않게)
-    const f = viscFlow(s); d.ox.t = d.oy.t = d.oz.t = 0; d.k = GRAVITY.backK * f; d.damp = GRAVITY.backDamp * Math.sqrt(f); d.released = true;
-    d.oy.vel -= Math.min(len, 1.5) * 0.8;
-    kick(s, -Math.sign(d.ox.v) * Math.min(len, 1.5) * 0.05, 0.03);
+    releaseStretch(s, p.def);          // 놓으면 묵직하게 돌아오고 · 주변은 더 천천히 · 잔물결
   } else if (p.mode === 'fold') {
     foldRelease(s, p.def);
   } else if (p.mode === 'air') {
@@ -2559,7 +2632,7 @@ function resetShape(s, quiet) {
 }
 function resetCustom() {
   const s = activeSlime;
-  s.settings = clone(slimes.indexOf(s) === 1 ? Object.assign(clone(SLIME_DEFAULT), SECOND_SLIME) : SLIME_DEFAULT);
+  s.settings = clone(SLIME_DEFAULT);
   s.scaleNow = s.settings.size / 100;
   s.deformers = []; s.dome = null; clearBake(s);
   s.buildRest();
@@ -2600,7 +2673,13 @@ function updateSlime(s, dt, time) {
   updateBapung(s, dt);
   // 17-2. 스프링 계산
   s.deformers.forEach(d => {
-    if (d.type === 'stretch') { stepSpring(d.ox, d.k, d.damp, dt); stepSpring(d.oy, d.k, d.damp, dt); stepSpring(d.oz, d.k, d.damp, dt); }
+    if (d.type === 'stretch') {
+      stepSpring(d.ox, d.k, d.damp, dt); stepSpring(d.oy, d.k, d.damp, dt); stepSpring(d.oz, d.k, d.damp, dt);
+      if (d.fx) { stepSpring(d.fx, d.fk, d.fdamp, dt); stepSpring(d.fy, d.fk, d.fdamp, dt); stepSpring(d.fz, d.fk, d.fdamp, dt); }
+    } else if (d.type === 'ripple') {
+      d.age += dt;
+      d.amp.v = d.age > RIPPLE.life ? 0 : d.a0 * Math.exp(-d.age * RIPPLE.fade);
+    }
     else stepSpring(d.amp, d.k, d.damp, dt);
     if (d.hOff) stepSpring(d.hOff, d.k, d.damp, dt);
     if (d.hold != null && (!pointer || pointer.def !== d)) {
@@ -2610,7 +2689,7 @@ function updateSlime(s, dt, time) {
   });
   s.deformers = s.deformers.filter(d => {
     if (!d.released) return true;
-    if (d.type === 'stretch') return !(isResting(d.ox) && isResting(d.oy) && isResting(d.oz) && Math.abs(d.ox.v) < 1e-3);
+    if (d.type === 'stretch') return !(stretchResting(d) && Math.abs(d.ox.v) < 1e-3);
     return !(isResting(d.amp) && Math.abs(d.amp.v) < 1e-3);
   });
   stepSpring(s.squash, 90, 7, dt);
@@ -2620,7 +2699,7 @@ function updateSlime(s, dt, time) {
   stepSpring(s.swayX, 55, 5, dt);     // 출렁임도 점성 있게 (덜 통통 튀게)
   stepSpring(s.swayZ, 55, 5, dt);
 
-  const moving = s.deformers.some(d => d.type === 'stretch' ? !(isResting(d.ox) && isResting(d.oy) && isResting(d.oz)) : !isResting(d.amp))
+  const moving = s.deformers.some(d => d.type === 'stretch' ? !stretchResting(d) : !isResting(d.amp))
     || !!s.bakeR || s.morph > 0 || !isResting(s.squash) || !isResting(s.air) || !isResting(s.swayX) || !isResting(s.swayZ) || s.merging || (pointer && pointer.slime === s);
   if (moving) s.awake = true;
 
@@ -2971,83 +3050,64 @@ const sound = (function () {
   };
 })();
 
-/* ---------- 20. 웹캠 AR 모드 (실제 손 + 가상 테이블 + 3D 슬라임) ----------
-   캠을 켜면 웹캠 영상이 무대 배경이 되고, 그 앞에 밝은 스튜디오 테이블과 슬라임이 놓여요.
-   3D 손 모델은 만들지 않아요. 실제 손이 그대로 보이고, 손이 슬라임 앞에 있을 때는
-   웹캠 영상에서 손 · 팔 모양만 오려 슬라임 위에 다시 그려서 손이 슬라임을 가리게 해요.
-   영상과 손 인식은 모두 이 브라우저 안에서만 처리하고, 저장하거나 어디로도 보내지 않아요.
+/* ---------- 20. 웹캠 모드 (손가락 끝 위치만 인식해서 기존 3D 슬라임을 만져요) ----------
+   게임 화면은 그대로예요. 웹캠 영상, 손 모양, 가상 테이블은 화면에 나오지 않아요.
+   MediaPipe Hands(손 관절 인식 프로그램)로 손가락 끝 좌표만 읽어서 슬라임 화면 좌표로 바꾸고,
+   펴진 손가락 끝마다 작은 동그라미만 보여 줘요 (지금 어디를 가리키는지 알 수 있게).
+   영상과 손 인식은 이 브라우저 안에서만 처리하고, 저장하거나 어디로도 보내지 않아요.
 
    20-1 설정값 (감도는 여기 숫자만 고쳐요)
    20-2 화면 요소 · 상태
-   20-3 가상 테이블
-   20-4 카메라 켜기 · 끄기 (권한 거부 · 미지원이면 마우스 조작 그대로)
-   20-5 손 인식 · 손 모양 오리기 프로그램 불러오기
-   20-6 좌표 바꾸기 (웹캠 → 무대 화면) · 떨림 보정
-   20-7 손 추적 (양손 구분 · 잠깐 가려져도 튀지 않게)
-   20-8 손동작 → 슬라임: 검지로 콕(누르기 · 문지르기 · 접기) · 집기(잡고 옮기기) · 양손 늘리기 · 모으기 · 흔들기
-   20-9 손이 슬라임을 가리게 그리기 · 닿을 곳 표시 · 미리보기
-   20-10 상태 표시 · 버튼 · 매 프레임 */
+   20-3 카메라 켜기 · 끄기 (권한이 없거나 실패하면 마우스 · 터치 조작으로 돌아가요)
+   20-4 손 인식 프로그램 불러오기 · 인식
+   20-5 좌표 바꾸기 (웹캠 → 슬라임 화면) · 떨림 보정
+   20-6 손 추적 (양손 구분 · 잠깐 놓쳐도 튀지 않게)
+   20-7 손가락 접촉 → 슬라임 (누르기 · 늘리기 · 이동 · 출렁 · 놓기) — 손가락 여러 개를 동시에
+   20-8 손가락 끝 표시
+   20-9 상태 표시 · 버튼 · 매 프레임 */
 
 /* 20-1 설정값 */
 const ARCFG = {
   MP_URL: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs',
   MP_WASM: 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm',
   HAND_MODEL: 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',
-  SEG_MODEL: 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',
   DETECT_MS: 30,        // 손 인식 최소 간격 (1초에 약 30번)
-  SEG_EVERY: isSmallScreen ? 2 : 1,   // 손 모양 오리기는 손 인식 몇 번에 한 번 할지 (휴대폰은 2번에 1번)
-  LOST_MS: 320,         // 손이 이만큼(ms) 안 보이면 놓친 것으로 봐요 → 누르기 · 잡기를 안전하게 풀어요
+  REACH: 0.78,          // 웹캠 화면 가운데 78% 를 슬라임 화면 전체로 (손을 화면 끝까지 뻗지 않아도 닿게)
+  FINGERS: [8, 12, 16, 20],   // 손가락 끝 번호 (검지 · 가운데 · 약지 · 새끼) — 엄지는 쓰지 않아요
+  PIPS: [6, 10, 14, 18],      // 각 손가락 가운데 마디 (펴졌는지 볼 때)
+  POINT_EXT: 1.12,      // 손가락 끝이 가운데 마디보다 손목에서 12% 더 멀면 '펴진 손가락'
+  FILTER_MIN: 1.4,      // 떨림 보정: 가만히 있을 때 (작을수록 덜 떨리지만 늦게 따라와요)
+  FILTER_BETA: 0.02,    // 떨림 보정: 빠르게 움직일 때 반응 (클수록 빠르게 따라와요)
+  ENTER_MS: 70,         // 손가락 끝이 슬라임 위에 이만큼 머물면 닿은 것 (스쳐 지나가면 무시)
+  LEAVE_MS: 130,        // 누르는 중 슬라임 밖으로 이만큼 나가 있으면 뗀 것
+  CURL_MS: 130,         // 손가락을 이만큼 접고 있으면 뗀 것
+  LOST_MS: 300,         // 손이 이만큼 안 보이면 놓친 것 → 슬라임을 부드럽게 놓아요
   NO_HAND_TIP_MS: 2200, // 손이 이만큼 안 보이면 안내 문구
-  PINCH_ON: 0.3,        // 엄지 끝 ↔ 검지 끝 거리가 손 크기의 30%보다 가까우면 '집기'
-  PINCH_OFF: 0.45,      // 45%보다 벌어지면 놓기 (사이 값에서는 그대로 → 떨림 방지)
-  POINT_EXT: 1.12,      // 손가락이 펴졌다고 보는 기준 (끝이 가운데 마디보다 손목에서 12% 더 멀면)
-  LEAVE_MS: 140,        // 검지가 슬라임 밖으로 이만큼 나가 있으면 손을 뗀 것으로 봐요
-  CURL_MS: 160,         // 검지를 이만큼 구부리고 있으면 손을 뗀 것으로 봐요
-  SHAKE_SPEED: 1.6,     // 펼친 손이 (손 크기 × 1.6)/초 보다 빠르게 좌우로 움직이면 출렁
-  SHAKE_COOL: 140,
-  GRAB_PULL: 0.55       // 잡고 움직일 때 슬라임이 늦게 따라오며 늘어나는 정도
+  DRAG_PX: 16,          // 닿은 채 이만큼(화면 px) 움직이면 늘리기
+  PRESS_START: 0.2,     // 처음 닿았을 때 눌리는 깊이
+  PRESS_GROW: 0.08,     // 대고 있으면 1초에 이만큼 더 깊게
+  PRESS_MAX: 0.32,
+  STRETCH_MAX: 1.4,     // 이보다 멀리 끌면 슬라임이 손가락을 따라 미끄러져요 (늘어난 길이는 유지)
+  SHAKE_SPEED: 2.4,     // 손가락이 (손 크기 × 2.4)/초 보다 빠르게 슬라임 위를 지나가면 출렁
+  SHAKE_COOL: 160
 };
-const AR_LINKS = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 
 /* 20-2 화면 요소 · 상태 */
 const arEl = {
-  btn: $('#btnCam'), pipBtn: $('#btnPip'), video: $('#camVideo'), layer: $('#handLayer'),
-  stat: $('#camStat'), statText: $('#camStatText'), tip: $('#camTip'), pip: $('#camPip'), pipCv: $('#camPipCanvas'),
-  tools: $('#arTools'), guide: $('#slimeGuide'), camGuide: $('#camGuide')
+  btn: $('#btnCam'), video: $('#camVideo'), layer: $('#handLayer'),
+  stat: $('#camStat'), statText: $('#camStatText'), tip: $('#camTip'),
+  guide: $('#slimeGuide'), camGuide: $('#camGuide')
 };
 const AR = {
   on: false, starting: false, stream: null, vw: 640, vh: 480,
-  landmarker: null, segmenter: null, loading: null, failed: false, segFailed: false,
-  lastVT: -1, lastDetect: 0, detectN: 0,
-  hands: [], lastSeen: 0, onSince: 0,
-  mask: null, maskW: 0, maskH: 0, maskCv: null, maskCtx: null, maskImg: null,
-  pipHidden: false, lift: 0, zoom: 1, table: null,
-  nextId: 1
+  landmarker: null, loading: null, failed: false,
+  lastVT: -1, lastDetect: 0,
+  hands: [], lastSeen: 0, onSince: 0, nextId: 1,
+  contacts: new Map()          // 지금 슬라임에 닿아 있는 손가락들 (손 번호:손가락 번호 → 접촉 정보)
 };
 const arCtx = arEl.layer ? arEl.layer.getContext('2d') : null;
 
-/* 20-3 가상 테이블: 밝고 깔끔한 스튜디오 테이블 (그림자를 받아요) */
-function makeTable() {
-  const W = 6.6, D = 3.3, R = 0.45, T = 0.2;                // 가로 · 세로 · 모서리 둥글기 · 두께
-  const sh = new THREE.Shape();
-  sh.moveTo(-W / 2 + R, -D / 2);
-  sh.lineTo(W / 2 - R, -D / 2); sh.quadraticCurveTo(W / 2, -D / 2, W / 2, -D / 2 + R);
-  sh.lineTo(W / 2, D / 2 - R); sh.quadraticCurveTo(W / 2, D / 2, W / 2 - R, D / 2);
-  sh.lineTo(-W / 2 + R, D / 2); sh.quadraticCurveTo(-W / 2, D / 2, -W / 2, D / 2 - R);
-  sh.lineTo(-W / 2, -D / 2 + R); sh.quadraticCurveTo(-W / 2, -D / 2, -W / 2 + R, -D / 2);
-  const geo = new THREE.ExtrudeGeometry(sh, { depth: T, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 10 });
-  geo.rotateX(Math.PI / 2);                                  // 눕혀서 윗면이 위로
-  geo.translate(0, -0.035, 0.35);                            // 윗면이 바닥(0) 높이, 앞쪽으로 조금 더 길게
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(COLOR_BG).multiplyScalar(1.02), roughness: 0.82, metalness: 0, envMapIntensity: 0.55 });
-  const table = new THREE.Mesh(geo, mat);
-  table.receiveShadow = true;
-  table.renderOrder = -3;
-  table.visible = false;
-  scene.add(table);
-  return table;
-}
-
-/* 20-4 카메라 켜기 · 끄기 */
+/* 20-3 카메라 켜기 · 끄기 */
 function arSupported() { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia); }
 async function arStart() {
   if (AR.on || AR.starting) return;
@@ -3057,7 +3117,7 @@ async function arStart() {
   let stream = null;
   try {
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 }, height: { ideal: 540 }, frameRate: { ideal: 30, max: 30 } }, audio: false });
     } catch (e) {
       if (e && e.name === 'OverconstrainedError') stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       else throw e;
@@ -3068,9 +3128,8 @@ async function arStart() {
     await v.play().catch(() => {});
     AR.stream = stream; AR.on = true; AR.onSince = performance.now(); AR.lastVT = -1; AR.lastSeen = 0;
     AR.vw = v.videoWidth || 640; AR.vh = v.videoHeight || 480;
-    if (arEl.pipCv) arEl.pipCv.height = Math.round(arEl.pipCv.width * AR.vh / AR.vw);   // 미리보기도 영상 비율대로
     stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => { arStop(); arTip('카메라 연결이 끊겼어요. 마우스 · 터치로 계속 놀 수 있어요.', 5000); }));
-    arApplyScene(true);
+    arApplyMode(true);
     arTip('', 0);
     arLoad();
   } catch (e) {
@@ -3086,58 +3145,44 @@ async function arStart() {
   }
 }
 function arStop() {
-  arReleaseAll();
+  arReleaseAll(true);
   if (AR.stream) AR.stream.getTracks().forEach(t => t.stop());   // 카메라를 완전히 꺼요
-  AR.stream = null; AR.on = false; AR.hands = []; AR.mask = null;
+  AR.stream = null; AR.on = false; AR.hands = [];
   if (arEl.video) arEl.video.srcObject = null;
-  arApplyScene(false);
-  arClearLayer();
+  arApplyMode(false);
   arSync();
 }
-// 캠을 켜고 끌 때 무대 모습 바꾸기
-function arApplyScene(on) {
-  stage.classList.toggle('is-cam', on);
-  if (!AR.table) AR.table = makeTable();
-  AR.table.visible = on;
-  scene.background = on ? null : new THREE.Color(COLOR_BG);     // 캠: 3D 화면 뒤로 웹캠 영상이 보여요
-  renderer.setClearColor(0x000000, on ? 0 : 1);
-  if (arEl.tools) arEl.tools.hidden = !on;
+// 캠을 켜고 끌 때: 게임 화면은 그대로, 아래 안내만 손 / 마우스용으로 바꿔요
+function arApplyMode(on) {
   if (arEl.guide) arEl.guide.hidden = on;
   if (arEl.camGuide) arEl.camGuide.hidden = !on;
   resizeLayer();
-  if (!pointer) showAction(null);                                 // 안내 글자도 캠 / 마우스에 맞게
-  updateCameraTarget();
-  slimes.forEach(s => { s.awake = true; });
+  arClearLayer();
+  if (!pointer) showAction(null);
 }
 
-/* 20-5 손 인식 · 손 모양 오리기 프로그램 불러오기 (처음 한 번만) */
+/* 20-4 손 인식 프로그램 불러오기 (처음 한 번만) · 인식 */
 function arLoad() {
   if (AR.landmarker || AR.loading) return AR.loading;
   AR.failed = false; arSync();
   AR.loading = (async () => {
     const mp = await import(ARCFG.MP_URL);
     const files = await mp.FilesetResolver.forVisionTasks(ARCFG.MP_WASM);
-    const handOpts = d => ({
+    const opts = d => ({
       baseOptions: { modelAssetPath: ARCFG.HAND_MODEL, delegate: d }, runningMode: 'VIDEO', numHands: 2,
       minHandDetectionConfidence: 0.55, minHandPresenceConfidence: 0.5, minTrackingConfidence: 0.5
     });
-    try { AR.landmarker = await mp.HandLandmarker.createFromOptions(files, handOpts('GPU')); }
-    catch (e) { console.warn('손 인식 GPU 실패 → CPU', e); AR.landmarker = await mp.HandLandmarker.createFromOptions(files, handOpts('CPU')); }
-    // 손 모양 오리기(피부 영역) — 못 불러와도 손 마디 모양으로 대신 오려요
-    try {
-      const segOpts = d => ({ baseOptions: { modelAssetPath: ARCFG.SEG_MODEL, delegate: d }, runningMode: 'VIDEO', outputCategoryMask: false, outputConfidenceMasks: true });
-      try { AR.segmenter = await mp.ImageSegmenter.createFromOptions(files, segOpts('GPU')); }
-      catch (e) { AR.segmenter = await mp.ImageSegmenter.createFromOptions(files, segOpts('CPU')); }
-    } catch (e) { console.warn('손 모양 오리기 불러오기 실패 → 손 마디 모양으로 대신', e); AR.segFailed = true; }
+    try { AR.landmarker = await mp.HandLandmarker.createFromOptions(files, opts('GPU')); }
+    catch (e) { console.warn('손 인식 GPU 실패 → CPU', e); AR.landmarker = await mp.HandLandmarker.createFromOptions(files, opts('CPU')); }
   })().catch(e => {
     console.error('손 인식 불러오기 실패', e);
     AR.failed = true;
-    arTip('손 인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 캠을 껐다 켜 주세요. 마우스 · 터치로는 그대로 놀 수 있어요.', 7000);
+    arStop();                                                  // 실패하면 캠을 끄고 마우스 · 터치 조작으로
+    arTip('손 인식 프로그램을 불러오지 못했어요. 인터넷 연결을 확인하고 [캠 켜기]를 다시 눌러 주세요. 마우스 · 터치로는 그대로 놀 수 있어요.', 7000);
   }).finally(() => { AR.loading = null; arSync(); });
   return AR.loading;
 }
-
-// 새 영상 장면이 있을 때만 손 인식 (+ 손 모양 오리기)
+// 새 영상 장면이 있을 때만 손 인식
 function arDetect(now) {
   if (!AR.on || !AR.landmarker || document.hidden) return;
   const v = arEl.video;
@@ -3145,44 +3190,20 @@ function arDetect(now) {
   AR.lastVT = v.currentTime; AR.lastDetect = now;
   let res = null;
   try { res = AR.landmarker.detectForVideo(v, now); } catch (e) { return; }
-  if (AR.segmenter && (AR.detectN++ % ARCFG.SEG_EVERY === 0)) {
-    try { AR.segmenter.segmentForVideo(v, now + 0.5, r => arTakeMask(r)); } catch (e) { /* 한 번 실패해도 다음 장면에서 다시 */ }
-  }
   arFeed(((res && res.landmarks) || []).map(lms => lms.map(p => ({ x: p.x, y: p.y, z: p.z }))), now);
 }
-// 피부(손 · 팔) 영역을 작은 그림으로 받아 둬요. 소매(옷)는 팔 쪽에서만 써요.
-function arTakeMask(r) {
-  const ms = r && r.confidenceMasks;
-  if (!ms || ms.length < 5) return;
-  const skin = ms[2], cloth = ms[4], w = skin.width, h = skin.height;
-  const S = skin.getAsFloat32Array(), C = cloth.getAsFloat32Array();
-  if (!AR.maskCv || AR.maskW !== w || AR.maskH !== h) {
-    AR.maskCv = document.createElement('canvas'); AR.maskCv.width = w; AR.maskCv.height = h;
-    AR.maskCtx = AR.maskCv.getContext('2d'); AR.maskImg = AR.maskCtx.createImageData(w, h);
-    AR.maskW = w; AR.maskH = h;
-  }
-  const bands = AR.hands.filter(hd => hd.raw).map(hd => armBand(hd.raw, true));
-  const d = AR.maskImg.data;
-  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
-    let a = clamp((S[i] - 0.3) / 0.35, 0, 1);
-    if (C[i] > 0.5 && a < 1 && bands.length) {
-      const px = x / w, py = y / h;
-      if (bands.some(b => inQuad(b, px, py))) a = Math.max(a, clamp((C[i] - 0.5) / 0.3, 0, 1));
-    }
-    const k = i * 4; d[k] = d[k + 1] = d[k + 2] = 255; d[k + 3] = a * 255;
-  }
-  AR.maskCtx.putImageData(AR.maskImg, 0, 0);
-  AR.mask = true;
-  ms.forEach(m => { try { m.close(); } catch (e) {} });
-}
 
-/* 20-6 좌표 바꾸기: 웹캠 영상이 무대를 꽉 채우고(넘치는 부분은 잘림) 거울처럼 좌우가 뒤집혀 보여요 */
+/* 20-5 좌표 바꾸기: 웹캠 화면(0~1)을 거울처럼 뒤집어 슬라임 화면(3D 그림 영역)에 맞춰요
+   - 가로 · 세로 비율은 그대로 (손을 움직인 방향 · 거리가 화면에서도 같게)
+   - 웹캠 가운데 REACH 만큼이 화면 전체가 돼요 */
 function arCover() {
-  const W = stage.clientWidth, H = stage.clientHeight, s = Math.max(W / AR.vw, H / AR.vh);
+  const r = renderer.domElement.getBoundingClientRect();
+  const W = r.width, H = r.height, s = Math.max(W / AR.vw, H / AR.vh) / ARCFG.REACH;
   const dw = AR.vw * s, dh = AR.vh * s;
   return { W, H, dw, dh, x0: (W - dw) / 2, y0: (H - dh) / 2 };
 }
 function arToScreen(p, c = arCover()) { return { x: c.x0 + (1 - p.x) * c.dw, y: c.y0 + p.y * c.dh }; }
+// 떨림 보정 (One Euro 필터): 천천히 움직일 때는 떨림을 많이 거르고, 빠를 때는 바로 따라와요
 function OneEuro(minCut, beta) {
   let x = null, dx = 0, lt = 0;
   const al = (cut, dt) => { const r = 2 * Math.PI * cut * dt; return r / (r + 1); };
@@ -3195,37 +3216,9 @@ function OneEuro(minCut, beta) {
   };
 }
 const pdist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-// 점이 사각형(네 꼭짓점) 안인지
-function inQuad(q, x, y) {
-  let inside = false;
-  for (let i = 0, j = q.length - 1; i < q.length; j = i++) {
-    const a = q[i], b = q[j];
-    if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
-  }
-  return inside;
-}
-// 손목에서 손가락 반대쪽으로 뻗은 팔 영역 (영상 좌표 0~1, 화면 밖까지)
-function armBand(lm, norm) {
-  const w = lm[0], m = lm[9], ix = lm[5], pk = lm[17];
-  let dx = w.x - m.x, dy = w.y - m.y; const L = Math.hypot(dx, dy) || 1e-3; dx /= L; dy /= L;
-  const half = Math.max(pdist(ix, pk) * 0.75, L * 0.55), nx = -dy, ny = dx, far = norm ? 3 : 3000 / L;
-  return [
-    { x: w.x + nx * half, y: w.y + ny * half }, { x: w.x - nx * half, y: w.y - ny * half },
-    { x: w.x - nx * half * 1.15 + dx * L * far, y: w.y - ny * half * 1.15 + dy * L * far },
-    { x: w.x + nx * half * 1.15 + dx * L * far, y: w.y + ny * half * 1.15 + dy * L * far }
-  ];
-}
 
-/* 20-7 손 추적: 직전 프레임의 손 중 손목이 가장 가까운 손과 이어요 (양손이 바뀌지 않게) */
-function newArHand() {
-  return {
-    id: AR.nextId++, raw: null, pts: null, size: 60, seenT: 0,
-    f: { tx: OneEuro(1.6, 0.01), ty: OneEuro(1.6, 0.01), px: OneEuro(1.6, 0.01), py: OneEuro(1.6, 0.01), cx: OneEuro(1.2, 0.01), cy: OneEuro(1.2, 0.01) },
-    tip: null, pinchPt: null, palm: null, prevPalm: null, palmVel: 0,
-    pointing: false, pinch: false, mode: 'none', leaveT: 0, curlT: 0, hover: null,
-    grab: null, shakeT: 0, touchT: 0
-  };
-}
+/* 20-6 손 추적: 직전 장면의 손 중 손목이 가장 가까운 손과 이어요 (양손이 바뀌지 않게) */
+function newArHand() { return { id: AR.nextId++, raw: null, pts: null, size: 0, seenT: 0, tips: {}, shakeT: 0 }; }
 function arFeed(list, now) {
   const c = arCover(), used = new Set(), far = Math.hypot(c.W, c.H) * 0.35;
   list.forEach(raw => {
@@ -3238,293 +3231,193 @@ function arFeed(list, now) {
     h.raw = raw; h.pts = pts; h.seenT = now;
     arUpdateHand(h, now);
   });
-  AR.hands.forEach(h => { if (!used.has(h) && h.mode !== 'none' && now - h.seenT > ARCFG.LOST_MS) arRelease(h); });
-  AR.hands = AR.hands.filter(h => now - h.seenT < 1200);       // 오래 안 보인 손은 지워요
+  // 잠깐 안 보이는 손은 기다렸다가, 오래 안 보이면 닿아 있던 손가락을 부드럽게 놓아요 (갑자기 튀지 않게)
+  AR.hands.forEach(h => { if (!used.has(h) && now - h.seenT > ARCFG.LOST_MS) arReleaseHand(h, true); });
+  AR.hands = AR.hands.filter(h => now - h.seenT < 1200);
   if (list.length) AR.lastSeen = now;
+  arApplyMoves();
   arStatus(now);
 }
 
-/* 20-8 손동작 → 슬라임 */
+/* 20-7 손가락 접촉 → 슬라임
+   손가락 하나하나가 따로 접촉해요 (여러 손가락 · 양손 동시에 가능)
+   - 펴진 손가락 끝이 슬라임 위에 잠깐 머물면 → 닿음: 그 자리가 움푹 (오래 대면 더 깊게)
+   - 닿은 채 움직이면 → 늘리기 (잡은 곳 + 주변이 점성 있게 딸려와요 · 13번 구역 setStretch)
+   - 더 멀리 끌면 → 늘어난 채로 슬라임이 손가락을 따라 미끄러져요 (이동)
+   - 빠르게 휘저으면 → 출렁
+   - 손가락을 접거나 · 슬라임 밖으로 빼거나 · 손이 안 보이면 → 놓기 (탄성 있게 돌아와요) */
 function arUpdateHand(h, now) {
   const P = h.pts, R = h.raw;
-  const size = Math.max(20, pdist(P[0], P[9]));                 // 손 크기 (손목 ~ 가운데 손가락 뿌리)
+  const size = Math.max(20, pdist(P[0], P[9]));                 // 손 크기 (손목 ~ 가운데 손가락 뿌리, 화면 px)
   h.size = h.size ? lerp(h.size, size, 0.3) : size;
-  const ext = (tip, pip) => pdist(R[tip], R[0]) > pdist(R[pip], R[0]) * ARCFG.POINT_EXT;
-  const indexOut = ext(8, 6), middleOut = ext(12, 10), ringOut = ext(16, 14);
-  h.pointing = indexOut && !(middleOut && ringOut);            // 검지를 펴고 (가운뎃 · 약손가락 중 하나 이상은 접고)
-  h.open = indexOut && middleOut && ringOut;
-  const pr = pdist(P[4], P[8]) / h.size;
-  h.pinch = h.pinch ? pr < ARCFG.PINCH_OFF : pr < ARCFG.PINCH_ON;
-  // 떨림 보정한 검지 끝 · 집은 곳 · 손바닥 가운데
-  h.tip = { x: h.f.tx(P[8].x, now), y: h.f.ty(P[8].y, now) };
-  h.pinchPt = { x: h.f.px((P[4].x + P[8].x) / 2, now), y: h.f.py((P[4].y + P[8].y) / 2, now) };
-  const pc = { x: h.f.cx((P[0].x + P[5].x + P[17].x) / 3, now), y: h.f.cy((P[0].y + P[5].y + P[17].y) / 3, now) };
-  if (h.palm) { const dt = Math.max(0.001, (now - (h.palmT || now)) / 1000); h.palmVx = (pc.x - h.palm.x) / dt; }
-  h.palm = pc; h.palmT = now;
-
-  // 검지 끝 아래가 슬라임인지 (닿을 곳 표시용)
-  setNDCFromScreen(h.tip);
-  const hit = hitSlime();
-  h.hover = hit ? hit : null;
-
-  // ① 집기 (엄지 + 검지): 잡고 옮기기 · 양손이면 늘리기 / 모으기
-  if (h.mode === 'grab') {
-    if (!h.pinch) { arRelease(h); return; }
-    arMoveGrab(h, now);
-    return;
-  }
-  if (h.pinch && h.mode !== 'touch') {
-    setNDCFromScreen(h.pinchPt);
-    const g = hitSlime() || (hit && !hit.slime.dome ? hit : null);
-    if (g) { arStartGrab(h, g); return; }
-  }
-
-  // ② 검지로 콕: 마우스로 누른 것과 똑같이 반응해요 (누르기 · 오래 대면 깊게 · 문지르기 · 접기 · 기포 터뜨리기)
-  if (h.mode === 'touch') {
-    if (!pointer || pointer.id !== arPid(h)) { h.mode = 'none'; return; }
-    arDispatch('pointermove', h, h.tip);
-    const free = ['fold', 'bapung', 'stretch', 'cut', 'air', 'move'].includes(pointer.mode);   // 이 동작 중에는 슬라임 밖으로 나가도 계속
-    h.leaveT = hit || free ? 0 : (h.leaveT || now);
-    h.curlT = indexOut ? 0 : (h.curlT || now);
-    if ((h.leaveT && now - h.leaveT > ARCFG.LEAVE_MS) || (h.curlT && now - h.curlT > ARCFG.CURL_MS) || h.pinch) arRelease(h);
-    return;
-  }
-  if (h.pointing && hit && !pointer && !AR.hands.some(o => o !== h && o.mode === 'touch')) {
-    h.mode = 'touch'; h.touchT = now; h.leaveT = 0; h.curlT = 0;
-    arDispatch('pointerdown', h, h.tip);
-    return;
-  }
-
-  // ③ 펼친 손을 좌우로 흔들기 → 출렁
-  if (h.open && !h.pinch) {
-    const s = arSlimeNear(h.palm, h.size * 1.6);
-    if (s && Math.abs(h.palmVx || 0) > h.size * ARCFG.SHAKE_SPEED && now - h.shakeT > ARCFG.SHAKE_COOL) {
-      h.shakeT = now;
-      kick(s, clamp(h.palmVx / (h.size * 8), -0.6, 0.6), 0.01);
-      sound.rub(s, 0.35);
+  ARCFG.FINGERS.forEach((ti, k) => {
+    let t = h.tips[ti];
+    if (!t) t = h.tips[ti] = { fx: OneEuro(ARCFG.FILTER_MIN, ARCFG.FILTER_BETA), fy: OneEuro(ARCFG.FILTER_MIN, ARCFG.FILTER_BETA), p: null, pt: 0, vx: 0, vy: 0, speed: 0, ext: false, enterT: 0, hover: false };
+    t.ext = pdist(R[ti], R[0]) > pdist(R[ARCFG.PIPS[k]], R[0]) * ARCFG.POINT_EXT;
+    const p = { x: t.fx(P[ti].x, now), y: t.fy(P[ti].y, now) };
+    if (t.p) {
+      const dt = Math.max(0.001, (now - t.pt) / 1000);
+      t.vx = lerp(t.vx, (p.x - t.p.x) / dt, 0.5); t.vy = lerp(t.vy, (p.y - t.p.y) / dt, 0.5);
+      t.speed = Math.hypot(t.vx, t.vy);
     }
-  }
-}
-// 손마다 다른 가짜 포인터 번호 (마우스와 겹치지 않게)
-const arPid = h => 9000 + h.id;
-function arDispatch(type, h, p) {
-  const r = renderer.domElement.getBoundingClientRect();
-  const e = new PointerEvent(type, { clientX: r.left + p.x, clientY: r.top + p.y, pointerId: arPid(h), pointerType: 'touch', button: 0, buttons: type === 'pointerup' ? 0 : 1, bubbles: true, cancelable: true, isPrimary: false });
-  renderer.domElement.dispatchEvent(e);
-}
-// 화면의 한 점 근처에 있는 슬라임
-function arSlimeNear(p, pad) {
-  const r = renderer.domElement.getBoundingClientRect();
-  let best = null, bd = Infinity;
-  slimes.forEach(s => {
-    const c = slimeScreenCenter(s), rad = s.footR * s.worldScale() * r.height * 0.22 + pad;
-    const d = pdist(c, p);
-    if (d < rad && d < bd) { bd = d; best = s; }
+    t.p = p; t.pt = now;
+    arFinger(h, ti, t, now);
   });
-  return best;
 }
-// 손 위치 → 테이블과 나란한 높이 y 의 평면 위 점
-function arPlanePoint(p, y) { setNDCFromScreen(p); return hitPlaneY(y); }
-
-function arStartGrab(h, hit) {
+function arFinger(h, ti, t, now) {
+  const key = h.id + ':' + ti;
+  const c = AR.contacts.get(key);
+  setNDCFromScreen(t.p);
+  const hit = hitSlime();
+  t.hover = !!hit && t.ext;
+  // 빠르게 휘저으면 출렁 (손마다 잠깐 쉬었다가)
+  if (t.ext && t.speed > h.size * ARCFG.SHAKE_SPEED && now - h.shakeT > ARCFG.SHAKE_COOL) {
+    const s = hit ? hit.slime : (c ? c.s : null);
+    if (s) { h.shakeT = now; kick(s, clamp(t.vx / (h.size * 12), -0.5, 0.5), 0.012); sound.rub(s, 0.3); }
+  }
+  if (!c) {
+    if (t.ext && hit) {
+      t.enterT = t.enterT || now;
+      if (now - t.enterT >= ARCFG.ENTER_MS) arStartContact(key, h, t, hit, now);
+    } else t.enterT = 0;
+    return;
+  }
+  if (!slimes.includes(c.s)) { AR.contacts.delete(key); return; }
+  // 손가락을 접으면 놓아요
+  c.curlT = t.ext ? 0 : (c.curlT || now);
+  if (c.curlT && now - c.curlT > ARCFG.CURL_MS) { arEndContact(key, false); return; }
+  if (c.mode === 'press') arPressMove(c, t, hit, now);
+  else arStretchMove(c, t);
+}
+function arStartContact(key, h, t, hit, now) {
   const s = hit.slime;
   setActiveSlime(s);
-  const local = s.mesh.worldToLocal(hit.point.clone());
-  const d = { type: 'stretch', c: local, r: 0.55, thin: 0.35, ox: spring(0), oy: spring(0), oz: spring(0), k: 90, damp: 14, hold: null };
+  const d = { type: 'press', c: hit.rest.clone(), n: hit.restN.clone(), r: 0.3, amp: spring(0), k: 240, damp: 22 };
+  d.amp.t = ARCFG.PRESS_START;
   s.deformers.push(d);
-  const y = hit.point.y;
-  h.grab = { s, d, y, start: hit.point.clone(), hand0: arPlanePoint(h.pinchPt, y) || hit.point.clone(), pos0: s.targetPos.clone() };
-  h.mode = 'grab';
-  s.awake = true;
-  kick(s, 0, 0.02);
-  sound.press(s, 0.5);
+  if (hit.uv) blurSpot(s, hit.uv);
+  sound.press(s, 0.8);
+  squeezeBubbles(s, hit.point, 1);
+  AR.contacts.set(key, { key, hand: h, s, mode: 'press', def: d, hit, start: { x: t.p.x, y: t.p.y }, t0: now, leaveT: 0, curlT: 0, want: null });
+  t.enterT = 0;
   stats.touches++;
-}
-function arMoveGrab(h, now) {
-  const g = h.grab, s = g.s;
-  if (!slimes.includes(s)) { h.grab = null; h.mode = 'none'; return; }
-  const hp = arPlanePoint(h.pinchPt, g.y);
-  if (!hp) return;
-  const other = AR.hands.find(o => o !== h && o.mode === 'grab' && o.grab && o.grab.s === s);
-  const sc = s.worldScale();
-  const handMove = hp.clone().sub(g.hand0);
-  if (other) {
-    // 양손: 슬라임은 제자리에서 양쪽으로 늘어나거나(벌리기) 눌려 모여요(모으기)
-    const o = other.grab, op = arPlanePoint(other.pinchPt, o.y);
-    if (op) {
-      const d0 = g.hand0.distanceTo(o.hand0), d1 = hp.distanceTo(op);
-      const ratio = d0 > 0.05 ? d1 / d0 : 1;
-      s.squash.t = ratio < 1 ? clamp(-(1 - ratio) * 0.45, -0.32, 0) : 0;     // 모으면 가운데가 볼록 높아져요
-    }
-    const pull = handMove.clone().divideScalar(sc);
-    g.d.ox.t = pull.x * 0.85; g.d.oz.t = pull.z * 0.85; g.d.oy.t = Math.max(0, pull.y) * 0.85;
-    g.pos0 = s.targetPos.clone(); g.hand0Moved = true;
-  } else {
-    // 한 손: 슬라임이 손을 따라 테이블 위를 미끄러지고, 늦게 따라오는 만큼 손 쪽으로 쭈욱 늘어나요
-    const want = g.pos0.clone().add(new THREE.Vector3(handMove.x, 0, handMove.z));
-    want.x = clamp(want.x, -2.6, 2.6); want.z = clamp(want.z, -1.6, 1.8);
-    s.targetPos.copy(want);
-    const lag = want.clone().sub(s.pos).divideScalar(sc).multiplyScalar(ARCFG.GRAB_PULL);
-    g.d.ox.t = lag.x; g.d.oz.t = lag.z; g.d.oy.t = 0;
-    s.squash.t = 0;
-  }
   s.awake = true;
 }
-function arRelease(h) {
-  if (h.mode === 'touch' && pointer && pointer.id === arPid(h)) arDispatch('pointerup', h, h.tip || pointer.last);
-  if (h.mode === 'grab' && h.grab) {
-    const g = h.grab, s = g.s, f = viscFlow(s);
-    g.d.ox.t = g.d.oy.t = g.d.oz.t = 0; g.d.k = GRAVITY.backK * f; g.d.damp = GRAVITY.backDamp * Math.sqrt(f); g.d.released = true;
-    if (!AR.hands.some(o => o !== h && o.mode === 'grab' && o.grab && o.grab.s === s)) s.squash.t = 0;
-    kick(s, 0, 0.015);
-    addBubble(s, null, 2, 0.012, 0.022);                   // 놓을 때 아주 작은 공기
-    sound.release(s, 0.3);
-  }
-  h.mode = 'none'; h.grab = null; h.leaveT = 0; h.curlT = 0;
+function arPressMove(c, t, hit, now) {
+  const held = (now - c.t0) / 1000;
+  c.def.amp.t = Math.min(ARCFG.PRESS_MAX, ARCFG.PRESS_START + held * ARCFG.PRESS_GROW);   // 오래 대면 깊게
+  c.def.r = 0.3 + Math.min(held, 2) * 0.06;                                                   // 조금씩 넓게
+  c.s.awake = true;
+  if (pdist(t.p, c.start) > ARCFG.DRAG_PX) { arToStretch(c); arStretchMove(c, t); return; }
+  c.leaveT = hit ? 0 : (c.leaveT || now);
+  if (c.leaveT && now - c.leaveT > ARCFG.LEAVE_MS) arEndContact(c.key, false);
 }
-// 손을 모두 놓아요 (캠 끄기 · 손을 놓쳤을 때)
-function arReleaseAll() { AR.hands.forEach(h => { if (h.mode !== 'none') arRelease(h); }); }
+function arToStretch(c) {
+  const s = c.s, f = viscFlow(s), p = c.def;
+  p.amp.t = 0; p.k = 60 * f; p.damp = 10 * Math.sqrt(f); p.released = true;     // 누른 자국은 부드럽게 풀고
+  c.def = makeStretch(s, c.hit.point);                                           // 잡은 곳부터 늘려요
+  c.mode = 'stretch';
+  c.plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()).negate(), c.hit.point);
+  c.grab = c.hit.point.clone();
+  c.pos0 = s.pos.clone();
+}
+function arStretchMove(c, t) {
+  const s = c.s, sc = s.worldScale();
+  setNDCFromScreen(t.p);
+  raycaster.setFromCamera(ndc, camera);
+  const p = new THREE.Vector3();
+  if (!raycaster.ray.intersectPlane(c.plane, p)) return;
+  const pull = p.sub(c.grab).sub(s.pos.clone().sub(c.pos0));   // 잡은 곳이 끌려간 거리 (슬라임이 따라온 만큼은 빼요)
+  const L = pull.length() / sc;
+  c.want = null;
+  if (L > ARCFG.STRETCH_MAX) {
+    // 더 멀리 끌면 넘친 만큼 슬라임이 바닥을 따라 손가락 쪽으로 미끄러져요
+    const ex = pull.clone().multiplyScalar(1 - ARCFG.STRETCH_MAX / L);
+    c.want = new THREE.Vector3(s.pos.x + ex.x, s.pos.y, s.pos.z + ex.z);
+  }
+  const off = worldToLocalDir(s, pull);
+  if (off.length() > 2.2) off.setLength(2.2);
+  setStretch(s, c.def, off, t.speed);
+  sound.stretch(s, off.length(), t.speed);
+}
+// 손가락들이 끌고 가는 만큼 슬라임 이동 (같은 슬라임을 여러 손가락이 끌면 평균)
+function arApplyMoves() {
+  const acc = new Map();
+  AR.contacts.forEach(c => {
+    if (!c.want) return;
+    const a = acc.get(c.s) || { v: new THREE.Vector3(), n: 0 };
+    a.v.add(c.want); a.n++; acc.set(c.s, a);
+  });
+  acc.forEach((a, s) => {
+    const w = a.v.divideScalar(a.n);
+    w.x = clamp(w.x, -2.6, 2.6); w.z = clamp(w.z, -1.6, 1.8);
+    s.bakeShift = null;                 // 직접 옮기면 원래 자리로 돌아가는 움직임은 멈춰요
+    s.targetPos.set(w.x, s.targetPos.y, w.z);
+    s.awake = true;
+  });
+}
+// 놓기: 누르던 곳은 탄력 있게, 늘린 곳은 주변까지 천천히 돌아오며 잔물결 (quiet: 손을 놓친 경우 → 소리 · 출렁임 작게)
+function arEndContact(key, quiet) {
+  const c = AR.contacts.get(key);
+  if (!c) return;
+  AR.contacts.delete(key);
+  const s = c.s;
+  if (!slimes.includes(s)) return;
+  if (c.mode === 'press') {
+    const d = c.def, f = viscFlow(s);
+    if (!quiet) sound.release(s, d.amp.v / 0.28);
+    d.amp.t = 0; d.k = GRAVITY.backK * f; d.damp = GRAVITY.backDamp * Math.sqrt(f); d.released = true;
+    kick(s, 0, -d.amp.v * (quiet ? 0.03 : 0.06));
+  } else {
+    releaseStretch(s, c.def, quiet);
+  }
+  if (![...AR.contacts.values()].some(o => o.s === s)) s.targetPos.copy(s.pos);   // 끌던 손가락이 없으면 그 자리에 멈춰요
+  s.awake = true;
+}
+function arReleaseHand(h, quiet) { [...AR.contacts.values()].filter(c => c.hand === h).forEach(c => arEndContact(c.key, quiet)); }
+function arReleaseAll(quiet) { [...AR.contacts.keys()].forEach(k => arEndContact(k, quiet)); }
 
-/* 20-9 손이 슬라임을 가리게 그리기 */
+/* 20-8 손가락 끝 표시 (손 모양은 그리지 않아요 · 펴진 손가락 끝에 작은 동그라미만) */
 function resizeLayer() {
   if (!arEl.layer) return;
   const W = stage.clientWidth, H = stage.clientHeight;
   if (arEl.layer.width !== W || arEl.layer.height !== H) { arEl.layer.width = W; arEl.layer.height = H; }
 }
 function arClearLayer() { if (arCtx) arCtx.clearRect(0, 0, arEl.layer.width, arEl.layer.height); }
-// 손 둘레(손가락 끝까지 조금 넉넉하게) — 화면 좌표
-function handHull(P, pad) {
-  const pts = P.slice();
-  let cx = 0, cy = 0; pts.forEach(p => { cx += p.x; cy += p.y; }); cx /= pts.length; cy /= pts.length;
-  const sorted = pts.slice().sort((a, b) => a.x - b.x || a.y - b.y);
-  const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const lo = [], hi = [];
-  for (const p of sorted) { while (lo.length >= 2 && cross(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
-  for (const p of sorted.slice().reverse()) { while (hi.length >= 2 && cross(hi[hi.length - 2], hi[hi.length - 1], p) <= 0) hi.pop(); hi.push(p); }
-  const hull = lo.slice(0, -1).concat(hi.slice(0, -1));
-  return hull.map(p => { const dx = p.x - cx, dy = p.y - cy, L = Math.hypot(dx, dy) || 1; return { x: p.x + dx / L * pad, y: p.y + dy / L * pad }; });
-}
-// 손이 슬라임 앞에 있는지: 손 전체가 슬라임 윗부분보다 화면 위쪽(= 테이블 뒤쪽)에 있으면 뒤
-function handInFront(h) {
-  let low = -Infinity; h.pts.forEach(p => { if (p.y > low) low = p.y; });
-  const r = renderer.domElement.getBoundingClientRect();
-  return slimes.every(s => {
-    const top = new THREE.Vector3(s.pos.x, (s.topY - s.floor) * s.worldScale(), s.pos.z).project(camera);
-    return low > (1 - top.y) / 2 * r.height - h.size * 0.2;
-  }) || h.mode !== 'none';
-}
 function arDrawLayer(now) {
   if (!arCtx) return;
   resizeLayer();
-  const W = arEl.layer.width, H = arEl.layer.height, ctx = arCtx;
-  ctx.clearRect(0, 0, W, H);
+  const ctx = arCtx;
+  ctx.clearRect(0, 0, arEl.layer.width, arEl.layer.height);
   if (!AR.on) return;
-  const v = arEl.video, c = arCover();
-  const live = AR.hands.filter(h => h.pts && now - h.seenT < ARCFG.LOST_MS);
-  const front = live.filter(handInFront);
-  // ① 손 · 팔 모양만 오려 영상을 다시 그려요 (슬라임보다 앞에)
-  if (front.length && v.readyState >= 2) {
-    ctx.save();
-    ctx.translate(c.x0 + c.dw, c.y0); ctx.scale(-1, 1);       // 거울처럼 좌우 반전
-    ctx.drawImage(v, 0, 0, c.dw, c.dh);
-    ctx.restore();
-    // 손 둘레 + 팔 영역만 남기기 (두 영역이 겹쳐도 그대로 합쳐지게, 따로 그린 그림으로 오려요)
-    if (!AR.regionCv) { AR.regionCv = document.createElement('canvas'); AR.regionCtx = AR.regionCv.getContext('2d'); }
-    const rc = AR.regionCv, rg = AR.regionCtx;
-    if (rc.width !== W || rc.height !== H) { rc.width = W; rc.height = H; }
-    rg.clearRect(0, 0, W, H); rg.fillStyle = '#000';
-    front.forEach(h => {
-      [handHull(h.pts, h.size * 0.32), armBand(h.pts, false)].forEach(poly => {
-        rg.beginPath(); rg.moveTo(poly[0].x, poly[0].y); poly.forEach(p => rg.lineTo(p.x, p.y)); rg.closePath(); rg.fill();
-      });
+  // 3D 그림 영역과 손 표시 캔버스의 위치 차이 (보통 0)
+  const r = renderer.domElement.getBoundingClientRect(), lr = arEl.layer.getBoundingClientRect();
+  const ox = r.left - lr.left, oy = r.top - lr.top;
+  AR.hands.forEach(h => {
+    if (now - h.seenT > ARCFG.LOST_MS) return;
+    ARCFG.FINGERS.forEach(ti => {
+      const t = h.tips[ti];
+      if (!t || !t.p || !t.ext) return;
+      const p = { x: t.p.x + ox, y: t.p.y + oy };
+      const c = AR.contacts.get(h.id + ':' + ti);
+      if (c) arDot(ctx, p, 7, 1, true);            // 닿아 있어요
+      else if (t.hover) arDot(ctx, p, 9, 0.9, false);   // 슬라임 위 (곧 닿아요)
+      else arDot(ctx, p, 5, 0.55, false);          // 가리키는 곳
     });
-    ctx.save(); ctx.globalCompositeOperation = 'destination-in'; ctx.drawImage(rc, 0, 0); ctx.restore();
-    ctx.save();
-    ctx.globalCompositeOperation = 'destination-in';           // 피부(손 · 팔) 모양만 남겨요
-    if (AR.mask && AR.maskCv) {
-      ctx.translate(c.x0 + c.dw, c.y0); ctx.scale(-1, 1);
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(AR.maskCv, 0, 0, c.dw, c.dh);
-    } else {
-      // 손 모양 오리기를 못 쓰면: 손 마디를 굵게 이어 부드럽게 (대신)
-      //  여러 모양을 한 그림에 먼저 합친 뒤 한 번에 오려요 (따로 오리면 겹친 곳만 남아요)
-      rg.clearRect(0, 0, W, H);
-      rg.filter = `blur(${Math.round(front[0].size * 0.06)}px)`;
-      rg.fillStyle = '#000'; rg.strokeStyle = '#000'; rg.lineCap = rg.lineJoin = 'round';
-      front.forEach(h => {
-        rg.lineWidth = h.size * 0.42;
-        rg.beginPath(); AR_LINKS.forEach(([a, b]) => { rg.moveTo(h.pts[a].x, h.pts[a].y); rg.lineTo(h.pts[b].x, h.pts[b].y); }); rg.stroke();
-        const palm = [0, 1, 5, 9, 13, 17].map(i => h.pts[i]);
-        rg.beginPath(); rg.moveTo(palm[0].x, palm[0].y); palm.forEach(p => rg.lineTo(p.x, p.y)); rg.closePath(); rg.fill();
-        // 팔: 손목에서 손가락 반대쪽으로 팔 굵기만큼 (넓게 잡으면 팔 옆 배경까지 보여요)
-        const w0 = h.pts[0], m = h.pts[9], dx = w0.x - m.x, dy = w0.y - m.y, L = Math.hypot(dx, dy) || 1;
-        rg.lineWidth = h.size * 0.78;
-        rg.beginPath(); rg.moveTo(w0.x, w0.y); rg.lineTo(w0.x + dx / L * 3000, w0.y + dy / L * 3000); rg.stroke();
-      });
-      rg.filter = 'none';
-      ctx.drawImage(rc, 0, 0);
-    }
-    ctx.restore();
-    // 누르는 손가락 끝은 슬라임 속으로 살짝 들어간 것처럼 (끝부분을 흐리게 지워요)
-    front.forEach(h => {
-      if (h.mode !== 'touch' || !pointer || pointer.id !== arPid(h) || !pointer.def || !pointer.def.amp) return;
-      const depth = clamp(pointer.def.amp.v * 2.2, 0, 1);
-      if (depth < 0.05) return;
-      const r = h.size * 0.2 * depth, p = h.pts[8];
-      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
-      g.addColorStop(0, 'rgba(0,0,0,.85)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.save(); ctx.globalCompositeOperation = 'destination-out'; ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-    });
-  }
-  // ② 닿을 곳 표시 · 닿은 곳 반짝임
-  live.forEach(h => {
-    if (h.mode === 'grab' && h.pinchPt) { arRing(ctx, h.pinchPt, h.size * 0.16, 1, true); return; }
-    if (!h.tip) return;
-    if (h.mode === 'touch') { arSpark(ctx, h.tip, h.size * 0.12, now); return; }
-    if (h.hover && h.pointing) arRing(ctx, h.tip, h.size * 0.2, 0.9, false);
-    else if (h.hover) arRing(ctx, h.tip, h.size * 0.16, 0.45, false);
   });
 }
-function arRing(ctx, p, r, a, fill) {
+function arDot(ctx, p, r, a, fill) {
   ctx.save();
   ctx.globalAlpha = a;
-  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 2;
-  ctx.shadowColor = 'rgba(58,51,69,.35)'; ctx.shadowBlur = 6;
-  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.stroke();
-  if (fill) { ctx.fillStyle = 'rgba(172,160,204,.35)'; ctx.fill(); }
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = COLOR_TEXT;
+  ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2);
+  if (fill) { ctx.fillStyle = COLOR_POINT; ctx.fill(); }
+  ctx.stroke();
   ctx.restore();
-}
-function arSpark(ctx, p, r, now) {
-  const t = now / 1000;
-  ctx.save();
-  ctx.globalAlpha = 0.85;
-  ctx.fillStyle = '#fff'; ctx.shadowColor = 'rgba(172,160,204,.9)'; ctx.shadowBlur = 8;
-  for (let k = 0; k < 4; k++) {
-    const an = t * 2.2 + k * Math.PI / 2, rr = r * (1.1 + 0.25 * Math.sin(t * 6 + k));
-    const x = p.x + Math.cos(an) * rr, y = p.y + Math.sin(an) * rr, s = r * 0.22;
-    ctx.beginPath(); ctx.moveTo(x, y - s); ctx.lineTo(x + s * 0.3, y); ctx.lineTo(x, y + s); ctx.lineTo(x - s * 0.3, y); ctx.closePath(); ctx.fill();
-  }
-  ctx.restore();
-}
-// 미리보기: 웹캠 + 손 마디 (손을 잘 인식하고 있는지 확인용)
-function arDrawPip() {
-  if (!AR.on || AR.pipHidden || !arEl.pipCv) return;
-  const cv = arEl.pipCv, v = arEl.video, w = cv.width, h = cv.height, g = cv.getContext('2d');
-  g.save(); g.clearRect(0, 0, w, h);
-  g.translate(w, 0); g.scale(-1, 1);
-  if (v.readyState >= 2) g.drawImage(v, 0, 0, w, h);
-  g.restore();
-  g.lineWidth = 2; g.lineCap = 'round';
-  AR.hands.forEach(hd => {
-    if (!hd.raw) return;
-    const P = hd.raw.map(p => ({ x: (1 - p.x) * w, y: p.y * h }));
-    g.strokeStyle = hd.mode === 'none' ? 'rgba(255,255,255,.9)' : 'rgba(189,241,98,.95)';
-    g.beginPath(); AR_LINKS.forEach(([a, b]) => { g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); }); g.stroke();
-  });
 }
 
-/* 20-10 상태 표시 · 버튼 · 매 프레임 */
+/* 20-9 상태 표시 · 버튼 · 매 프레임 */
 let arTipTimer = 0;
 function arTip(text, ms) {
   if (!arEl.tip) return;
@@ -3544,9 +3437,8 @@ function arStatus(now) {
     const n = AR.hands.filter(h => now - h.seenT < ARCFG.LOST_MS).length;
     t = n === 0 ? '손이 안 보여요' : n === 1 ? '한 손 인식' : '양손 인식';
     arEl.stat.dataset.n = n;
-    // 손이 오래 안 보이면 안내 (보이면 바로 사라져요)
     const lost = n === 0 && now - Math.max(AR.lastSeen, AR.onSince) > ARCFG.NO_HAND_TIP_MS;
-    if (lost && !arNoHandShown) { arNoHandShown = true; arTip('손이 보이지 않아요. 카메라 앞, 화면 아래쪽 테이블 위로 손을 올려 보세요.', 0); }
+    if (lost && !arNoHandShown) { arNoHandShown = true; arTip('손이 보이지 않아요. 카메라 앞에 손을 올리고 검지를 펴 보세요.', 0); }
     if (!lost && arNoHandShown) { arNoHandShown = false; arTip('', 0); }
   }
   arEl.statText.textContent = t;
@@ -3558,42 +3450,28 @@ function arSync() {
     arEl.btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     arEl.btn.disabled = AR.starting;
   }
-  if (arEl.pipBtn) { arEl.pipBtn.hidden = !on; arEl.pipBtn.textContent = AR.pipHidden ? '미리보기 보이기' : '미리보기 숨기기'; }
-  if (arEl.pip) arEl.pip.hidden = !on || AR.pipHidden;
   if (arEl.stat) arEl.stat.hidden = !on && !AR.starting;
-  if (!on && !AR.starting) arTipIfNoHand(false);
+  if (!on && !AR.starting && arNoHandShown) { arNoHandShown = false; arTip('', 0); }
   arStatus(performance.now());
 }
-function arTipIfNoHand(v) { if (!v && arNoHandShown) { arNoHandShown = false; arTip('', 0); } }
 function setupAR() {
   if (!arEl.btn) return;
   if (!arSupported()) { arEl.btn.title = '이 브라우저에서는 카메라를 쓸 수 없어요'; }
   arEl.btn.addEventListener('click', () => { sound.ensure(); if (AR.on) arStop(); else arStart(); });
-  arEl.pipBtn?.addEventListener('click', () => { AR.pipHidden = !AR.pipHidden; arSync(); });
-  // 캠 화면에 맞추기: 슬라임 위치(위 ↔ 아래) · 크기(멀리 ↔ 가까이)
-  $$('[data-ar]').forEach(r => {
-    r.value = r.dataset.ar === 'lift' ? 0 : 100;
-    r.addEventListener('input', () => {
-      if (r.dataset.ar === 'lift') AR.lift = -r.value / 100;     // 오른쪽으로 밀면 슬라임이 화면 위쪽으로
-      else AR.zoom = +r.value / 100;
-    });
-  });
   window.addEventListener('pagehide', () => { if (AR.on) arStop(); });
   arSync();
 }
-// 매 프레임: 손 인식 → 손동작 반영은 arFeed 에서, 여기서는 그리기
+// 매 프레임: 손 인식(→ arFeed 에서 손동작 반영) · 손가락 끝 표시
 function arFrame(now) {
   if (!AR.on) return;
   arDetect(now);
   arDrawLayer(now);
-  arDrawPip();
-  // 손 인식이 아예 멈췄을 때(영상이 끊김 등)도 누르기 · 잡기를 안전하게 풀어요
-  //  (평소에 손을 놓친 경우는 arFeed 에서 LOST_MS 뒤에 풀어요)
-  AR.hands.forEach(h => { if (h.mode !== 'none' && now - h.seenT > ARCFG.LOST_MS * 3) arRelease(h); });
+  // 손 인식이 아예 멈췄을 때(영상이 끊김 등)도 닿아 있던 손가락을 부드럽게 놓아요
+  AR.hands.forEach(h => { if (now - h.seenT > ARCFG.LOST_MS * 3) arReleaseHand(h, true); });
   if (now - (AR.lastStat || 0) > 250) { AR.lastStat = now; arStatus(now); }
 }
-// 테스트용: 손 마디 좌표(영상 기준 0~1)를 직접 넣어 볼 수 있어요
-window.SLIME_AR = { feed: (list) => arFeed(list, performance.now()), state: AR };
+// 테스트용: 손 마디 좌표(웹캠 화면 기준 0~1)를 직접 넣어 볼 수 있어요
+window.SLIME_AR = { feed: (list) => arFeed(list, performance.now()), state: AR, cover: arCover };
 
 
 /* ---------- 21. 시작 ---------- */
