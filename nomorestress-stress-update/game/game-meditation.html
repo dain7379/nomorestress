@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MEDITATION — NO MORE STRESS</title>
+<!-- 하루 스트레스 게이지 · 게임 이동 메뉴 (모든 게임 공통, 게임 스크립트보다 먼저) -->
+<link rel="stylesheet" href="../css/nms-stress.css?v=20261212j">
+<script src="../js/games-data.js?v=20261212j"></script>
+<script src="../js/nms-stress.js?v=20261212j"></script>
+  <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
+  <link rel="stylesheet" href="../css/game-restore.css?v=20261211a">
+</head>
+<body>
+
+  <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
+       파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
+
+  <!-- GAME · RESTORE — 명상하기
+       - 아래 CAM ON 버튼을 누르면 캠 버전, 끄면 화면(캠 없는) 버전으로 해요.
+       - 게임 코드는 js/game-restore.js, 디자인은 css/game-restore.css
+       - data-start: 이 페이지에서 처음 보여줄 게임 (meditation)
+       이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
+       헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
+  <main class="page game-restore" data-start="meditation">
+    <div id="root"></div>
+    <!-- 시작 선택창: 캠 켜고 / 캠 없이 (디자인: css/game-common.css 4번 구역, 동작: js/game-common.js 3번 구역) -->
+    <div class="game-start" id="gameStart" data-cam-click=".cam-btn--on">
+      <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
+        <p class="game-start__kick">MEDITATION · CAM CHECK</p>
+        <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
+        <ul class="game-start__list">
+          <li>차분한 음악과 함께 약 1분 동안 호흡 명상을 해요. 이어폰을 권장해요.</li>
+          <li><b>캠 없이 하기</b>: 명상할 장소를 고르고, 방석에 앉아 화면의 단계별 안내에 따라 천천히 호흡해요.</li>
+          <li><b>캠 켜고 하기</b>: 카메라에 비친 나를 바라보며 호흡해요.</li>
+        </ul>
+        <p class="game-start__privacy">캠을 켜면 카메라 권한을 요청해요. 영상은 이 브라우저 화면에만 보이고, 녹화하거나 어디에도 저장·전송하지 않아요. 아래 CAM OFF 버튼으로 언제든 끌 수 있어요.</p>
+        <div class="game-start__btns">
+          <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
+          <button class="game-start__ghost" type="button" data-mode="screen">캠 없이 하기</button>
+          <button class="game-start__go" type="button" data-mode="cam">캠 켜고 하기</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
+  <script type="module" src="../js/game-restore.js?v=20261211a"></script>
+</body>
+</html>

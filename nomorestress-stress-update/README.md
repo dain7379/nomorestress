@@ -1,0 +1,116 @@
+# SUNPLEWE — NO MORE STRESS
+
+스트레스를 기록하고, 유형을 분석하고, 나에게 맞는 해소 방법을 추천해 주는 웹사이트입니다.
+팡치 · 코지 · 도피 · 몰리 네 캐릭터가 스트레스 유형에 맞춰 3D로 등장합니다.
+
+## 페이지
+
+| 메뉴 | 내용 |
+|---|---|
+| **HOME** | 인트로 영상 → `NO MORE STRESS` 타이틀 (START → ANALYZE) |
+| **ANALYZE** | 스트레스 체크 설문 7단계 (가로형 플로우) → `검사결과 확인하러가기` → SOLUTION |
+| **SOLUTION** | 설문 결과 유형 · 상세 분석 01~04 · 추천 해소 유형 |
+| **CHART** | 스트레스 캘린더 + 날짜별 분석 (TYPE · RELEASE · INDEX) |
+| GAME | 준비 중 |
+
+## 스트레스 유형
+
+| 유형 | 추천 해소 | 캐릭터 |
+|---|---|---|
+| 분노표출형 `smash` | SMASH | 팡치 |
+| 감각집중형 `sensory` | SENSORY | 코지 |
+| 기분전환형 `enjoy` | ENJOY | 도피 |
+| 과민반응형 `restore` | RESTORE | 몰리 |
+
+### 설문 → 결과 유형
+
+설문 답변마다 해소 성향 점수(tags)가 붙고, 이를 4가지 유형으로 모아 가장 높은 유형이 결과가 됩니다 (`js/analyze.js`).
+
+| 결과 유형 | 모이는 성향 |
+|---|---|
+| 분노표출형 `smash` | release (에너지 발산) |
+| 감각집중형 `sensory` | touch (감각 집중) + organize (생각 정리) |
+| 기분전환형 `enjoy` | fun (기분 전환) |
+| 과민반응형 `restore` | calm (휴식·진정) + comfort (위로·충전) |
+
+STRESS LEVEL은 설문 6단계 점수를 그대로 씁니다. 답변은 브라우저에 저장되어 새로고침해도 결과가 유지됩니다.
+설문을 하지 않았다면 CHART의 가장 최근 기록을 보여 줍니다.
+
+## 실행
+
+3D 모델(`.glb`)은 브라우저 보안 정책상 **파일을 더블클릭해서 열면 불러올 수 없습니다.** 로컬 서버로 열어 주세요.
+
+```bash
+# 이 폴더에서
+python3 -m http.server 8000
+# → http://localhost:8000
+```
+
+VS Code를 쓴다면 **Live Server** 확장으로 `index.html`을 열어도 됩니다.
+(서버 없이 열면 3D 대신 코드로 만든 기본 캐릭터가 나옵니다.)
+
+### GitHub Pages 배포
+
+1. 저장소에 이 폴더 내용을 그대로 올립니다 (`index.html`이 저장소 최상단에 오도록).
+2. **Settings → Pages → Build and deployment**에서 Source를 `Deploy from a branch`, 브랜치를 `main` / `/ (root)`로 지정합니다.
+3. 잠시 후 `https://<계정>.github.io/<저장소>/`에서 확인할 수 있습니다.
+
+## 폴더 구조
+
+```
+.
+├── index.html              # 페이지 구조 (HOME · SOLUTION · CHART)
+├── css/
+│   ├── style.css           # 전체 스타일
+│   └── analyze.css         # ANALYZE 설문 (#analyze 안에서만 적용)
+├── js/
+│   ├── data.js             # 데이터: 기록 · 유형 · 문구 · 에셋 경로 (ASSETS)
+│   ├── app.js              # 화면: 메뉴 · 인트로 · 캘린더 · 분석 · 결과
+│   ├── analyze.js          # ANALYZE 설문: 질문 · 선택지 · 추천 로직 · 결과 유형 계산
+│   └── characters3d.js     # 3D 캐릭터 (Three.js)
+└── assets/
+    ├── fonts/OkDanDan.woff2          # 옥단단 (한글 11,172자 전체)
+    ├── video/intro.mp4               # HOME 인트로 영상 (1920×1080, H.264)
+    ├── models/                       # 3D 캐릭터 — {캐릭터}-stress(100%) / -relax(0%)
+    │   ├── punchy-stress.glb  punchy-relax.glb   # 팡치
+    │   ├── cozy-stress.glb    cozy-relax.glb     # 코지
+    │   ├── dopi-stress.glb    dopi-relax.glb     # 도피
+    │   └── molly-stress.glb   molly-relax.glb    # 몰리
+    └── images/
+        ├── title-characters.webp     # HOME 타이틀 캐릭터 그룹
+        ├── analyze-character.webp    # ANALYZE 마지막 카드 캐릭터
+        ├── result/*.webp             # SOLUTION 결과 캐릭터 애니메이션 (smash · sensory · enjoy · restore)
+        └── bubbles/*.png             # 캐릭터 말풍선 (smash · sensory · enjoy · restore)
+```
+
+## 수정 가이드
+
+- **결과 유형 바꾸기** — 주소로 `?type=sensory&name=홍길동#solution`,
+  또는 코드에서 `SUNPLEWE_RESULT.render({ type: 'enjoy', name: '홍길동', score: 6.5 })`.
+  지정하지 않으면 CHART의 가장 최근 기록 유형 · 점수를 보여 줍니다.
+- **결과 문구** — `js/data.js`의 `RESULT_TYPES` (상세 01~04, 추천 제목 · 문구 · 버튼 · `href`).
+- **에셋 교체 / 추가** — `js/data.js` 맨 아래 `ASSETS`의 경로만 바꾸면 됩니다.
+  결과 캐릭터 애니메이션은 `ASSETS.resultGif` (경로를 지우면 3D 모델로 대체).
+- **기록 데이터** — `js/data.js`의 `RAW_RECORDS` (예시 데이터). 실제 서비스에서는 `DataService`만 API 호출로 바꾸면 됩니다.
+- **설문 질문 · 선택지 · 추천 활동** — `js/analyze.js` 위쪽 데이터 블록 (`STEPS`, `LEVELS`, `ACTIVITIES`, `COMFORT`).
+
+## 외부 라이브러리 (CDN)
+
+- [Three.js](https://threejs.org/) 0.160.0 — 3D 캐릭터
+- [Pretendard](https://github.com/orioncactus/pretendard) — 본문 글꼴
+
+© 2026 선플달기위원회. All rights reserved.
+
+## 하루 스트레스 게이지 · 게임 이동 메뉴 (2026-12 추가)
+- `js/games-data.js` — 게임 · 카테고리 · 캐릭터 등록부 (게임 id → 카테고리 → 캐릭터 → 변신 영상). game.js 와 게임 화면이 같이 써요.
+- `js/nms-stress.js` + `css/nms-stress.css` — 모든 게임 페이지 `<head>` 에서 불러와요 (nosehair 제외).
+  - 하루 한 번 첫 점수(0~10)를 묻고, localStorage `nms-daily-v1` 에 날짜별로 저장해요.
+  - 점수 조절 숫자는 파일 맨 위 `CONFIG` 에 모여 있어요. 마우스를 움직이기만 해서는 내려가지 않아요.
+  - 오른쪽 위 원형 게이지(10칸) + 캐릭터 변신 영상(10점 = 첫 장면, 0점 = 마지막 장면), 아래 ▼ 로 게임 이동 메뉴.
+  - 게임이 겹치는 자리는 `css/nms-stress.css` 맨 아래 '게임별 자리 조정' 에서 고쳐요.
+  - 게임에서 직접 알리고 싶으면 `NMS.track('progress')` / `NMS.track('complete')`.
+  - 캠은 게임이 이미 켠 영상만 64×48 로 줄여 움직임 양만 계산해요. 영상은 저장 · 전송하지 않아요.
+- 오늘의 캐릭터: 설문 결과(SOLUTION)를 받으면 `js/app.js` 가 localStorage `nms-today-char` 에 저장하고, 게이지는 하루 동안 그 캐릭터를 보여 줘요. (오늘 검사를 안 했으면 가장 최근 결과의 추천 유형 캐릭터, 그것도 없으면 그날 처음 플레이한 게임의 캐릭터로 고정)
+- `analysis-loading.html` — 플레이한 캐릭터 영상 + 데이터가 준비되면 `analysis.html` 로 이동.
+- 분석 결과는 CHART(index.html#chart)와 합쳤어요. `js/nms-chart-bridge.js` 가 게임 기록(localStorage `nms-reports`)을 CHART 기록으로 바꿔 넣어요. (`analysis.html` 은 CHART 로 보내 주는 주소만 남겼어요)
+- 캐릭터 영상: `assets/video/char/{pangchi,kozi,dopi,molly}-{gauge,full}.mp4`

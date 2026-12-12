@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANALYZING · NO MORE STRESS</title>
+  <link rel="stylesheet" href="css/game-common.css">
+  <link rel="stylesheet" href="css/analysis.css?v=20261212j">
+</head>
+<body class="al">
+
+  <!-- 분석 로딩 화면
+       - 오늘 플레이한 게임의 캐릭터 영상을 '스트레스 받은 모습 → 편안한 모습' 순서로 보여 줘요.
+       - 분석 데이터(js/nms-stress.js 의 NMS.finalizeForAnalysis)가 실제로 준비되고,
+         캐릭터 영상이 한 번씩 재생된 뒤에 analysis.html 로 넘어가요. (일부러 기다리게 하는 시간은 없어요) -->
+  <main class="al-page">
+    <div class="al-stage" id="stage" aria-hidden="true"></div>
+    <h1 class="al-title font-display">ANALYZING YOUR JOURNEY</h1>
+    <p class="al-sub">Gathering your moments, movements, and progress...</p>
+    <p class="al-msg" id="msg" role="status" aria-live="polite">오늘의 플레이 기록을 모으고 있어요</p>
+    <div class="al-bar" role="progressbar" aria-label="분석 진행" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="bar"><span></span></div>
+    <p class="al-dots" aria-hidden="true"><i></i><i></i><i></i></p>
+  </main>
+
+  <script src="js/games-data.js"></script>
+  <script src="js/game-common.js"></script>
+  <script src="js/nms-stress.js?v=20261212j"></script>
+  <script src="js/analysis-loading.js?v=20261212j"></script>
+</body>
+</html>
