@@ -4,7 +4,6 @@
    목차
    1. 게임 원래 디자인 (모두 .game-paper 안에서만 적용돼요)
    2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
-   3. 하단 MENU 자리 조정 (오른쪽 아래 MENU 와 겹치지 않게)
    원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요 · 게임 자체 헤더 · 메뉴 디자인을 뺐어요
    ============================================================= */
 
@@ -181,15 +180,3 @@ body:has(.game-paper) .side-nav {
   transition: transform .45s var(--ease-out);
 }
 body:has(.game-paper) .side-nav.is-open { transform: none; }
-
-
-/* ---------- 3. 하단 MENU 자리 조정 (css/nms-ui.css 와 같이 써요) ---------- */
-/* RESET · CHANGE 버튼은 BACK 옆(왼쪽)으로 · 종이 이름은 화면 정중앙 */
-/* 윗줄이 오른쪽 위 스트레스 게이지 앞에서 끝나게 (겹치면 게이지가 윗줄 전체를 아래로 밀어내요) */
-body.nmsm-on .game-paper .hud{right:var(--nmsm-dock-space)}
-.game-paper .hud .l{flex-wrap:wrap;align-items:center}
-.game-paper .hud .pname{justify-self:center;text-align:center}
-@media (max-width:700px){
-.game-paper .hud .l{grid-column:1 / -1}
-.game-paper .hud .r{display:none}
-}

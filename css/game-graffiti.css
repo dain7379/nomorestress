@@ -4,7 +4,6 @@
    목차
    1. 게임 원래 디자인 (모두 .game-graffiti 안에서만 적용돼요)
    2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
-   3. 하단 MENU 자리 조정 (오른쪽 아래 MENU 와 겹치지 않게)
    원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요 · 게임 자체 헤더 · 메뉴 디자인을 뺐어요
    ============================================================= */
 
@@ -228,32 +227,3 @@ body:has(.game-graffiti) .side-nav {
   transition: transform .45s var(--ease-out);
 }
 body:has(.game-graffiti) .side-nav.is-open { transform: none; }
-
-
-/* ---------- 3. 하단 MENU 자리 조정 (css/nms-ui.css 와 같이 써요) ---------- */
-/* 도구 · 색 · 옵션을 MENU 메뉴로 옮겨 벽 화면을 넓게 */
-body.nmsm-on .game-graffiti .studio{--gf-side:68px;grid-template-columns:var(--gf-side) minmax(0,1fr);grid-template-rows:minmax(0,1fr) var(--nmsm-tab-h)}
-body.nmsm-on .game-graffiti .studio .wallbox{grid-column:2;grid-row:1 / -1}
-.game-graffiti .studio:not(.cam) .wallbox{display:block;padding:0;overflow:hidden}
-.game-graffiti .studio:not(.cam) #view{position:absolute;border-radius:0;box-shadow:none}
-body.nmsm-on .game-graffiti .studio:not(.cam) .topbar{grid-column:1;grid-row:1 / -1;display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:10px;
-  height:auto;padding:14px 0;border-bottom:0;border-right:2px solid var(--ink);overflow-y:auto;scrollbar-width:none}
-body.nmsm-on .game-graffiti .studio .lname{flex-direction:column;align-items:center;gap:0;padding:8px 0;width:44px;border-top:1.5px dashed rgba(58,51,69,.3);border-bottom:1.5px dashed rgba(58,51,69,.3)}
-body.nmsm-on .game-graffiti .studio .lname b,body.nmsm-on .game-graffiti .studio .lname .cam-badge{display:none}
-body.nmsm-on .game-graffiti .studio .acts{display:flex;flex-direction:column;align-items:center;gap:8px}
-body.nmsm-on .game-graffiti .studio .topbar .cbtn,body.nmsm-on .game-graffiti .studio .acts #clearBtn{font-size:0!important;gap:0;justify-content:center!important;padding:0!important;width:44px!important;height:44px!important;border-radius:50%;flex:none}
-body.nmsm-on .game-graffiti .studio .topbar .cbtn svg{display:block!important;width:18px;height:18px}
-body.nmsm-on .game-graffiti .studio .acts #saveBtn{margin-top:4px}
-body.nmsm-on .game-graffiti .studio.cam .topbar{right:auto;bottom:auto;width:64px;height:auto;display:flex!important;flex-direction:column;align-items:center;gap:8px;padding:10px 0}
-body.nmsm-on .game-graffiti #optBtn{display:none!important}
-.game-graffiti .nms-sec-b .tools{flex-direction:row!important;flex-wrap:wrap;gap:6px!important;padding:0!important;border:0!important;background:none!important;overflow:visible!important;width:100%}
-.game-graffiti .nms-sec-b .tools .tool{width:62px}
-.game-graffiti .nms-sec-b .colorbar .cl{display:none}
-.game-graffiti .nms-sec-b .colorbar{flex-wrap:wrap;height:auto!important;padding:0!important;border:0!important;background:none!important;overflow:visible!important;width:100%;gap:8px!important}
-.game-graffiti .nms-sec-b .panel{display:flex!important;width:100%;padding:0!important;border:0!important;background:none!important;overflow:visible!important;max-height:none!important}
-.game-graffiti .nms-sec-b #sndBtn{height:36px}
-@media (max-width:700px){
-body.nmsm-on .game-graffiti .studio{--gf-side:60px}
-body.nmsm-on .game-graffiti .studio .topbar .cbtn,body.nmsm-on .game-graffiti .studio .acts #clearBtn{width:40px!important;height:40px!important}
-body.nmsm-on .game-graffiti .studio.cam .topbar{width:58px}
-}

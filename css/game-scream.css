@@ -4,7 +4,6 @@
    목차
    1. 게임 원래 디자인 (모두 .game-scream 안에서만 적용돼요)
    2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
-   3. 하단 MENU 자리 조정 (오른쪽 아래 MENU 와 겹치지 않게)
    원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요 · 게임 자체 헤더 · 메뉴 디자인을 뺐어요
    ============================================================= */
 
@@ -259,20 +258,3 @@ body:has(.game-scream) .side-nav {
   transition: transform .45s var(--ease-out);
 }
 body:has(.game-scream) .side-nav.is-open { transform: none; }
-
-
-/* ---------- 3. 하단 MENU 자리 조정 (css/nms-ui.css 와 같이 써요) ---------- */
-body.nmsm-on .game-scream .hud-r{right:var(--nmsm-dock-space)}
-body.nmsm-on .game-scream .stage.on-title .mic-btn{bottom:calc(var(--nmsm-tab-h) + 14px)}
-@media (max-width:900px){
-body.nmsm-on .game-scream .stage.cam-live .cam-dock{bottom:calc(var(--nmsm-tab-h) + 8px)}
-}
-.game-scream .nms-sec-b .fxsel{height:36px}
-.game-scream .nms-sec-b .fxsel button{height:34px;padding:0 14px}
-.game-scream .nms-sec-b [data-sound]{height:36px;padding:0 14px}
-/* PAUSE 버튼: 점수 UI 옆 */
-.game-scream .hud-l #pauseBtn{margin-left:4px;height:auto;min-height:0;align-self:stretch;padding:0 14px;font-size:12px}
-@media (max-width:700px){
-.game-scream .hud-l{max-width:calc(100vw - 32px)!important}
-.game-scream .hud-l #pauseBtn{padding:0 10px;font-size:10px;margin-left:2px}
-}

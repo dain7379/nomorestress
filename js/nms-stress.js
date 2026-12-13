@@ -516,41 +516,18 @@
   }
   function updateCamDot() { if (el.cam) el.cam.hidden = !camLive(); }
 
-  /* 첫 점수 묻기 (하루에 한 번) */
+  /* 첫 점수 (하루에 한 번 · 설문 점수 또는 5점) */
   function surveyLevel() {
     try { var a = JSON.parse(localStorage.getItem('nms-survey-v1')); if (a && a.level != null) return Math.max(0, Math.min(10, Math.round(+a.level))); } catch (e) {}
     return null;
   }
+  /* 점수를 묻는 창 없이 바로 시작해요: 오늘 설문 점수가 있으면 그 점수, 없으면 5점 */
   function askInitial() {
-    if (document.getElementById('nmsAsk')) return;
-    var pre = surveyLevel(), pick = pre == null ? 5 : pre;
-    var box = document.createElement('div');
-    box.className = 'nms-ui nms-modal'; box.id = 'nmsAsk';
-    box.innerHTML =
-      '<div class="nms-card nms-card--ask" role="dialog" aria-modal="true" aria-labelledby="nmsAskT">' +
-      '  <h2 class="nms-display" id="nmsAskT">지금 스트레스는 몇 점인가요?</h2>' +
-      '  <p class="nms-card__lead">오늘 처음 한 번만 물어볼게요. 고른 점수에서 시작해서, 게임을 할수록 게이지가 조금씩 초록색으로 바뀌어요.</p>' +
-      '  <div class="nms-scale" role="radiogroup" aria-label="스트레스 점수 0~10">' +
-        Array.from({ length: 11 }, function (_, i) { return '<button type="button" role="radio" aria-checked="' + (i === pick) + '" data-v="' + i + '"' + (i === pick ? ' class="is-on"' : '') + '>' + i + '</button>'; }).join('') +
-      '  </div>' +
-      '  <div class="nms-scale__ends"><span>0 · 아주 편안해요</span><span>10 · 극심한 스트레스</span></div>' +
-      (pre != null ? '  <p class="nms-card__hint">설문에서 고른 점수(' + pre + '점)를 먼저 골라 두었어요.</p>' : '') +
-      '  <button type="button" class="nms-btn nms-btn--lime nms-display" id="nmsAskGo">이 점수로 시작하기</button>' +
-      '  <p class="nms-card__note">스스로 고른 점수와 플레이 활동으로 추정한 휴식 지표예요. 의학적인 측정이 아니에요.</p>' +
-      '</div>';
-    document.body.appendChild(box);
-    box.querySelector('.nms-scale').addEventListener('click', function (e) {
-      var b = e.target.closest('button[data-v]'); if (!b) return;
-      pick = +b.dataset.v;
-      box.querySelectorAll('.nms-scale button').forEach(function (x) { var on = x === b; x.classList.toggle('is-on', on); x.setAttribute('aria-checked', on); });
-    });
-    box.querySelector('#nmsAskGo').addEventListener('click', function () {
-      session = newSession(pick);
-      startGameVisit();
-      save(); box.remove();
-      shown.score = null; vid.current = null; render();
-    });
-    setTimeout(function () { var b = box.querySelector('.is-on'); if (b) b.focus(); }, 50);
+    var pre = surveyLevel();
+    session = newSession(pre == null ? 5 : pre);
+    startGameVisit();
+    save();
+    shown.score = null; vid.current = null; render();
   }
 
   /* 끝내기 팝업 */
