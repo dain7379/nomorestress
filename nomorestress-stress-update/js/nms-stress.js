@@ -564,9 +564,9 @@
        zero   : 스트레스가 0 이 되었을 때 — 게임 화면마다 한 번 */
     if (trigger === 'leave') trigger = 'played';
     if (trigger === 'zero' && visit.zeroAsked) return false;
-    if (trigger === 'played' && (visit.asked || !visitPlayed())) return false;
+    if (trigger === 'played' && (visit.asked || !visitPlayed() || firstGameAsked())) return false;
     if (trigger === 'zero') { visit.zeroAsked = true; visit.asked = true; }
-    if (trigger === 'played') visit.asked = true;
+    if (trigger === 'played') { visit.asked = true; markFirstGameAsked(); }
     session.popup.shown = true; session.popup.trigger = trigger; session.popup.at = Date.now(); dirty = true; save();
     pendingLeave = href || null;
     var title = trigger === 'zero' ? '오늘의 스트레스를 모두 풀었어요!' : '오늘의 스트레스 풀기 여기까지 할까요?';
@@ -667,8 +667,26 @@
 
   /* 브라우저 '뒤로' 버튼으로 나갈 때도 한 번 물어봐요 */
   var trapArmed = false;
+  /* '분석 차트 볼까요?' 는 솔루션(검사 결과)을 받고 처음 끝낸 게임에서만 한 번 물어봐요.
+     새로 검사해서 솔루션을 다시 받으면 그다음 첫 게임에서 다시 한 번 물어봐요.
+     (솔루션을 받은 기록이 없으면 하루에 한 번) */
+  function solutionKey() {
+    try {
+      var a = JSON.parse(localStorage.getItem('nms-today-char'));
+      if (a && a.surveyAt) return 'survey-' + a.surveyAt;
+      if (a && a.char) return 'sol-' + a.date + '-' + a.char;
+    } catch (e) {}
+    return 'day-' + today();
+  }
+  function firstGameAsked() {
+    try { return localStorage.getItem('nms-first-game-asked') === solutionKey(); } catch (e) { return false; }
+  }
+  function markFirstGameAsked() {
+    try { localStorage.setItem('nms-first-game-asked', solutionKey()); } catch (e) {}
+  }
+
   function armBackTrap() {
-    if (trapArmed || !session || visit.asked) return;
+    if (trapArmed || !session || visit.asked || firstGameAsked()) return;
     trapArmed = true;
     try { history.pushState({ nmsTrap: 1 }, '', location.href); } catch (e) { trapArmed = false; }
   }
