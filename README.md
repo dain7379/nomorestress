@@ -100,3 +100,17 @@ VS Code를 쓴다면 **Live Server** 확장으로 `index.html`을 열어도 됩�
 - [Pretendard](https://github.com/orioncactus/pretendard) — 본문 글꼴
 
 © 2026 선플달기위원회. All rights reserved.
+
+## 하루 스트레스 게이지 · 게임 이동 메뉴 (2026-12 추가)
+- `js/games-data.js` — 게임 · 카테고리 · 캐릭터 등록부 (게임 id → 카테고리 → 캐릭터 → 변신 영상). game.js 와 게임 화면이 같이 써요.
+- `js/nms-stress.js` + `css/nms-stress.css` — 모든 게임 페이지 `<head>` 에서 불러와요 (nosehair 제외).
+  - 하루 한 번 첫 점수(0~10)를 묻고, localStorage `nms-daily-v1` 에 날짜별로 저장해요.
+  - 점수 조절 숫자는 파일 맨 위 `CONFIG` 에 모여 있어요. 마우스를 움직이기만 해서는 내려가지 않아요.
+  - 오른쪽 위 원형 게이지(10칸) + 캐릭터 변신 영상(10점 = 첫 장면, 0점 = 마지막 장면), 아래 ▼ 로 게임 이동 메뉴.
+  - 게임이 겹치는 자리는 `css/nms-stress.css` 맨 아래 '게임별 자리 조정' 에서 고쳐요.
+  - 게임에서 직접 알리고 싶으면 `NMS.track('progress')` / `NMS.track('complete')`.
+  - 캠은 게임이 이미 켠 영상만 64×48 로 줄여 움직임 양만 계산해요. 영상은 저장 · 전송하지 않아요.
+- 오늘의 캐릭터: 설문 결과(SOLUTION)를 받으면 `js/app.js` 가 localStorage `nms-today-char` 에 저장하고, 게이지는 하루 동안 그 캐릭터를 보여 줘요. (오늘 검사를 안 했으면 가장 최근 결과의 추천 유형 캐릭터, 그것도 없으면 그날 처음 플레이한 게임의 캐릭터로 고정)
+- `analysis-loading.html` — 플레이한 캐릭터 영상 + 데이터가 준비되면 `analysis.html` 로 이동.
+- 분석 결과는 CHART(index.html#chart)와 합쳤어요. `js/nms-chart-bridge.js` 가 게임 기록(localStorage `nms-reports`)을 CHART 기록으로 바꿔 넣어요. (`analysis.html` 은 CHART 로 보내 주는 주소만 남겼어요)
+- 캐릭터 영상: `assets/video/char/{pangchi,kozi,dopi,molly}-{gauge,full}.mp4`

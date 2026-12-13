@@ -4,6 +4,7 @@
    목차
    1. 게임 원래 디자인 (모두 .game-shred 안에서만 적용돼요)
    2. 사이트에 맞추는 설정 (헤더 높이 · 글꼴 · 메뉴 배경)
+   3. 하단 MENU 자리 조정 (오른쪽 아래 MENU 와 겹치지 않게)
    원래 파일에서 바꾼 곳: 파일 안에 들어 있던 글꼴을 빼고 사이트 글꼴(OkDandan · Pretendard)을 써요
    ============================================================= */
 
@@ -287,3 +288,17 @@ body:has(.game-shred) .side-nav {
   transition: transform .45s var(--ease-out);
 }
 body:has(.game-shred) .side-nav.is-open { transform: none; }
+
+
+/* ---------- 3. 하단 MENU 자리 조정 (css/nms-ui.css 와 같이 써요) ---------- */
+/* OBJECTS 창을 왼쪽으로 · 상태 칩(IDLE · 대기) 숨김 */
+body.nmsm-on .game-shred .play{grid-template-columns:var(--sideW,clamp(220px,19vw,280px)) minmax(0,1fr)}
+body.nmsm-on .game-shred .side{order:-1;border-left:0;border-right:2px solid var(--ink)}
+body.nmsm-on .game-shred #stateChip{display:none!important}
+@media (max-width:900px){
+body.nmsm-on .game-shred .ar-bar{bottom:calc(var(--nmsm-tab-h) + 8px)}
+}
+.game-shred .nms-sec-b .snd{height:40px}
+.game-shred .nms-sec-b .side-foot{width:100%;padding:0;border:0}
+/* OBJECTS 창이 왼쪽으로 옮겨져서, 게이지 자리를 비우던 위쪽 여백은 필요 없어요 */
+html[data-nms-game="shred"] body.nmsm-on .game-shred .side{padding-top:0}

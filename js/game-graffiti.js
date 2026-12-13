@@ -1091,10 +1091,10 @@ function onGameResult(result) {
       DPR = Math.min(2, window.devicePixelRatio || 1, 3200 / w);
       view.width = Math.round(w * DPR); view.height = Math.round(h * DPR); dirty = true; return;
     }
-    const cs = getComputedStyle(box), pw = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), ph = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    const w = Math.max(100, Math.min(pw, ph * WW / WH)), h = w * WH / WW;
-    DPR = Math.min(2, window.devicePixelRatio || 1);
-    view.style.width = w + "px"; view.style.height = h + "px";
+    // 일반 모드: 벽(배경)을 화면 전체에 꽉 채움 (cover · 비율 유지, 넘치는 가장자리만 잘림)
+    const bw = box.clientWidth, bh = box.clientHeight, sc = Math.max(bw / WW, bh / WH), w = WW * sc, h = WH * sc;
+    Object.assign(view.style, { width: w + "px", height: h + "px", left: (bw - w) / 2 + "px", top: (bh - h) / 2 + "px" });
+    DPR = Math.min(2, window.devicePixelRatio || 1, 3200 / w);
     view.width = Math.round(w * DPR); view.height = Math.round(h * DPR);
     dirty = true;
   }

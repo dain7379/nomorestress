@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NO MORE STRESS · PUNCHING BAG GAME</title>
+<!-- 하루 스트레스 게이지 · 게임 이동 메뉴 (모든 게임 공통, 게임 스크립트보다 먼저) -->
+<link rel="stylesheet" href="../css/nms-stress.css?v=20261213a">
+<script src="../js/games-data.js?v=20261213a"></script>
+<script src="../js/nms-stress.js?v=20261213a"></script>
 <style>/* ===== NO MORE STRESS — PUNCHING BAG GAME =====
    상단바 UI · 폰트 규칙은 SCREAM OUT과 동일 (OkDanDan = 타이틀·숫자 / Pretendard = 본문) */
 @font-face{font-family:"OkDanDan";src:url("../assets/fonts/OkDanDan.woff2") format("woff2");font-weight:100 900;font-display:block}
-@font-face{font-family:"Pretendard";src:url("../assets/fonts/Pretendard-100-500.woff2") format("woff2");font-weight:100 500;font-display:block}
-@font-face{font-family:"Pretendard";src:url("../assets/fonts/Pretendard-600-900.woff2") format("woff2");font-weight:600 900;font-display:block}
+@font-face{font-family:"Pretendard";src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2") format("woff2");font-weight:100 500;font-display:block}
+@font-face{font-family:"Pretendard";src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2") format("woff2");font-weight:600 900;font-display:block}
+
+
 :root{
   --font-display:"OkDanDan",sans-serif; --font-body:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
   --bg:#F2F0E8; --ink:#3A3345; --lav:#ACA0CC; --lime:#BDF162; --pink:#F4A6B8; --muted:#8B858C;
@@ -210,6 +216,11 @@ button{font:inherit;color:inherit;cursor:pointer}
 
 /* STOP 버튼: PAUSE(어두운 외곽선)와 구분되는 빨간 버튼 */
 .hud-btns{display:flex;gap:6px;pointer-events:auto}
+/* PAUSE · STOP: 왼쪽 점수 바 바로 옆으로 정렬 */
+.hud{justify-content:flex-start;align-items:center}
+.hud .grp{align-items:center}
+.hud-btns{margin-left:4px;align-items:center;flex:none}
+@media (max-width:700px){.hud{flex-wrap:wrap;row-gap:6px}.hud .grp{flex-wrap:nowrap}.hud-btns{margin-left:0}}
 .cbtn.stop{background:var(--red);color:#fff;border-color:var(--char);display:inline-flex;align-items:center;gap:7px;padding:0 16px;box-shadow:0 3px 0 var(--char)}
 .cbtn.stop i{width:10px;height:10px;border-radius:2px;background:#fff}
 .cbtn.stop:hover{filter:brightness(1.08)}.cbtn.stop:active{transform:translateY(2px);box-shadow:0 1px 0 var(--char)}
@@ -263,6 +274,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 .privacy{font-size:12.5px;padding:9px 12px}
 .sv-ends{max-width:420px;margin-top:8px;font-size:12px;color:#8b858c}
 .cam-prev .st{text-align:center;font-size:11px}
+</style>
+<link rel="stylesheet" href="../css/nms-ui.css?v=20261213b">
+<style id="nms-ui-game">
+/* 하단 MENU · 이 게임 전용 자리 조정 */
+body.nmsm-on #hud{right:var(--nmsm-dock-space)}
+/* 오른쪽 하단 MENU 탭 위로 웹캠 미리보기 올림 */
+body.nmsm-on .cam-prev{bottom:calc(var(--nmsm-tab-h) + 14px)}
 </style>
 </head>
 <body>
@@ -1780,6 +1798,10 @@ visibleRigs();
 requestAnimationFrame(frame);
 window.BAG = { S, rigs, setHands: l => handsOverride = l, feed: (l, t) => { handsOverride = l; webcamInput(t); }, punchAt: (x, y, p = .8) => click(x, y, p, null), CONFIG, win: () => { S.score = goalScore(); endGame("goal"); }, stop: () => endGame("stop") }; // 테스트 · 디버그용
 })();
+</script>
+<script src="../js/nms-ui.js?v=20261213b"></script>
+<script>
+NMSUI.init({"current": "boxing", "sections": [{"label": "SOUND", "proxy": ["#soundBtn"]}, {"label": "WEBCAM · HAND CAM", "move": ["#camToggle"]}], "titles": ["#mainScreen", "#selectScreen", "#camBox", "#countBox"]});
 </script>
 </body>
 </html>

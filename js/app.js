@@ -502,12 +502,20 @@ $('#skipIntro').addEventListener('click', finishIntro);
    ========================================================= */
 const LEVEL_WORD = { low: '낮은편', mod: '보통', high: '높은편', vhigh: '매우 높은편' };
 let currentResult = null;
-function renderResult({ type = 'smash', name = USER.name, score = null } = {}) {
+function renderResult({ type = 'smash', name = USER.name, score = null, assign = false, surveyAt = null } = {}) {
   type = RESULT_ALIAS[type] || type;
   const T = RESULT_TYPES[type], S = STRESS_TYPES[type];
   if (!T || !S) { console.error(`[result] 알 수 없는 유형: "${type}" — 사용 가능: ${Object.keys(RESULT_TYPES).join(', ')}`); return; }
   currentResult = { type, name, score };
   try { localStorage.setItem('nms-rec-type', S.release); } catch (e) {}   // [GAME 이식] GAME 메인이 추천 유형(SMASH 등)을 먼저 보여주도록 저장
+  try {   // [GAME 이식] 오늘의 캐릭터 — 게임 화면의 스트레스 게이지가 하루 동안 이 캐릭터를 보여줘요
+    const GAUGE_CHAR = { punchy: 'pangchi', cozy: 'kozi', dopi: 'dopi', holly: 'molly' };
+    const d = new Date(), p = n => (n < 10 ? '0' : '') + n;
+    const today = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    let had = null; try { had = JSON.parse(localStorage.getItem('nms-today-char')); } catch (e) {}
+    // 설문을 마쳐 결과를 받았을 때(assign)만 배정해요. 그냥 메인을 다시 열었을 때는 오늘 배정이 없을 때만.
+    if (GAUGE_CHAR[S.char] && (assign === true || (assign === 'ifEmpty' && !(had && had.date === today)))) localStorage.setItem('nms-today-char', JSON.stringify({ date: today, char: GAUGE_CHAR[S.char], type, level: assign === true ? score : (had && had.level), surveyAt: assign === true ? surveyAt : (had && had.surveyAt) }));
+  } catch (e) {}
   const fill = str => String(str || '').replaceAll('{name}', name);
   $('#arName').textContent = name;
   $('#arType').textContent = S.ko;
@@ -586,7 +594,8 @@ selectDate(state.selected, { instant: true });
   renderResult({
     type: q.get('type') || (latest ? latest.stype : 'smash'),
     name: q.get('name') || USER.name,
-    score: q.get('score') !== null ? Number(q.get('score')) : (q.get('type') ? null : latest && latest.score)
+    score: q.get('score') !== null ? Number(q.get('score')) : (q.get('type') ? null : latest && latest.score),
+    assign: !q.get('type') && latest && !latest.fromGames && DataService.latestUntil(TODAY_KEY) === TODAY_KEY ? 'ifEmpty' : false   // 오늘 기록이 있으면 오늘의 캐릭터로
   });
 }
 showPage({ '#analyze': 'analyze', '#chart': 'chart', '#solution': 'solution' }[location.hash] || 'home');

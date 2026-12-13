@@ -506,10 +506,11 @@ function surveyType(a){
 const surveyDone = a => STEPS.every(s => s.type === "final" || a[s.key] != null);
 function applyResult(){
   if (!surveyDone(answers) || typeof renderResult !== "function") return false;
-  renderResult({ type: surveyType(answers), name: (typeof USER !== "undefined" && USER.name) || "OO", score: answers.level });
+  renderResult({ type: surveyType(answers), name: (typeof USER !== "undefined" && USER.name) || "OO", score: answers.level, assign: true, surveyAt: answers.doneAt || null });
   return true;
 }
 function goToResult(){
+  answers.doneAt = Date.now(); save();   // [GAME 이식] 검사를 마친 시각 — 게임 게이지가 오늘 고른 스트레스 점수로 시작해요
   if (!applyResult()) return;
   const sol = document.getElementById("solution"); if (sol) sol.scrollTop = 0;
   showPage("solution");

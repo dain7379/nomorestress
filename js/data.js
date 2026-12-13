@@ -313,6 +313,7 @@ const DataService = (() => {
   const store = new Map(RAW_RECORDS.map(r => [r[0], buildRecord(r)]));
   return {
     getRecord: key => store.get(key) || null,
+    put: rec => store.set(rec.date, rec),   // 게임 기록을 넣을 때 (js/nms-chart-bridge.js)
     getMonth: (y, m) => {
       const prefix = `${y}-${String(m + 1).padStart(2, '0')}-`;
       return [...store.values()].filter(r => r.date.startsWith(prefix)).sort((a, b) => a.date.localeCompare(b.date));

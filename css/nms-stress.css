@@ -1,0 +1,134 @@
+/* =============================================================
+   NO MORE STRESS — 하루 스트레스 게이지 디자인 (js/nms-stress.js 와 짝꿍)
+   글꼴 규칙: 큰 제목 · 카테고리 이름 = 옥단단체 / 설명 · 작은 글자 · 숫자 = Pretendard
+   ============================================================= */
+@font-face { font-family: 'NMS Display'; src: url('../assets/fonts/OkDanDan.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'NMS Body'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'NMS Body'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Medium.woff2') format('woff2'); font-weight: 500; font-display: swap; }
+@font-face { font-family: 'NMS Body'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'NMS Body'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2') format('woff2'); font-weight: 700; font-display: swap; }
+
+:root {
+  --nms-ink: #3A3345; --nms-cream: #F2F0E8; --nms-lav: #ACA0CC; --nms-lime: #BDF162; --nms-btn-lime: #C9F073;
+  --nms-d: clamp(84px, 7.4vw, 124px);          /* 원형 게이지 지름 */
+  --nms-top: 0px;
+  --nms-gap: clamp(12px, 1.6vw, 26px);
+  --nms-reserve: calc(var(--nms-d) + var(--nms-gap) + 14px);   /* 오른쪽에 비워 둘 너비 */
+  --nms-reserve-h: calc(var(--nms-d) * 1.55 + 22px);          /* 게이지 + 메뉴 손잡이 높이 */                               /* 헤더 아래 시작점 (스크립트가 채워요) */
+  --nms-body: 'NMS Body', 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --nms-display: 'NMS Display', 'OkDanDan', 'OkDandan', sans-serif;
+}
+.nms-ui, .nms-ui * { box-sizing: border-box; }
+.nms-display { font-family: var(--nms-display); font-weight: 400; }
+.nms-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ---------- 게이지 + 이동 메뉴 ---------- */
+.nms-hud { position: fixed; z-index: 45; right: clamp(12px, 1.6vw, 26px); top: calc(var(--nms-top) + clamp(10px, 1.2vw, 18px)); width: var(--nms-d); font-family: var(--nms-body); color: #fff; }
+.nms-gauge { position: relative; z-index: 2; cursor: pointer; width: var(--nms-d); height: var(--nms-d); border-radius: 50%; filter: drop-shadow(0 6px 16px rgba(20, 16, 30, .28)); }
+.nms-gauge.is-bump { animation: nmsBump .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes nmsBump { 40% { transform: scale(1.06); } }
+.nms-face { position: absolute; inset: 8.5%; border-radius: 50%; overflow: hidden; background: var(--nms-cream); }
+.nms-face video { display: block; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.nms-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.nms-seg { fill: none; stroke: var(--nms-lav); stroke-width: 8.5; transition: stroke .5s ease; }
+.nms-segfill { fill: none; stroke: var(--nms-lime); stroke-width: 8.5; transition: stroke-dasharray .8s ease; }
+.nms-knob { fill: #fff; filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, .25)); transition: cx .6s ease, cy .6s ease; }
+.nms-cam { position: absolute; left: -4px; bottom: 6%; padding: 3px 7px 3px 16px; border-radius: 99px; background: rgba(30, 26, 40, .78); font-size: 10px; font-weight: 700; letter-spacing: .08em; color: #fff; }
+.nms-cam::before { content: ''; position: absolute; left: 6px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; background: #FF5A4E; animation: nmsBlink 1.6s infinite; }
+@keyframes nmsBlink { 50% { opacity: .3; } }
+
+.nms-drop { position: absolute; z-index: 1; left: 9%; right: 9%; top: calc(var(--nms-d) / 2); border-radius: 0 0 999px 999px; border: 1px solid rgba(255, 255, 255, .45); border-top: 0;
+  background: rgba(88, 88, 88, .82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 10px 24px rgba(10, 8, 20, .25); }
+.nms-drop__toggle { display: flex; flex-direction: column; align-items: center; gap: 5px; width: 100%; padding: calc(var(--nms-d) / 2 + var(--nms-d) * .1) 4px calc(var(--nms-d) * .12); border: 0; background: none; color: #fff; cursor: pointer; font: inherit; }
+.nms-drop__level { display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; max-width: 100%; line-height: 1; white-space: nowrap; color: #fff; }
+.nms-drop__level small { flex: 0 0 100%; margin-bottom: 2px; font-size: max(7px, calc(var(--nms-d) * .07)); font-weight: 600; letter-spacing: .02em; opacity: .85; }
+.nms-drop__level b { font-size: calc(var(--nms-d) * .15); font-weight: 700; }
+.nms-drop__level i { font-style: normal; font-size: calc(var(--nms-d) * .085); font-weight: 600; opacity: .85; }
+.nms-tri { width: calc(var(--nms-d) * .15); height: auto; fill: #fff; transition: transform .35s ease; }
+.nms-drop.is-open .nms-tri { transform: rotate(180deg); }
+.nms-drop__body { max-height: 0; overflow: hidden; padding: 0 4px; text-align: center; transition: max-height .45s cubic-bezier(.2, .8, .2, 1), padding .45s; }
+.nms-drop.is-open .nms-drop__body { max-height: min(72vh, 620px); overflow-y: auto; padding: calc(var(--nms-d) / 2 + var(--nms-d) * .16) 4px calc(var(--nms-d) * .1); overscroll-behavior: contain; scrollbar-width: none; }
+.nms-drop.is-open .nms-drop__body::-webkit-scrollbar { display: none; }
+.nms-drop.is-open .nms-drop__toggle { padding-top: calc(var(--nms-d) * .12); padding-bottom: calc(var(--nms-d) * .14); }
+/* 지금 플레이 중인 카테고리 이름은 초록색 */
+.nms-drop__cat { margin: 0 0 calc(var(--nms-d) * .1); font-size: calc(var(--nms-d) * .155); line-height: 1; letter-spacing: .02em; color: var(--nms-lime); }
+.nms-drop__games, .nms-drop__cats { list-style: none; margin: 0; padding: 0; }
+.nms-drop__games a { display: block; padding: calc(var(--nms-d) * .035) 0; color: rgba(255, 255, 255, .62); font-size: max(10px, calc(var(--nms-d) * .096)); font-weight: 500; line-height: 1.3; text-decoration: none; word-break: keep-all; border-radius: 8px; }
+.nms-drop__games a:hover, .nms-drop__games a:focus-visible { color: #fff; background: rgba(255, 255, 255, .08); }
+.nms-drop__games a.is-cur { color: #fff; font-weight: 700; font-size: max(10.5px, calc(var(--nms-d) * .106)); }
+.nms-drop__cats { margin-top: calc(var(--nms-d) * .14); }
+.nms-drop__cats a { display: block; padding: calc(var(--nms-d) * .07) 0; color: rgba(255, 255, 255, .55); font-size: calc(var(--nms-d) * .13); line-height: 1; letter-spacing: .02em; text-decoration: none; }
+.nms-drop__cats a:hover, .nms-drop__cats a:focus-visible { color: #fff; }
+.nms-hud a:focus-visible, .nms-hud button:focus-visible { outline: 2px solid var(--nms-lime); outline-offset: 2px; }
+
+/* ---------- 카드 (첫 점수 · 끝내기 팝업) ---------- */
+.nms-modal { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 20px; background: rgba(24, 20, 32, .5); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: nmsFade .35s ease both; font-family: var(--nms-body); color: var(--nms-ink); }
+@keyframes nmsFade { from { opacity: 0; } }
+.nms-card { width: min(640px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: clamp(26px, 3.4vw, 46px) clamp(20px, 3.4vw, 52px); border: 3px solid var(--nms-ink); border-radius: clamp(22px, 2.6vw, 40px); background: var(--nms-cream); text-align: center; animation: nmsPop .45s cubic-bezier(.3, 1.3, .5, 1) both; }
+@keyframes nmsPop { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+.nms-card h2 { margin: 0; font-size: clamp(24px, 2.5vw, 38px); line-height: 1.25; color: var(--nms-ink); word-break: keep-all; }
+.nms-card__lead { margin: 16px auto 0; max-width: 34em; font-size: clamp(14px, 1.05vw, 16.5px); line-height: 1.6; font-weight: 500; word-break: keep-all; }
+.nms-card__hint { margin: 10px 0 0; font-size: 13px; color: #6d6577; }
+.nms-card__note { margin: 14px 0 0; font-size: 11.5px; line-height: 1.5; color: #8B858C; word-break: keep-all; }
+.nms-btn { display: flex; align-items: center; justify-content: center; width: min(100%, 420px); min-height: clamp(56px, 5vw, 70px); margin: 22px auto 0; padding: 0 20px; border: 3px solid var(--nms-ink); border-radius: 18px; color: var(--nms-ink); font-size: clamp(19px, 1.7vw, 26px); cursor: pointer; transition: transform .2s, filter .2s; }
+.nms-btn:hover { transform: translateY(-2px); filter: brightness(1.03); }
+.nms-btn--lime { background: var(--nms-btn-lime); }
+.nms-btn--white { width: min(86%, 360px); background: #fff; margin-top: 14px; }
+.nms-btn:focus-visible { outline: 3px solid var(--nms-ink); outline-offset: 3px; }
+.nms-scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 6px; margin-top: 22px; }
+.nms-scale button { aspect-ratio: 1; min-width: 0; border: 2px solid var(--nms-ink); border-radius: 12px; background: #fff; color: var(--nms-ink); font-family: var(--nms-body); font-size: clamp(14px, 1.3vw, 18px); font-weight: 700; cursor: pointer; transition: background .2s, transform .15s; }
+.nms-scale button:hover { transform: translateY(-1px); }
+.nms-scale button.is-on { background: var(--nms-lav); color: #fff; }
+.nms-scale__ends { display: flex; justify-content: space-between; margin-top: 8px; font-size: 12px; font-weight: 500; color: #6d6577; }
+.nms-pop__char { width: clamp(96px, 10vw, 132px); aspect-ratio: 1; margin: -6px auto 14px; border-radius: 50%; overflow: hidden; background: var(--nms-cream); border: 6px solid var(--nms-lime); }
+.nms-pop__char video { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.nms-pop__score { margin: 12px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .05em; }
+.nms-pop__score b { font-size: 1.4em; }
+.nms-pop__score span { font-weight: 500; letter-spacing: 0; color: #6d6577; }
+
+/* ---------- 나의 분석 차트 보러가기 (팝업을 닫은 뒤 왼쪽 아래에 계속 있어요) ---------- */
+.nms-analysis { position: fixed; z-index: 44; left: 20px; bottom: 22px; display: inline-flex; align-items: center; justify-content: center; min-height: clamp(50px, 4.2vw, 60px); padding: 0 clamp(22px, 2.2vw, 34px); border: 3px solid var(--nms-ink); border-radius: 16px; background: var(--nms-btn-lime); color: var(--nms-ink); font-size: clamp(17px, 1.5vw, 22px); line-height: 1; cursor: pointer; box-shadow: 0 8px 20px rgba(20, 16, 30, .22); animation: nmsFade .4s ease both; transition: transform .2s; }
+.nms-analysis:hover { transform: translateY(-2px); }
+.nms-analysis:focus-visible { outline: 3px solid var(--nms-ink); outline-offset: 3px; }
+
+/* 팝업 (레퍼런스: 제목 · 설명 · 버튼 두 개) */
+.nms-card--pop { width: min(720px, 100%); padding: clamp(36px, 4.6vw, 64px) clamp(22px, 4vw, 60px) clamp(32px, 4vw, 56px); }
+.nms-card--pop h2 { font-size: clamp(24px, 2.6vw, 40px); }
+.nms-card--pop .nms-card__lead { margin-top: clamp(20px, 2.6vw, 36px); max-width: 40em; font-size: clamp(14px, 1.1vw, 17px); }
+.nms-card--pop .nms-btn--lime { width: min(100%, 440px); margin-top: clamp(24px, 2.8vw, 38px); }
+.nms-card--pop .nms-btn--white { width: min(86%, 380px); margin-top: clamp(16px, 2vw, 26px); }
+
+@media (max-width: 600px) {
+  :root { --nms-d: 70px; --nms-gap: 10px; --nms-reserve-h: calc(var(--nms-d) + 40px); }
+  .nms-hud { top: calc(var(--nms-top) + 8px); }
+  .nms-drop__toggle { gap: 3px; padding-bottom: 8px; }
+  .nms-drop.is-open .nms-drop__body { max-height: 62vh; }
+  .nms-scale { grid-template-columns: repeat(6, 1fr); }
+  .nms-analysis { left: 12px; font-size: 16px; min-height: 46px; padding: 0 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .nms-ui, .nms-ui * { animation: none !important; transition: none !important; } }
+
+/* ---------- 게임별 자리 조정 ----------
+   게이지와 겹치는 버튼 줄 · 패널을 왼쪽(또는 아래)으로 옮겨요. 숨기지 않아요.
+   html[data-nms-game="게임 id"] 로 그 게임에서만 적용돼요. */
+html.nms-on[data-nms-game="shred"] .game-shred .side { padding-top: var(--nms-reserve-h); }
+html.nms-on[data-nms-game="bubblewrap"] .bw__btns,
+html.nms-on[data-nms-game="slangi"] .sl__btns,
+html.nms-on[data-nms-game="popit"] .pi__btns { margin-right: var(--nms-reserve); }
+html.nms-on[data-nms-game="pet"] .pt__bar { padding-right: var(--nms-reserve); }
+html.nms-on[data-nms-game="slime"] .slime .slime__layout { padding-right: var(--nms-reserve); }
+html.nms-on[data-nms-game="origami"] .origami__panel { right: var(--nms-reserve); }
+
+/* 휴대폰: 가운데 큰 제목이 게이지와 겹치는 첫 화면은 제목을 게이지 아래로 내려요 */
+@media (max-width: 600px) {
+  html.nms-on[data-nms-game="scream"] .game-scream .title-screen { padding-top: calc(var(--nms-reserve-h) + 34px); }
+  html.nms-on[data-nms-game="boxing"] .main,
+  html.nms-on[data-nms-game="boxing"] .select { padding-top: calc(var(--nms-reserve-h) + 10px); }
+  html.nms-on[data-nms-game="smash"] .start-in { padding-top: calc(var(--nms-reserve-h) - 10px); }
+  html.nms-on[data-nms-game="paper"] .game-paper .pick,
+  html.nms-on[data-nms-game="graffiti"] .game-graffiti .pick { padding-top: calc(var(--nms-reserve-h) + 30px); }
+  html.nms-on[data-nms-game="bubblewrap"] .game-bubblewrap .bw__stats { padding-right: var(--nms-reserve); }
+  html.nms-on[data-nms-game="shred"] .game-shred .side { padding-top: var(--nms-reserve-h); }
+  html.nms-on[data-nms-game="shop"] .game-shop .cartHead { padding-right: var(--nms-reserve); }
+  html.nms-on[data-nms-game="rock"] #toasts { right: var(--nms-reserve); }
+}

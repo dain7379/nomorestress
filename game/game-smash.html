@@ -4,10 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CRUSH IT! · NO MORE STRESS</title>
+<!-- 하루 스트레스 게이지 · 게임 이동 메뉴 (모든 게임 공통, 게임 스크립트보다 먼저) -->
+<link rel="stylesheet" href="../css/nms-stress.css?v=20261213a">
+<script src="../js/games-data.js?v=20261213a"></script>
+<script src="../js/nms-stress.js?v=20261213a"></script>
 <style>/* ===== CRUSH IT! — CLICK IT. CRUSH IT. LET IT GO. ===== */
 @font-face{font-family:"OkDanDan";src:url("../assets/fonts/OkDanDan.woff2") format("woff2");font-weight:100 900;font-display:block}
-@font-face{font-family:"Pretendard";src:url("../assets/fonts/Pretendard-100-500.woff2") format("woff2");font-weight:100 500;font-display:block}
-@font-face{font-family:"Pretendard";src:url("../assets/fonts/Pretendard-600-900.woff2") format("woff2");font-weight:600 900;font-display:block}
+@font-face{font-family:"Pretendard";src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2") format("woff2");font-weight:100 500;font-display:block}
+@font-face{font-family:"Pretendard";src:url("https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Bold.woff2") format("woff2");font-weight:600 900;font-display:block}
+
+
 :root{
   --font-display:"OkDanDan",sans-serif; --font-body:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
   --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
@@ -236,23 +242,93 @@ body[data-mode="webcam"] .stage.playing{cursor:default}
 .result dd{display:inline-flex;align-items:center;gap:8px}
 .result dd .newbest{margin:0;font-family:var(--mono);font-size:9.5px}
 </style>
+<link rel="stylesheet" href="../css/nms-ui.css?v=20261213b">
+<style id="nms-ui-game">
+/* 하단 MENU · 이 게임 전용 자리 조정 */
+.nms-sec-b #sndBtn{height:40px}
+</style>
+<style id="sp-top-css">
+/* ===== 공통 SUNPLEWE 상단바 (복싱과 동일) ===== */
+:root{--sp-hdr:clamp(48px,4.2vw,80px);--sp-pad:clamp(18px,3.1vw,60px)}
+.sp-top{position:relative;z-index:40;height:var(--sp-hdr);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 var(--sp-pad);background:var(--bg);border-bottom:2px solid var(--ink)}
+.sp-icon{justify-self:start;background:none;border:0;padding:8px;margin-left:-8px;display:grid;place-items:center;min-width:44px;min-height:44px;cursor:pointer}
+.sp-icon svg{width:clamp(20px,1.5vw,28px);height:auto}
+.sp-logo{font-size:clamp(14px,1.05vw,20px);letter-spacing:.06em;color:#5A5266;text-decoration:none}
+.sp-login{justify-self:end;display:flex;align-items:center;gap:clamp(8px,.8vw,16px);background:none;border:0;font-family:var(--font-body);font-size:clamp(14px,1.05vw,20px);color:var(--ink);min-height:44px;cursor:pointer}
+.sp-login svg{width:clamp(18px,1.45vw,28px);height:auto}
+.sp-drawer{position:fixed;z-index:41;top:var(--sp-hdr);left:0;width:min(380px,100vw);background:var(--bg);border:2px solid var(--ink);border-left:0;border-top:0;border-radius:0 0 14px 0;padding:14px;display:flex;flex-direction:column;gap:10px;animation:pop .25s ease both}
+.sp-drawer[hidden]{display:none}
+.sp-drawer .sp-cur{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;background:var(--lime);border:1.5px solid var(--ink)}
+.sp-drawer .sp-cur span{width:40px;height:40px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:15px}
+.sp-drawer .sp-cur b{font-size:19px;letter-spacing:.05em;display:block}
+.sp-drawer .sp-cur small{color:#4d4658;font-size:13px}
+.sp-drawer a.item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;border:1.5px solid var(--ink);text-decoration:none;color:var(--ink);background:#fff;font-size:14px}
+.sp-drawer a.item:hover{background:var(--lime)}
+@media (max-width:700px){.sp-login span{display:none}}
+
+/* ===== 점수 UI: 게임 화면 왼쪽 위 (가로 바 없이 · 타이틀 숨김) ===== */
+.stage>.bar{position:absolute;z-index:6;top:14px;left:16px;right:auto;max-width:calc(100% - var(--nms-dock-space,80px) - 16px);
+  display:flex;flex-direction:row;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:6px;
+  padding:0;border:0;background:none;box-shadow:none;pointer-events:none}
+.stage>.bar>*{pointer-events:auto}
+.stage>.bar .brand{display:none!important}
+.stage>.bar .stats{width:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:6px}
+.stage>.bar .stat{height:46px;min-width:92px;padding:5px 12px}
+.stage>.bar .stat b{font-size:21px}
+.stage>.bar #pauseBtn{height:46px;margin-left:4px}
+@media (max-width:700px){
+  .stage>.bar{top:10px;left:10px}
+  .stage>.bar .stats{display:flex;flex-wrap:nowrap;gap:4px}
+  .stage>.bar .stat{min-width:0;height:38px;padding:3px 8px;border-radius:10px}
+  .stage>.bar .stat b{font-size:15px;margin-top:2px}
+  .stage>.bar .stat small{font-size:7px;letter-spacing:.04em;white-space:nowrap}
+  .stage>.bar #pauseBtn{height:38px;padding:0 10px;font-size:11px;margin-left:2px}
+  /* 콤보 · FRENZY 표시는 점수 줄 아래로 */
+  .stage .combo{top:58px}
+  .stage .frenzy-tag{top:116px}
+}
+
+/* ===== MY IMAGE: 내 이미지 올리기 타일 ===== */
+.obj.my-add{cursor:pointer;justify-content:center;gap:2px;border-style:dashed;background:#FAFFF0;transition:background .15s,transform .15s}
+.obj.my-add i{display:grid;place-items:center;width:100%;aspect-ratio:16/11;font-style:normal;font-family:var(--font-display);font-size:34px;line-height:1;color:var(--ink)}
+.obj.my-add i::before{content:"";position:absolute}
+.obj.my-add:hover,.obj.my-add.drag{background:var(--lime);transform:translateY(-2px)}
+.obj.my-add:focus-visible{outline:3px solid var(--lav);outline-offset:2px}
+.obj.my-add.full{opacity:.5;pointer-events:none}
+.obj.my{background:#F4FBE6}
+.obj.my::before{content:"MY";position:absolute;top:-9px;padding:1px 8px;border-radius:99px;background:var(--lime);color:var(--ink);border:1.5px solid var(--ink);font-family:var(--mono);font-size:9px;letter-spacing:.14em}
+.obj.my .my-x{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink);background:#fff;font-size:14px;line-height:1;display:grid;place-items:center;cursor:pointer;padding:0}
+.obj.my .my-x:hover{background:var(--coral,#FF8E6E);color:#fff}
+
+</style>
 </head>
 <body>
-<header class="bar">
-  <div class="brand">
-    <h1 class="logo font-display">CRUSH IT!</h1>
-    <span class="tag mono">CLICK IT. CRUSH IT. LET IT GO.</span>
-  </div>
-  <div class="stats">
-    <div class="stat" id="stScore"><small>SCORE</small><b id="sScore">0</b></div>
-    <div class="stat time" id="stTime"><small>TIMER</small><b id="sTime">60</b><span class="tbar"><i id="timeFill"></i></span></div>
-    <div class="stat best"><small>BEST SCORE</small><b id="sBest">0</b></div>
-    <button class="cbtn dark" id="pauseBtn" disabled>PAUSE</button>
-    <button class="cbtn" id="sndBtn" aria-pressed="true">SOUND <b>ON</b></button>
-  </div>
+<!-- 공통 상단바 (복싱 · 분쇄하기와 동일한 SUNPLEWE 헤더) -->
+<header class="sp-top">
+  <button class="sp-icon" id="spMenuBtn" aria-label="메뉴 열기" aria-expanded="false" aria-controls="spDrawer"><svg viewBox="0 0 28 22" fill="var(--ink)"><rect width="28" height="3.4"/><rect y="9.3" width="28" height="3.4"/><rect y="18.6" width="28" height="3.4"/></svg></button>
+  <a class="sp-logo font-display" href="#" id="spLogo">SUNPLEWE</a>
+  <button class="sp-login" aria-label="로그인"><svg viewBox="0 0 28 30" fill="var(--ink)"><circle cx="14" cy="8" r="7.5"/><path d="M0 30c0-8 6-12.5 14-12.5S28 22 28 30z"/></svg><span>LOGIN</span></button>
 </header>
+<nav class="sp-drawer" id="spDrawer" aria-label="메뉴" hidden>
+  <div class="sp-cur"><span class="font-display">04</span><div><b class="font-display">CRUSH GAME</b><small>NO MORE STRESS</small></div></div>
+  <a class="item" href="#" id="spDrawerHome">메인 화면으로</a>
+</nav>
 
 <main class="stage" id="stage" aria-label="물건이 떨어지는 게임 화면">
+  <!-- 점수: 상단바 대신 게임 화면 왼쪽 위에 정렬 (타이틀은 숨김) -->
+  <div class="bar" id="crushHud">
+    <div class="brand">
+      <h1 class="logo font-display">CRUSH IT!</h1>
+      <span class="tag mono">CLICK IT. CRUSH IT. LET IT GO.</span>
+    </div>
+    <div class="stats">
+      <div class="stat" id="stScore"><small>SCORE</small><b id="sScore">0</b></div>
+      <div class="stat time" id="stTime"><small>TIMER</small><b id="sTime">60</b><span class="tbar"><i id="timeFill"></i></span></div>
+      <div class="stat best"><small>BEST SCORE</small><b id="sBest">0</b></div>
+      <button class="cbtn dark" id="pauseBtn" disabled>PAUSE</button>
+      <button class="cbtn" id="sndBtn" aria-pressed="true">SOUND <b>ON</b></button>
+    </div>
+  </div>
   <canvas class="trail" id="trail" aria-hidden="true"></canvas>
   <div class="combo" id="combo" aria-live="polite"><small>COMBO</small><b id="comboN">0</b><em id="comboM">x1</em></div>
   <div class="frenzy-tag" id="frenzyTag" hidden>FRENZY MODE · POINTS x2<i id="frenzyBar"></i></div>
@@ -940,7 +1016,12 @@ function spawnX(r){
   for (let i = 0; i < 8; i++){ const x = rand(-lim, lim), d = recent.reduce((m, o) => Math.min(m, Math.abs(o.wrap.position.x - x) - o.r), 99); if (d > bestD){ bestD = d; best = x; } }
   return best;
 }
+/* MY IMAGE: 사용자가 올린 이미지로 만든 물건 (있으면 일정 확률로 섞여서 떨어짐) */
+const MY_OBJS = [], MY_MAX = 4, MY_P = .4;
+// THICK TEXTBOOK은 목록 · 게임에서 뺌 (MY IMAGE 올리기 칸은 목록 맨 끝 · GOLDEN TROPHY 오른쪽)
+const MY_SLOT = OBJECTS.findIndex(o => o.id === "textbook"); if (MY_SLOT >= 0) OBJECTS.splice(MY_SLOT, 1);
 function pickDef(){
+  if (MY_OBJS.length && Math.random() < MY_P) return MY_OBJS[(Math.random() * MY_OBJS.length) | 0];
   const w = { ...TIER_W }; if (Score.frenzy > 0) w.rare *= 2.2;
   let r = Math.random() * Object.values(w).reduce((a, b) => a + b, 0), tier = "basic";
   for (const [k, v] of Object.entries(w)){ if ((r -= v) <= 0){ tier = k; break; } }
@@ -1028,6 +1109,46 @@ const UI = (() => {
   const objsEl = $("#objs"), comboEl = $("#combo"), toastEl = $("#toast");
   const TIER_LABEL = { basic: "t-basic", normal: "t-normal", high: "t-high", rare: "t-rare" };
   OBJECTS.forEach(d => { const el = document.createElement("div"); el.className = "obj " + TIER_LABEL[d.tier]; el.innerHTML = `<img alt="" src="${thumb(d)}"><b>${d.name}</b><span>${d.score} PTS</span>`; objsEl.appendChild(el); });
+
+  /* ---------- MY IMAGE: 내 이미지를 올려 물건으로 부수기 ----------
+     이미지는 이 브라우저 안에서만 텍스처로 쓰이고, 어디에도 저장 · 전송되지 않아요. */
+  const myAdd = document.createElement("label"); myAdd.className = "obj my-add"; myAdd.tabIndex = 0;
+  myAdd.innerHTML = `<input type="file" accept="image/*" multiple hidden><i aria-hidden="true">+</i><b>MY IMAGE</b><span>내 이미지 올리기</span>`;
+  objsEl.appendChild(myAdd);   // GOLDEN TROPHY 바로 오른쪽
+  const myInput = myAdd.querySelector("input");
+  myAdd.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); myInput.click(); } });
+  let mySeq = 0;
+  function myDef(img){
+    const S = 768, ar = img.naturalWidth / img.naturalHeight || 1, w = ar >= 1 ? S : Math.round(S * ar), h = ar >= 1 ? Math.round(S / ar) : S;
+    const tex = canvasTex(w, h, x => { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(img, 0, 0, w, h); });
+    const W = ar >= 1 ? 1.7 : 1.7 * Math.max(.45, ar), H = ar >= 1 ? 1.7 / Math.min(2.4, ar) : 1.7;
+    return { id: "my" + (++mySeq), name: "MY IMAGE", tier: "normal", score: 250, my: true,
+      snd(){ SFX.crack(); SFX.plasticBreak(); setTimeout(() => SFX.tear && SFX.tear(), 60); },
+      make(){ const g = new T.Group(), im = new T.MeshStandardMaterial({ map: tex, roughness: .42 }), edge = M.plastic(0xF2F0E8, { roughness: .5 }), back = new T.MeshStandardMaterial({ color: 0x3A3345, roughness: .6 });
+        const body = mesh(new T.BoxGeometry(W, H, .14, 8, 8, 1), [edge, edge, edge, edge, im, back]); body.userData.fracMat = im; g.add(body);
+        g.rotation.set(rand(-.25, .2), rand(-.35, .35), rand(-.18, .18)); return { g, body: [body], loose: [], pieces: 14 }; },
+      burst(c){ c.sparks([0xBDF162, 0xACA0CC, 0xF4A6B8, 0xffffff], 22); } };
+  }
+  function addMy(file){
+    if (!file || !/^image\//.test(file.type)) return;
+    if (MY_OBJS.length >= MY_MAX){ myToast(`내 이미지는 ${MY_MAX}개까지 올릴 수 있어요`); return; }
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { const def = myDef(img); URL.revokeObjectURL(url); MY_OBJS.push(def);
+      const el = document.createElement("div"); el.className = "obj my";
+      el.innerHTML = `<img alt="내 이미지" src="${thumb(def)}"><b>MY IMAGE</b><span>${def.score} PTS</span><button class="my-x" type="button" aria-label="이 이미지 빼기">×</button>`;
+      el.querySelector(".my-x").addEventListener("click", e => { e.stopPropagation(); const i = MY_OBJS.indexOf(def); if (i >= 0) MY_OBJS.splice(i, 1); el.remove(); paintMy(); });
+      objsEl.appendChild(el); paintMy(); };
+    img.onerror = () => { URL.revokeObjectURL(url); myToast("이미지를 불러오지 못했어요"); };
+    img.src = url;
+  }
+  function paintMy(){ myAdd.classList.toggle("full", MY_OBJS.length >= MY_MAX); myAdd.querySelector("span").textContent = MY_OBJS.length >= MY_MAX ? `최대 ${MY_MAX}개` : "내 이미지 올리기"; }
+  function myToast(t){ if (!toastEl) return; toastEl.textContent = t; toastEl.classList.add("on"); clearTimeout(myToast.t); myToast.t = setTimeout(() => toastEl.classList.remove("on"), 1800); }
+  myInput.addEventListener("change", () => { [...myInput.files].forEach(addMy); myInput.value = ""; });
+  // 시작 화면에 이미지 파일을 끌어다 놓아도 추가
+  const sb = $("#startBox");
+  sb.addEventListener("dragover", e => { if ([...(e.dataTransfer?.items || [])].some(i => i.kind === "file")){ e.preventDefault(); myAdd.classList.add("drag"); } });
+  sb.addEventListener("dragleave", e => { if (e.target === sb) myAdd.classList.remove("drag"); });
+  sb.addEventListener("drop", e => { if (!e.dataTransfer?.files?.length) return; e.preventDefault(); myAdd.classList.remove("drag"); [...e.dataTransfer.files].forEach(addMy); });
   const sndBtn = $("#sndBtn"), paintSnd = () => { sndBtn.setAttribute("aria-pressed", SFX.on); sndBtn.querySelector("b").textContent = SFX.on ? "ON" : "OFF"; }; paintSnd();
   sndBtn.addEventListener("click", () => { SFX.unlock(); SFX.set(!SFX.on); paintSnd(); });
   let prev = {};
@@ -1439,6 +1560,20 @@ let last = performance.now();
 window.CRUSH_CAM = { begin: Mode.begin, exit: Mode.exit, Tracker, HandStrike, Status, coverMap, _onResults: HandStrike.onResults }; // 게임 연결 · 테스트용
 };
 (function wait(){ window.CRUSH ? boot() : setTimeout(wait, 30); })();
+})();
+</script>
+<script src="../js/nms-ui.js?v=20261213b"></script>
+<script>
+NMSUI.init({"current": "smash", "sections": [{"label": "SOUND", "move": ["#sndBtn"]}], "titles": ["#startBox", "#camBox", "#countBox"]});
+</script>
+<script id="sp-top-js">
+(()=>{const d=document.getElementById("spDrawer"),m=document.getElementById("spMenuBtn");
+ m.addEventListener("click",e=>{e.stopPropagation();const open=d.hidden;
+   const p=document.getElementById("pauseBtn"); if(open&&p&&!p.disabled&&p.textContent.trim()==="PAUSE")p.click();  // 메뉴를 열면 게임 일시정지 (복싱과 동일)
+   d.hidden=!open;m.setAttribute("aria-expanded",open);});
+ document.addEventListener("click",e=>{if(!d.hidden&&!e.target.closest("#spDrawer")){d.hidden=true;m.setAttribute("aria-expanded",false);}});
+ const home=e=>{e.preventDefault();d.hidden=true;const b=document.getElementById("menuBtn");if(b)b.click();};
+ document.getElementById("spLogo").addEventListener("click",home);document.getElementById("spDrawerHome").addEventListener("click",home);
 })();
 </script>
 </body>
