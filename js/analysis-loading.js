@@ -79,5 +79,7 @@
     setTimeout(function () { location.replace(siteURL('index.html#chart')); }, reduce ? 0 : 300);   // 분석 결과는 CHART 에서 함께 봐요
   }
   (window.requestIdleCallback || setTimeout)(prepare);
+  /* 영상이 느리게 받아지거나 재생이 멈춰도 계속 기다리지 않게: 6초가 지나면 CHART 로 넘어가요 */
+  setTimeout(function () { if (!ready) prepare(); go(); }, 6000);
   progress();
 })();

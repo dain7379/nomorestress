@@ -10,6 +10,7 @@
    6. 설정 패널 (CUSTOMIZE)
    7. 모바일
    8. 웹캠 모드 (왼쪽 아래 웹캠 화면 · 지금 조작 · 안내 글자 · 손가락 끝 표시 · 디버그 창)
+   9. 오른쪽 아래 MENU 로 옮긴 버튼 · 커스터마이징
    모든 규칙은 .game-slangi 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
 
@@ -297,3 +298,10 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   .game-slangi .sl__camstat { padding: 4px 8px 5px; font-size: 10.5px; line-height: 1.35; }
   .game-slangi .sl__camdebug { right: 8px; bottom: 136px; width: 180px; }
 }
+
+
+/* ---------- 9. MENU 안으로 옮긴 버튼 · 커스터마이징 (css/nms-ui.css 와 같이 써요) ---------- */
+.game-slangi #btnCustom{display:none}
+.game-slangi .nms-sec-b .sl__panel-head,.game-slangi .nms-sec-b .sl__waxbar-title{display:none}
+.game-slangi .nms-sec-b .sl__panel,.game-slangi .nms-sec-b .sl__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}
+.game-slangi .nms-sec-b .sl__waxbar{max-width:100%;padding:0;border:0;border-radius:0;background:none;justify-content:flex-start}

@@ -10,6 +10,7 @@
    6. WEBCAM MODE — 시작 전 미리보기 · 안내
    7. WEBCAM MODE — 게임 중 작은 웹캠 창 · 일시정지 · 안내 문구
    8. 모바일
+   9. 오른쪽 아래 MENU 로 옮긴 버튼 · 커스터마이징
    모든 규칙은 .game-popit 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
 
@@ -301,3 +302,9 @@ body:has(.game-popit) .side-nav.is-open { transform: none; }
   .game-popit .pi__pip { width: 104px; }
   .game-popit .pi__toast { font-size: 12px; white-space: normal; text-align: center; }
 }
+
+
+/* ---------- 9. MENU 안으로 옮긴 버튼 · 커스터마이징 (css/nms-ui.css 와 같이 써요) ---------- */
+.game-popit #btnCustom{display:none}
+.game-popit .nms-sec-b .pi__panel-head{display:none}
+.game-popit .nms-sec-b .pi__panel,.game-popit .nms-sec-b .pi__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}

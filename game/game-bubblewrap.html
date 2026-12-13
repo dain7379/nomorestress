@@ -9,7 +9,8 @@
 <script src="../js/games-data.js?v=20261213a"></script>
 <script src="../js/nms-stress.js?v=20261213a"></script>
   <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
-  <link rel="stylesheet" href="../css/game-bubblewrap.css?v=20261207c">
+  <link rel="stylesheet" href="../css/game-bubblewrap.css?v=20261214a">
+  <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
 </head>
 <body>
 
@@ -181,5 +182,11 @@
   <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
   <script src="../js/game-bubblewrap.js?v=20261207c"></script>
+  <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
+       시작하면 MENU 가 열려 있고, 게임 화면을 누르면 MENU 가 닫혀요 -->
+  <script src="../js/nms-ui.js?v=20261214a"></script>
+  <script>
+  NMSUI.init({"current": "bubblewrap", "host": ".game-bubblewrap", "sections": [{"label": "CONTROLS", "move": ["#btnWebcam", "#btnReset", "#btnRefill", "#btnInfinite", "#btnGolden", "#btnSound"]}, {"label": "SETTINGS", "move": ["#bwPanel"]}], "titles": ["#gameStart", "#camSetup"], "startOpen": true, "show": ["#bwPanel"]});
+  </script>
 </body>
 </html>

@@ -61,7 +61,8 @@
       ENJOY:   { clickUnits: 2 },
       RESTORE: { clickUnits: 1.6, engagedUnitsPerSec: 0.9, camUnitsPerSec: 1.3, engagedWindowMs: 12000 }
     },
-    perGame: {}               // 예: { boxing: { clickUnits: 3 } }
+    perGame: {},              // 예: { boxing: { clickUnits: 3 } }
+    keepLayout: ['boxing', 'paper', 'origami']   // 이 게임들은 게이지와 겹쳐도 게임 버튼을 옮기지 않아요 (원래 자리 유지)
   };
   var STORE_KEY = 'nms-daily-v1';
   var REPORT_KEY = 'nms-report-latest';
@@ -703,6 +704,7 @@
   }
   function resolveCollisions() {
     if (!el.hud) return;
+    if (pageGame && CONFIG.keepLayout.indexOf(pageGame.id) >= 0) return;   // 원래 자리를 지키는 게임
     var guard = protectedRects(); if (!guard.length) return;
     var VW = innerWidth, VH = innerHeight, area = VW * VH;
     document.querySelectorAll('[data-nms-moved]').forEach(function (n) { n.style.translate = n.dataset.nmsOrig || ''; n.removeAttribute('data-nms-moved'); });

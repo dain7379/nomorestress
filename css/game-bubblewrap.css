@@ -11,6 +11,7 @@
    7. WEBCAM MODE — 시작 전 미리보기 · 안내
    8. WEBCAM MODE — 게임 중 작은 웹캠 창 · 일시정지 · 안내 문구
    9. 모바일
+   10. 오른쪽 아래 MENU 로 옮긴 버튼 · 커스터마이징
    모든 규칙은 .game-bubblewrap 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
 
@@ -341,3 +342,9 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
   .game-bubblewrap .bw__pip { width: 104px; }
   .game-bubblewrap .bw__toast { font-size: 12px; white-space: normal; text-align: center; }
 }
+
+
+/* ---------- 10. MENU 안으로 옮긴 버튼 · 커스터마이징 (css/nms-ui.css 와 같이 써요) ---------- */
+.game-bubblewrap #btnPanel{display:none}                      /* SETTINGS 버튼 대신 MENU 를 써요 */
+.game-bubblewrap .nms-sec-b .bw__panel-head{display:none}       /* 창 제목 · × (MENU 칸 이름이 대신해요) */
+.game-bubblewrap .nms-sec-b .bw__panel,.game-bubblewrap .nms-sec-b .bw__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}

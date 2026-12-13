@@ -110,22 +110,19 @@
 
 /* ---------- 게임별 자리 조정 ----------
    게이지와 겹치는 버튼 줄 · 패널을 왼쪽(또는 아래)으로 옮겨요. 숨기지 않아요.
-   html[data-nms-game="게임 id"] 로 그 게임에서만 적용돼요. */
+   html[data-nms-game="게임 id"] 로 그 게임에서만 적용돼요.
+   복싱 · 종이 찢기 · 종이접기는 원래 자리를 유지해요 (js/nms-stress.js 의 keepLayout). */
 html.nms-on[data-nms-game="shred"] .game-shred .side { padding-top: var(--nms-reserve-h); }
 html.nms-on[data-nms-game="bubblewrap"] .bw__btns,
 html.nms-on[data-nms-game="slangi"] .sl__btns,
 html.nms-on[data-nms-game="popit"] .pi__btns { margin-right: var(--nms-reserve); }
 html.nms-on[data-nms-game="pet"] .pt__bar { padding-right: var(--nms-reserve); }
 html.nms-on[data-nms-game="slime"] .slime .slime__layout { padding-right: var(--nms-reserve); }
-html.nms-on[data-nms-game="origami"] .origami__panel { right: var(--nms-reserve); }
 
 /* 휴대폰: 가운데 큰 제목이 게이지와 겹치는 첫 화면은 제목을 게이지 아래로 내려요 */
 @media (max-width: 600px) {
   html.nms-on[data-nms-game="scream"] .game-scream .title-screen { padding-top: calc(var(--nms-reserve-h) + 34px); }
-  html.nms-on[data-nms-game="boxing"] .main,
-  html.nms-on[data-nms-game="boxing"] .select { padding-top: calc(var(--nms-reserve-h) + 10px); }
   html.nms-on[data-nms-game="smash"] .start-in { padding-top: calc(var(--nms-reserve-h) - 10px); }
-  html.nms-on[data-nms-game="paper"] .game-paper .pick,
   html.nms-on[data-nms-game="graffiti"] .game-graffiti .pick { padding-top: calc(var(--nms-reserve-h) + 30px); }
   html.nms-on[data-nms-game="bubblewrap"] .game-bubblewrap .bw__stats { padding-right: var(--nms-reserve); }
   html.nms-on[data-nms-game="shred"] .game-shred .side { padding-top: var(--nms-reserve-h); }

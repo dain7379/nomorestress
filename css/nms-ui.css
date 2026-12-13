@@ -1,12 +1,10 @@
 /* =============================================================
-   NO MORE STRESS — 게임 하단 MENU 디자인 (게임 페이지 공통)
+   NO MORE STRESS — 게임 오른쪽 아래 MENU 디자인 (감각 게임 공통)
    -------------------------------------------------------------
    목차
    1. 공통 MENU (오른쪽 아래 MENU 탭 · 위로 펼쳐지는 설정 패널)
-   ※ 게임마다 다른 자리 조정은 각 게임 파일에 있어요.
-     (분쇄하기 · 소리지르기 · 종이 찢기 · 그래피티 → css/game-이름.css 맨 아래 / 복싱 · 물건 부수기 → 게임 HTML 안)
-   ※ 스트레스 게이지(css/nms-stress.css)와 이름이 겹치지 않게
-     클래스는 .nms-gui · body.nmsm-on, 변수는 --nmsm- 으로 시작해요.
+   ※ 물건 부수기 등 SMASH 게임에 들어 있는 MENU 와 같은 디자인이에요.
+   ※ 게임마다 다른 조정은 css/game-이름.css 맨 아래 'MENU' 구역에 있어요.
    ============================================================= */
 
 /* ---------- 1. 공통 MENU ---------- */
@@ -21,7 +19,7 @@
   --nmsm-gap:16px;            /* 화면 가장자리 여백 */
   /* 오른쪽 상단 안전 영역 (추후 캐릭터 아이콘 자리) */
   --nmsm-av:56px;                                                     /* 아이콘 예정 크기 */
-  --nmsm-safe-w:var(--nms-reserve,calc(var(--nmsm-av) + var(--nmsm-gap) * 2));   /* 스트레스 게이지가 있으면 그 크기만큼 비워요 */
+  --nmsm-safe-w:var(--nms-reserve,calc(var(--nmsm-av) + var(--nmsm-gap) * 2));   /* 스트레스 게이지 크기만큼 */
   --nmsm-safe-h:var(--nms-reserve-h,calc(var(--nmsm-av) + 44px));                           /* 아이콘 + 아래 여유 */
   --nmsm-safe-bottom:calc(var(--nmsm-top) + var(--nmsm-safe-h));        /* 안전 영역이 끝나는 y */
   --nmsm-dock-space:var(--nmsm-safe-w);                                /* 게임 HUD가 피해야 하는 오른쪽 폭 */

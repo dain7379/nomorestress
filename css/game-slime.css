@@ -11,6 +11,7 @@
    6. 전체 화면
    7. 모바일 (화면 폭 900px 이하)
    8. 캠 모드 — 손가락 끝 표시 · 상태 표시 · 왼쪽 아래 미리보기
+   9. 오른쪽 아래 MENU 로 옮긴 버튼 · 커스터마이징
    ============================================================= */
 
 
@@ -551,3 +552,10 @@
   .slime .slime__stage.has-pip .slime__bottom { padding-left: 116px; }
   .slime .slime__stage.has-pip .slime__hint { top: 100px; }   /* 캠 상태 표시 때문에 버튼이 두 줄이 되니 안내 글자는 조금 아래로 */
 }
+
+
+/* ---------- 9. MENU 안으로 옮긴 버튼 · 커스터마이징 (css/nms-ui.css 와 같이 써요) ---------- */
+body.nmsm-on .slime .slime__layout{grid-template-columns:minmax(0,1fr)}   /* 꾸미기 칸이 MENU 로 가서 무대를 넓게 */
+.slime .nms-sec-b .slime__top-btns{justify-content:flex-start;margin:0}
+.slime .nms-sec-b .slime__panel{width:100%;max-height:none;overflow:visible;padding-right:0}
+.slime .nms-sec-b .slime__tabs{top:0}

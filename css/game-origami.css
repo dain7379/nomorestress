@@ -11,6 +11,7 @@
    7. 완성 · 유리병 패널
    8. 알림 (토스트)
    9. 모바일
+   10. 차 마시기(다도)처럼 배치 — 위 가운데 단계 · 아래 가운데 카드 · 오른쪽 아래 배경 · 소리
    모든 스타일은 .origami 안에서만 적용돼요. (공통 헤더에 영향 없음)
    게임 배경(하늘) 색은 게임 고유 색이고, 메뉴·버튼은 사이트 색 변수(--c-*)를 써요.
    ============================================================= */
@@ -455,4 +456,37 @@
   .origami__guide-btns { grid-column: 1 / -1; }
   .origami__guide-btns .origami__btn { flex: 1 1 auto; white-space: nowrap; padding: 9px 10px; }
   .origami__toast { top: auto; bottom: 52%; white-space: normal; text-align: center; max-width: 86%; }
+}
+
+
+/* ---------- 10. 차 마시기(다도)처럼 배치 ----------
+   위쪽 가운데: 진행 단계 / 아래쪽 가운데: 고르기 · 완성 · 유리병 카드와 접기 안내 / 오른쪽 아래: 배경 · 소리 · 유리병
+   (오른쪽 위는 스트레스 게이지 자리라 비워 둬요) */
+.origami__top { justify-content: center; }
+.origami__tools {
+  position: fixed;
+  right: 16px; bottom: 18px;
+  z-index: 6;
+  flex-direction: column; align-items: flex-end;
+}
+.origami__panel {
+  top: auto; bottom: 18px;
+  left: 0; right: 0;
+  margin: 0 auto;
+  width: min(680px, calc(100% - 700px));
+  min-width: 420px;
+  max-height: 44%;
+  border-radius: 22px;
+}
+.origami__guide { width: min(680px, calc(100% - 700px)); min-width: 420px; }
+.origami.is-free .origami__guide { width: min(760px, calc(100% - 700px)); }
+@media (max-width: 1180px) {
+  /* 화면이 좁으면 배경 · 소리 버튼을 카드 위쪽 왼쪽으로 */
+  .origami__tools { right: auto; left: 16px; bottom: auto; top: calc(var(--header-h, 72px) + 64px); align-items: flex-start; }
+  .origami__panel, .origami__guide, .origami.is-free .origami__guide { width: min(680px, calc(100% - 32px)); min-width: 0; }
+}
+@media (max-width: 860px) {
+  /* 휴대폰: 배경 · 소리 버튼을 단계 아래 한 줄로 (오른쪽 게이지 자리는 비워요) */
+  .origami__tools { top: calc(var(--header-h, 72px) + 52px); left: 10px; right: calc(var(--nms-reserve, 96px)); flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .origami__panel { left: 10px; right: 10px; width: auto; max-height: 47%; }
 }

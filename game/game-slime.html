@@ -9,7 +9,8 @@
 <script src="../js/games-data.js?v=20261213a"></script>
 <script src="../js/nms-stress.js?v=20261213a"></script>
   <link rel="stylesheet" href="../css/game-common.css">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
-  <link rel="stylesheet" href="../css/game-slime.css?v=20261211d">
+  <link rel="stylesheet" href="../css/game-slime.css?v=20261214a">
+  <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
 </head>
 <body>
 
@@ -224,5 +225,11 @@
   <!-- 3D 그림 라이브러리 Three.js (버전 0.149.0 고정 + 파일 지문 확인) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" integrity="sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R" crossorigin="anonymous"></script>
   <script src="../js/game-slime.js?v=20261211d"></script>
+  <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
+       시작하면 MENU 가 열려 있고, 게임 화면을 눌러도 MENU 가 닫히지 않아요 (커스터마이징을 보면서 놀 수 있게) -->
+  <script src="../js/nms-ui.js?v=20261214a"></script>
+  <script>
+  NMSUI.init({"current": "slime", "host": ".slime", "sections": [{"label": "CONTROLS", "move": [".slime__top-btns"]}, {"label": "CUSTOMIZE", "move": [".slime__panel"]}], "titles": ["#gameStart"], "startOpen": true, "closeOnOutside": false});
+  </script>
 </body>
 </html>

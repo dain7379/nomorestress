@@ -1321,12 +1321,12 @@ function measureFree() {
   let x0 = 0, x1 = W, y0 = 0, y1 = H;
   const top = root.querySelector('.origami__top').getBoundingClientRect();
   y0 = top.bottom - rr.top + 10;
-  const mobile = W <= 860;
+  const tools = root.querySelector('.origami__tools').getBoundingClientRect();   // 배경 · 소리 버튼이 위쪽에 있으면(좁은 화면) 그 아래부터
+  if (tools.top - rr.top < H / 2) y0 = Math.max(y0, tools.bottom - rr.top + 10);
   [el.setup, el.done, el.jar, el.guide].forEach(p => {
     if (p.hidden) return;
     const r = p.getBoundingClientRect();
-    if (mobile || p === el.guide) y1 = Math.min(y1, r.top - rr.top - 10);
-    else x1 = Math.min(x1, r.left - rr.left - 10);
+    y1 = Math.min(y1, r.top - rr.top - 10);   // 패널 · 안내가 모두 아래쪽 가운데에 있어서, 그 위 빈 공간에 맞춰요 (차 마시기처럼 배치)
   });
   if (y1 - y0 < 160) y1 = Math.min(H, y0 + 160);
   freeRect = { x0, x1, y0, y1 };

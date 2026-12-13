@@ -10,6 +10,7 @@
    6. 꾸미기 패널 (CUSTOMIZE)
    6-2. CAM MODE (웹캠 미리보기 · 손 인식 상태 · 손 커서)
    7. 모바일
+   8. 오른쪽 아래 MENU 로 옮긴 버튼 · 커스터마이징
    모든 규칙은 .game-pet 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
 
@@ -361,3 +362,9 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
   @keyframes pt-sheet { from { opacity: 0; transform: translateY(20px); } }
   .game-pet .pt__crop { max-width: 240px; margin: 0 auto; }
 }
+
+
+/* ---------- 8. MENU 안으로 옮긴 버튼 · 커스터마이징 (css/nms-ui.css 와 같이 써요) ---------- */
+.game-pet #btnCustom{display:none}
+.game-pet .nms-sec-b .pt__panel-head{display:none}
+.game-pet .nms-sec-b .pt__panel,.game-pet .nms-sec-b .pt__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}

@@ -1,13 +1,14 @@
 /* =============================================================
-   NO MORE STRESS — 게임 하단 MENU 스크립트 (게임 페이지 공통)
+   NO MORE STRESS — 게임 오른쪽 아래 MENU 스크립트 (감각 게임 공통)
    -------------------------------------------------------------
-   목차
-   1. 게임 목록 · 이미지 자리 (지금은 메뉴 제목에만 쓰여요)
-   2. NMSUI.init(설정) — 게임 HTML 맨 아래에서 불러요
-      current  : 게임 id
-      sections : MENU 안에 넣을 설정 (move = 원래 버튼을 옮김 / proxy = 같은 기능 버튼을 하나 더)
-      titles   : 이 화면이 보이는 동안은 MENU 를 숨겨요 (시작 화면 등)
-      host     : MENU 를 넣을 곳 (게임 디자인이 .game-이름 안에서만 적용되는 페이지는 꼭 적어요)
+   게임 HTML 맨 아래에서 NMSUI.init({ ... }) 로 불러요.
+     current        : 게임 id
+     host           : MENU 를 넣을 곳 (게임 바깥 칸, 예: ".game-popit")
+     sections       : MENU 안에 넣을 것 (move = 원래 버튼 · 창을 그대로 옮김)
+     show           : 원래 버튼으로 열던 창을 MENU 안에서 항상 보이게
+     titles         : 이 화면이 보이는 동안은 MENU 를 숨겨요 (시작 화면)
+     startOpen      : true 면 게임을 시작할 때 MENU 가 열려 있어요
+     closeOnOutside : false 면 게임 화면을 눌러도 MENU 가 닫히지 않아요
    ============================================================= */
 
 /* ==========================================================================
@@ -27,7 +28,7 @@
       { id: "rip",      name: "종이 찢기",    file: "종이찢기.html" },
       { id: "graffiti", name: "그래피티",     file: "GRAFFITI-STUDIO_4차.html" } ] },
     { no: "02", id: "SENSORY", ko: "감각에 집중하기", items: [
-      { id: "bubblewrap", name: "뾱뾱이", file: "" }, { id: "slime", name: "슬라임", file: "" }, { id: "slimewak", name: "슬라임 왁뿌", file: "" },
+      { id: "bubblewrap", name: "뾱뾱이", file: "" }, { id: "slime", name: "슬라임", file: "" }, { id: "slangi", name: "슬라임 왁뿌", file: "" },
       { id: "pet", name: "동물 쓰다듬기", file: "" }, { id: "popit", name: "팝잇", file: "" }, { id: "origami", name: "종이접기", file: "" } ] },
     { no: "03", id: "ENJOY", ko: "즐겁게 기분 전환", items: [
       { id: "eat", name: "뭐 먹기", file: "" }, { id: "rock", name: "락 듣기", file: "" }, { id: "shop", name: "쇼핑하기", file: "" },
@@ -53,7 +54,6 @@
 
     /* ---------- DOM ---------- */
     const root = document.createElement("div");
-    // nms-ui: 스트레스 게이지가 "우리 UI"로 알아보고 건드리지 않게 / nms-gui: 이 MENU 디자인용
     root.className = "nms-ui nms-gui"; root.id = "nmsUI"; root.dataset.open = "";
     root.innerHTML = `
       <div class="nms-safe" id="nmsSafe" aria-hidden="true"></div>
@@ -64,11 +64,15 @@
         </div></div>
         <button class="nms-cz-btn" id="nmsCzBtn" type="button" aria-expanded="false" aria-controls="nmsCzBody"><span class="ic">${ICON_CZ}</span><span class="lb">MENU</span>${ICON_UP}</button>
       </section>`;
-    (cfg.host && document.querySelector(cfg.host) || document.body).appendChild(root);   // host: 게임 디자인이 .game-이름 안에서만 적용되는 페이지용
+    (cfg.host && document.querySelector(cfg.host) || document.body).appendChild(root);   // host: 게임 디자인이 바깥 칸 안에서만 적용되는 게임용
     const $ = id => root.querySelector("#" + id);
     const panel = root.querySelector(".nms-cz-panel"), czBody = $("nmsCzBody");
 
     /* ---------- 게임별 설정을 메뉴 안으로 (원래 요소를 그대로 옮겨 기능 · 이벤트 유지) ---------- */
+    (cfg.show || []).forEach(sel => document.querySelectorAll(sel).forEach(el => {
+      el.hidden = false;
+      new MutationObserver(() => { if (el.hidden) el.hidden = false; }).observe(el, { attributes: true, attributeFilter: ["hidden"] });
+    }));
     const secs = [];
     (cfg.sections || []).forEach(s => {
       const sec = document.createElement("div"); sec.className = "nms-sec";
@@ -105,7 +109,7 @@
     const close = () => { if (open) setOpen(open); };
     $("nmsCzBtn").addEventListener("click", () => setOpen("cz"));
     // 바깥을 누르면 닫힘 (게임 조작은 그대로 전달)
-    document.addEventListener("pointerdown", e => { if (open && !root.contains(e.target)) close(); }, true);
+    if (cfg.closeOnOutside !== false) document.addEventListener("pointerdown", e => { if (open && !root.contains(e.target)) close(); }, true);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && open){ close(); } }, true);
     // 메뉴 안 조작이 게임 입력(펀치 · 찢기 · 스페이스 등)으로 새어 나가지 않게 (끝 이벤트는 게임의 드래그 종료를 위해 그대로 통과)
     ["pointerdown", "pointermove", "mousedown", "mousemove", "touchstart", "touchmove", "wheel", "dblclick", "contextmenu"]
@@ -134,12 +138,13 @@
       const cs = getComputedStyle(el), r = el.getBoundingClientRect();
       return cs.display !== "none" && cs.visibility !== "hidden" && +cs.opacity > .05 && r.width > 0 && r.height > 0;
     };
-    let onTitle = null;
+    let onTitle = null, startOpened = false;
     function syncTitle(){
       const t = titles.some(sel => [...document.querySelectorAll(sel)].some(shown));
       if (t === onTitle) return; onTitle = t;
       if (t) close();
       root.classList.toggle("nms-hide", t); $("nmsCz").inert = t;
+      if (!t && cfg.startOpen && !startOpened){ startOpened = true; if (open !== "cz") setOpen("cz"); }
     }
     syncTitle(); setInterval(syncTitle, 200);
     document.addEventListener("click", () => setTimeout(syncTitle, 30), true);
