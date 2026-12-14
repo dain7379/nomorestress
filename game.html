@@ -193,7 +193,7 @@ const CATEGORIES = [
 {
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const img = k => IMG_DIR + k + ".webp?v=20261215";
+const img = k => IMG_DIR + k + ".webp";
 const srcLabel = s => !s ? "" : s.startsWith("관련 연구") ? s : "출처 · " + s;
 
 /* 상단바 */
@@ -283,6 +283,6 @@ SoftSnap({ el: gm, points: () => [...gm.children].map(el => el.offsetTop).concat
 addEventListener("pageshow", () => document.querySelectorAll(".gp-go.is-pressed").forEach(b => b.classList.remove("is-pressed")));
 }
 </script>
-<script src="js/auth.js?v=20261214f"></script>   <!-- 구글 로그인 (상단바 LOGIN) -->
+<script src="js/auth.js?v=20261215b"></script>   <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>
