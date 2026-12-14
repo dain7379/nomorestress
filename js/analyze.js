@@ -619,8 +619,9 @@ resetTop.addEventListener("click", restart);
 $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원";
 
 /* --- 부드러운 스냅 : 자유롭게 스크롤하다가 멈추면, 가까운 질문이 화면 가운데로 살짝 붙어요 ---
-   SNAP_RANGE : 이 거리(화면 높이 비율) 안에 있을 때만 붙어요. 크게 하면 더 잘 붙고, 작게 하면 더 자유로워요 */
-const SNAP_RANGE = 0.45;
+   SNAP_RANGE : 스크롤한 방향의 다음 파트가 이 거리(화면 높이 비율) 안이면 거기로 붙어요. 크게 = 더 뻑뻑, 작게 = 더 자유
+   BACK_RANGE : 조금만 움직였을 때(이 비율 안) 원래 자리로 돌아가요. 크게 = 더 뻑뻑 */
+const SNAP_RANGE = 0.7, BACK_RANGE = 0.15;
 {
   let timer = 0, auto = false, autoT = 0, lastY = 0;   // lastY : 지난번에 멈춘 위치 (스크롤 방향을 알기 위해)
   const points = () => {
@@ -632,20 +633,20 @@ const SNAP_RANGE = 0.45;
     if (auto || document.querySelector(".an-walker.walking")) { lastY = scroller.scrollTop; return; }
     const y = scroller.scrollTop, p = points(), dir = Math.sign(y - lastY), vh = scroller.clientHeight;
     lastY = y;
-    // 멈춘 자리 바로 뒤(6% 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
+    // 멈춘 자리 바로 뒤(BACK_RANGE 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
     const fwd = dir >= 0 ? 1 : -1;
     const behind = p.filter(v => (v - y) * fwd <= 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
     const ahead = p.filter(v => (v - y) * fwd > 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
     let near = null;
-    if (behind !== undefined && Math.abs(behind - y) <= vh * 0.06) near = behind;
+    if (behind !== undefined && Math.abs(behind - y) <= vh * BACK_RANGE) near = behind;
     else if (dir && ahead !== undefined && Math.abs(ahead - y) <= vh * SNAP_RANGE) near = ahead;
     if (near === null || Math.abs(near - y) < 3) return;
     auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 700);
     lastY = near; scroller.scrollTo({ top: near, behavior: reduced() ? "auto" : "smooth" });
   };
-  const onEnd = () => { clearTimeout(timer); timer = setTimeout(settle, 90); };
+  const onEnd = () => { clearTimeout(timer); timer = setTimeout(settle, 60); };
   if ("onscrollend" in window) scroller.addEventListener("scrollend", onEnd);
-  else scroller.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 180); }, { passive: true });
+  else scroller.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true });
   // 코드로 움직일 때(다음 질문으로 이동 등)는 붙이지 않아요
   const orig = scrollCenter;
   scrollCenter = (yy, behavior) => { auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 900); orig(yy, behavior); };
