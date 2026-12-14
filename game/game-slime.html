@@ -574,6 +574,29 @@ body.nmsm-on .slime .slime__layout{grid-template-columns:minmax(0,1fr)}   /* 꾸
 .slime .nms-sec-b .slime__tabs{top:0}
   </style>
   <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
+  <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
+  <style>
+.slime .nms-camdock {
+  position: fixed !important; left: 16px !important; right: auto !important; bottom: auto !important;
+  top: calc(var(--header-h, 72px) + 16px) !important; width: 180px !important; z-index: 40 !important;
+  height: auto !important; aspect-ratio: auto !important;
+}
+@media (max-width: 860px) {   /* 휴대폰: 오른쪽 위 스트레스 게이지 아래 (종이접기와 같아요) */
+  .slime .nms-camdock { width: 104px !important; left: auto !important; right: 10px !important; top: calc(var(--header-h, 72px) + 150px) !important; }
+}
+.slime .nms-camfold {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; margin: 0; padding: 6px 10px; border: 0; border-radius: 10px;
+  background: var(--c-text, #3A3345); color: var(--c-bg, #F2F0E8);
+  font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; line-height: 1.2;
+  cursor: pointer; pointer-events: auto;
+}
+.slime .nms-camfold b { font-weight: 600; opacity: .8; }
+.slime .nms-camdock.is-folded > :not(.nms-camfold) { display: none !important; }   /* 접으면 버튼만 남아요 */
+.slime .nms-camdock.is-folded { height: auto !important; aspect-ratio: auto !important; overflow: visible !important; }
+@media (max-width: 860px) { .slime .nms-camfold { padding: 5px 8px; font-size: 10px; } }
+.slime .slime__stage.has-pip .slime__bottom { padding-left: 16px !important; }   /* 예전 왼쪽 아래 미리보기 자리 비우기 해제 */
+  </style>
 </head>
 <body>
 
@@ -4343,6 +4366,30 @@ window.SLIME_AR = { feed: (list) => arFeed(list, performance.now()), state: AR, 
   <script src="../js/nms-ui.js?v=20261214a"></script>
   <script>
   NMSUI.init({"current": "slime", "host": ".slime", "sections": [{"label": "CONTROLS", "move": [".slime__top-btns"]}, {"label": "CUSTOMIZE", "move": [".slime__panel"]}], "titles": ["#gameStart"], "startOpen": true, "closeOnOutside": false});
+  </script>
+  <!-- ===== 캠 창 접기 · 펼치기 (캠 창 맨 위에 '접기' 버튼을 붙여요) ===== -->
+  <script>
+  (function () {
+    var win = document.querySelector('#camPip');
+    if (!win) return;
+    win.classList.add('nms-camdock');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nms-camfold';
+    function paint() {
+      var folded = win.classList.contains('is-folded');
+      btn.innerHTML = folded ? 'CAM <b>펼치기 ▾</b>' : 'CAM <b>접기 ▴</b>';
+      btn.setAttribute('aria-expanded', String(!folded));
+      btn.setAttribute('aria-label', folded ? '캠 화면 펼치기' : '캠 화면 접기');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      win.classList.toggle('is-folded');
+      paint();
+    });
+    win.insertBefore(btn, win.firstChild);
+    paint();
+  })();
   </script>
 </body>
 </html>
