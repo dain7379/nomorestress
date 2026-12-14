@@ -3758,10 +3758,11 @@ window.addEventListener('resize', resize);
   const d = D();
   renderSetup();
   loadFont(FONTS.find(f => f.id === d.font) || FONTS[0]).then(() => { texKey = ''; refreshTexture(); });
-  // 들어오면 고른 종이 · 도안 그대로, 펼친 종이의 첫 단계부터 바로 접을 수 있게 시작해요
+  // 들어오면 (캠 / 마우스 모드를 고른 뒤) 종이 고르기부터 시작해요.
+  // 접다 만 종이가 있어도 이어서 하지 않고, '접기 시작'을 누르면 펼친 종이의 첫 단계부터 접어요.
   // (다 접고 아직 유리병에 넣지 않은 작품이 있으면 그 작품을 먼저 보여 줘요)
   if (d.stage === 'done') startFolding(true);
-  else { d.stage = 'fold'; save(); startFolding(false); }
+  else { d.stage = 'setup'; d.step = 0; d.freeOps = []; save(); S.F = newFold(d.model); S.live = true; refreshTexture(true); setStage('setup'); showSec('paper'); }
   syncJar();
   // 페이지 주소 끝에 #jar 가 있으면 유리병부터 보여줘요
   if (location.hash === '#jar') setStage('jar');
