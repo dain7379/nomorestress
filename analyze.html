@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ANALYZE — STRESS CHECK SURVEY</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/common.css?v=20261214b">
+<link rel="stylesheet" href="css/analyze.css?v=20261214b">
+</head>
+<body data-page="analyze">
+
+<!-- ============ NAV (다섯 페이지 공통 · 현재 페이지에 aria-current="page") ============ -->
+<header class="nav">
+  <a class="logo" href="index.html" aria-label="SUNPLEWE 홈">SUNPLEWE</a>
+  <nav class="gnb" aria-label="주요 메뉴">
+    <a href="index.html">HOME</a>
+    <a href="analyze.html" aria-current="page">ANALYZE</a>
+    <a href="solution.html">SOLUTION</a>
+    <a href="game.html">GAME</a>
+    <a href="chart.html">CHART</a>
+  </nav>
+  <a class="login" href="#" onclick="return false">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="8.2" r="6.2" fill="#393344"/><path d="M2.5 27.5c0-6.4 5.1-10.6 11.5-10.6s11.5 4.2 11.5 10.6z" fill="#393344"/></svg>
+    LOGIN
+  </a>
+</header>
+
+<!-- ============ ANALYZE : 스트레스 체크 설문 ============ -->
+<section id="analyze" aria-label="스트레스 체크 설문">
+  <section class="an-hero">
+    <div>
+      <h1 class="font-display">NO MORE STRESS</h1>
+      <p class="font-display">STRESS CHECK SURVEY</p>
+    </div>
+    <button class="reset-link" id="anReset">처음부터 다시 하기</button>
+  </section>
+  <div class="track" id="anTrack" tabindex="0" aria-label="스트레스 체크 설문 흐름 (좌우로 이동)"></div>
+</section>
+
+<script src="js/data.js?v=20261214b"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
+<script src="js/games-data.js?v=20261214b"></script>
+<script src="js/nms-stress.js?v=20261214b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
+<script src="js/nms-chart-bridge.js?v=20261214b"></script>    <!-- 게임 기록 → CHART 기록 -->
+<script src="js/site.js?v=20261214b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
+<script src="js/analyze.js?v=20261214b"></script>              <!-- 설문: 질문 · 선택지 · 추천 · 결과 유형 계산 -->
+<script src="js/auth.js?v=20261214b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
+</body>
+</html>
