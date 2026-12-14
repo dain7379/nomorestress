@@ -1853,5 +1853,6 @@ header.snav .snav-login:hover{background:#BDF162}
 NMSUI.init({"current": "graffiti", "sections": [{"label": "TOOLS", "move": ["#tools"]}, {"label": "COLOR", "move": [".colorbar"]}, {"label": "OPTIONS", "move": ["#panel"]}, {"label": "SOUND", "move": ["#sndBtn"]}], "titles": ["#pick"]});
 [["backBtn","벽 선택으로 (WALLS)"],["undoBtn","실행 취소 (UNDO)"],["redoBtn","다시 실행 (REDO)"],["clearBtn","벽 지우기 (CLEAR WALL)"],["saveBtn","작품 저장 (SAVE ARTWORK)"]].forEach(([id,t])=>{const b=document.getElementById(id);if(b){b.title=t;b.setAttribute("aria-label",t);}});
 </script>
+<script src="../js/auth.js?v=20261214a"></script>   <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>
