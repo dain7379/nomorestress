@@ -44,7 +44,7 @@ function escapeHTML(text) {
 
 
 /* ---------- 2. 헤더 그리기 ----------
-   LOGIN 은 메인과 똑같이 아직 연결 전이라 눌러도 이동하지 않아요. (로그인 기능이 생기면 여기서 연결) */
+   LOGIN 버튼은 js/auth.js (구글 로그인) 가 연결해요. */
 (function renderTop() {
   var nav = MENU.map(function (m) {
     return '<a href="' + escapeHTML(siteURL(m.href)) + '"' + (m.current ? ' aria-current="page"' : '') + '>' + escapeHTML(m.label) + '</a>';
@@ -60,6 +60,10 @@ function escapeHTML(text) {
     '</header>';
   document.body.insertAdjacentHTML('afterbegin', html);
   document.getElementById('topLogin').addEventListener('click', function (e) { e.preventDefault(); });
+  // 구글 로그인: js/auth.js 를 불러와서 LOGIN 버튼을 연결해요
+  var auth = document.createElement('script');
+  auth.src = siteURL('js/auth.js?v=20261214a');
+  document.body.appendChild(auth);
 })();
 
 

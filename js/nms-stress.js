@@ -845,7 +845,8 @@
     },
     onChange: function (f) { listeners.push(f); },
     buildReport: buildReport, finalizeForAnalysis: finalizeForAnalysis,
-    url: url
+    url: url,
+    allowLeave: function () { allowNav = true; if (session) save(); }   // 로그인하러 구글 화면에 갈 때 (js/auth.js) — '여기까지 할까요?' 로 막지 않아요
   };
 
 
