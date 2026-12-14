@@ -1378,6 +1378,7 @@ function petal(F, tag) {
   cL.forEach(f => { f.opk[rec.k] = 1; }); cR.forEach(f => { f.opk[rec.k] = 2; });
   Lp.forEach(f => { f.opk[rec.k] = 3; }); Rp.forEach(f => { f.opk[rec.k] = 4; });
   rec.handle = handleOf(F, [0, -S2 + 0.02], lift);
+  rec.reach = 0.55;   // 꽃잎 접기: 꼭짓점이 위로 높이 올라가서, 끄는 점은 절반쯤까지만 올라가게 낮춰요 (캠 손 범위 안)
   return rec;
 }
 // 4-8. 다리 가늘게 접기
@@ -1573,12 +1574,12 @@ const CRANE_STEPS = [
   { title: '접어 모으기', desc: '왼쪽 위 꼭짓점을 아래로 끌어내리면, 접힌 자국을 따라 종이가 오므라들며 마름모가 돼요.', ph: [collapse], drag: 0 },
   { title: '왼쪽을 가운데로', desc: '앞장의 왼쪽 끝을 가운데 선까지 접어요.', ph: [F => kite(F, -1)], drag: 0 },
   { title: '오른쪽도 가운데로', desc: '앞장의 오른쪽 끝도 가운데 선까지 접어요.', ph: [F => kite(F, 1)], drag: 0 },
-  { title: '꽃잎 접기', desc: '접은 곳이 다시 펴지면, 아래 꼭짓점을 위로 끝까지 들어 올려요. 양옆이 가운데로 모여요.',
+  { title: '꽃잎 접기', desc: '접은 곳이 다시 펴지면, 아래 꼭짓점을 잡고 화살표 끝까지만 들어 올려요. 종이는 위까지 접히고 양옆이 가운데로 모여요.',
     ph: [U2, F => petal(F, 'wingF')], drag: 1 },
   { title: '뒤집기', desc: '오른쪽 끝을 왼쪽으로 넘겨 뒤집어요.', ph: [turnOver], drag: 0 },
   { title: '왼쪽을 가운데로', desc: '이쪽 면도 똑같이, 왼쪽 끝을 가운데 선까지 접어요.', ph: [F => kite(F, -1)], drag: 0 },
   { title: '오른쪽도 가운데로', desc: '오른쪽 끝도 가운데 선까지 접어요.', ph: [F => kite(F, 1)], drag: 0 },
-  { title: '꽃잎 접기', desc: '아래 꼭짓점을 위로 끝까지 들어 올려요. 이제 학의 기본 모양이 돼요.',
+  { title: '꽃잎 접기', desc: '아래 꼭짓점을 잡고 화살표 끝까지만 들어 올려요. 이제 학의 기본 모양이 돼요.',
     ph: [U2, F => petal(F, 'wingB')], drag: 1 },
   { title: '다리 가늘게 (왼쪽)', desc: '아래쪽 앞장의 왼쪽 가장자리를 가운데 선에 맞춰 접어요.', ph: [F => narrow(F, -1)], drag: 0 },
   { title: '다리 가늘게 (오른쪽)', desc: '오른쪽 가장자리도 가운데 선에 맞춰 접어요.', ph: [F => narrow(F, 1)], drag: 0 },
@@ -2116,6 +2117,8 @@ function buildGuide(rec) {
     if (rec.handlePath) { path.push(rec.handlePath(i / 48)); continue; }   // 종이가 움직이지 않는 동작(별 부풀리기)은 정해 둔 길로
     F.pose(rec, hf, i / 48, M); path.push(hp.clone().applyMatrix4(M));
   }
+  // reach < 1: 끄는 길을 시작점 쪽으로 줄여요 (종이는 끝까지 접히지만, 손은 덜 올려도 돼요 — 캠 화면 밖으로 안 나가게)
+  if (rec.reach) { const o = path[0].clone(); path.forEach(q => q.sub(o).multiplyScalar(rec.reach).add(o)); }
   rec.path = path;
   const pts = [];
   for (let i = 3; i < 46; i += 3) pts.push(path[i].x, path[i].y, path[i].z + 0.01);
@@ -2141,8 +2144,11 @@ function buildGuide(rec) {
 }
 function handlePos(rec, t) {
   if (rec.handlePath) return rec.handlePath(t);
-  const f = S.F.byId(rec.handle.fid);
-  return V3(rec.handle.uv[0], rec.handle.uv[1], 0).applyMatrix4(S.F.pose(rec, f, t, _pm));
+  const f = S.F.byId(rec.handle.fid), hv = V3(rec.handle.uv[0], rec.handle.uv[1], 0);
+  const q = hv.clone().applyMatrix4(S.F.pose(rec, f, t, _pm));
+  if (!rec.reach) return q;
+  const o = hv.applyMatrix4(S.F.pose(rec, f, 0, _pm));   // 시작점 쪽으로 줄인 길 (buildGuide 와 같은 방법)
+  return q.sub(o).multiplyScalar(rec.reach).add(o);
 }
 
 // 7-5. 카메라 — 보고 있는 것의 크기에 맞춰 부드럽게 따라가요
