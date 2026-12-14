@@ -138,7 +138,7 @@ const STRESS_TYPES = {
 };
 const STYPE_ORDER = ['smash', 'sensory', 'enjoy', 'restore'];
 
-/* ---------- ANGER ROOM 해소 콘텐츠 ---------- */
+/* ---------- NO MORE STRESS 해소 콘텐츠 ---------- */
 const ACTIVITY_INFO = {
   smash:  { name: '사진을 업로드하고 부수기',   method: 'SMASH',    desc: '스트레스 대상의 사진을 올려 가상 공간에서 산산조각 냈어요.' },
   throw:  { name: '오브젝트 던지기',            method: 'SMASH',    desc: '접시와 유리병을 벽에 던지며 쌓인 화를 몸 밖으로 내보냈어요.' },

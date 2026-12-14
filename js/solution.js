@@ -2,7 +2,7 @@
    SUNPLEWE — SOLUTION (solution.html 전용)
    히어로(점수 단계별 캐릭터) · 상세 분석 카드 3장(가로 스크롤) · 추천 해소 유형 · 게임으로 가는 버튼
    어떤 결과를 보여 줄지는 js/site.js 의 SiteResult.current() 가 정해요.
-   (주소 ?type=… → ANALYZE 설문 결과 → CHART 의 가장 최근 기록 순서)
+   (주소 ?type=… → ANALYZE 설문 결과 → CHART 의 오늘 기록 순서 · 셋 다 없으면 '아직 검사하지 않았어요' 화면)
    결과 문구는 js/data.js 의 RESULT_TYPES, 이미지 경로는 ASSETS.charStages · ASSETS.resultBg 에서 고쳐요.
    유형별 색은 css/solution.css 의 [data-type="…"] 에서 고쳐요.
    ============================================================= */
@@ -203,6 +203,14 @@ const arIO = new IntersectionObserver(entries => {
 document.querySelectorAll('.ar-reveal').forEach(el => arIO.observe(el));
 
 /* ---------- 시작: 보여 줄 결과 그리기 ---------- */
-renderResult(SiteResult.current());
+const shown = SiteResult.current();
+if (shown.empty) renderEmpty(); else renderResult(shown);
+
+/* 오늘 검사를 아직 하지 않았을 때: 결과 대신 안내 + ANALYZE 로 가는 버튼 */
+function renderEmpty() {
+  $('#solution').dataset.type = 'none';
+  $('#arPage').hidden = true;
+  $('#arEmpty').hidden = false;
+}
 /* 3D가 로드되지 않으면 2D 대체 캐릭터 표시 */
 setTimeout(() => { if (!window.__3D_READY) document.documentElement.classList.add('no-3d'); }, 7000);

@@ -548,8 +548,8 @@ function renderEmpty(key) {
   const future = key > TODAY_KEY;
   $('#heroCopy').innerHTML = `<p><b>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일</b>은<br>아직 기록이 없는 날입니다.</p>`;
   $('#emptyCopy').innerHTML = future
-    ? '아직 오지 않은 날이에요.<br>이날 ANGER ROOM을 이용하면 이곳에 분석 결과가 채워져요.'
-    : '이날은 스트레스 기록이 남아 있지 않아요.<br>ANGER ROOM에서 감정을 기록하면 분석 결과를 확인할 수 있어요.';
+    ? '아직 오지 않은 날이에요.<br>이날 NO MORE STRESS을 이용하면 이곳에 분석 결과가 채워져요.'
+    : '이날은 스트레스 기록이 남아 있지 않아요.<br>NO MORE STRESS에서 감정을 기록하면 분석 결과를 확인할 수 있어요.';
   const near = DataService.nearest(key);
   const monthRecs = DataService.getMonth(d.getFullYear(), d.getMonth()).filter(r => r.date !== near).slice(0, 3);
   const btn = (k, label) => { const r = DataService.getRecord(k), kd = keyToDate(k); return `<button class="jump-btn" data-key="${k}"><i style="background:${{ low: 'var(--lime)', mid: 'var(--lav-l)', high: 'var(--lav-d)' }[calLevel(r.score)]}">${kd.getDate()}</i>${label || `${kd.getMonth() + 1}월 ${kd.getDate()}일 보기`}</button>`; };

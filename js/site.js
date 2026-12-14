@@ -34,7 +34,8 @@ const avg = arr => arr.length ? arr.reduce((s, r) => s + r.score, 0) / arr.lengt
    어떤 결과를 보여 줄지 정하는 순서:
      ① 주소의 ?type=sensory&name=홍길동&score=6.5   (테스트용)
      ② 저장된 설문 결과
-     ③ CHART 의 가장 최근 기록                         */
+     ③ CHART 의 오늘 기록
+     ④ 셋 다 없으면 { empty: true } → SOLUTION 은 '아직 검사하지 않았어요' 화면  */
 const SURVEY_RESULT_KEY = 'nms-survey-result';
 /* 검사 결과는 검사한 날에만 보여요. 날짜가 바뀌면 검사 답변과 결과를 지워서 처음 상태로 돌아가요.
    (지난 날의 결과는 CHART 에 그대로 남아 있어요) */
@@ -72,8 +73,9 @@ const SiteResult = {
     if (saved && saved.type) return { type: saved.type, name: saved.name || USER.name, score: saved.score, assign: true, surveyAt: saved.surveyAt || null };
     const latestKey = DataService.latestUntil(TODAY_KEY) === TODAY_KEY ? TODAY_KEY : null;   // 오늘 기록만 (지난 날 결과는 보여 주지 않아요)
     const latest = DataService.getRecord(latestKey || '');
+    if (!latest) return { empty: true };   // 오늘 검사도 기록도 없음 → SOLUTION 은 '아직 검사하지 않았어요' 화면
     return {
-      type: latest ? latest.stype : 'smash', name: USER.name, score: latest ? latest.score : null,
+      type: latest.stype, name: USER.name, score: latest.score,
       assign: latest && !latest.fromGames && latestKey === TODAY_KEY ? 'ifEmpty' : false   // 오늘 기록이 있으면 오늘의 캐릭터로
     };
   }
