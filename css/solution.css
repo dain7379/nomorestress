@@ -143,3 +143,23 @@ body[data-page="solution"]{overflow:hidden}
   .ar-rec-body{margin-top:3rem;font-size:14px}
   .ar-cta{width:min(100%,320px);height:56px;border-radius:14px;font-size:19px;margin-top:3.6rem}
 }
+
+
+/* =========================================================
+   오늘 검사를 아직 하지 않았을 때 (#arEmpty)
+   ========================================================= */
+.solution[data-type="none"]{--ar-base:#F2F0E8}
+.solution .ar-empty{min-height:calc(100vh - var(--nav-h) - 12rem);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;padding:8rem 2.4rem;text-align:center;color:var(--ink)}
+.solution .ar-empty[hidden]{display:none}
+.solution .ar-empty-kick{margin:0;font-family:var(--ok);font-size:2rem;letter-spacing:.12em;color:var(--lav)}
+.solution .ar-empty-title{margin:1.6rem 0 0;font-family:var(--ok);font-weight:400;font-size:6.4rem;line-height:1.15;letter-spacing:.01em;word-break:keep-all}
+.solution .ar-empty-desc{margin:2.4rem 0 0;font-size:2rem;line-height:1.6;opacity:.8;word-break:keep-all}
+.solution .ar-empty .ar-cta{margin-top:4.8rem}
+body:has(.solution[data-type="none"]) .snapnav{display:none}   /* 안내 화면에서는 ↑↓ 이동 버튼을 숨겨요 */
+@media (max-width:1000px){
+  .solution .ar-empty{min-height:calc(100vh - var(--nav-h) - 160px)}
+  .solution .ar-empty-kick{font-size:13px}
+  .solution .ar-empty-title{font-size:clamp(30px,8vw,44px)}
+  .solution .ar-empty-desc{font-size:15px}
+  .solution .ar-empty .ar-cta{margin-top:32px}
+}
