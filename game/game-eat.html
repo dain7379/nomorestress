@@ -12,7 +12,7 @@
   <!-- ===== 이 게임 전용 디자인 (예전 css/game-eat.css) ===== -->
   <style>
 /* =============================================================
-   NO MORE STRESS — 뭐 먹기 (먹방) · MUKBANG 디자인 (game/game-eat.html 전용)
+   NO MORE STRESS — 음식 먹기 (먹방) · MUKBANG 디자인 (game/game-eat.html 전용)
    -------------------------------------------------------------
    목차
    1. 게임 원래 디자인 (모두 .game-eat 안에서만 적용돼요)
@@ -83,7 +83,7 @@ body:has(.game-eat) .side-nav.is-open { transform: none; }
   <!-- css · js 주소 끝의 ?v=날짜 는 "새 파일을 받아 오라"는 표시예요.
        파일을 고쳐서 다시 올릴 때 이 숫자를 바꾸면 방문자 브라우저가 옛 파일을 쓰지 않아요. -->
 
-  <!-- GAME · ENJOY — 뭐 먹기 (먹방) (MUKBANG)
+  <!-- GAME · ENJOY — 음식 먹기 (먹방) (MUKBANG)
        게임 코드는 이 파일 아래쪽 <script>, 디자인은 이 파일 위쪽 <style>
        이 파일은 game 폴더 안에 있어서 css · js 앞에 ../ (한 칸 위 폴더)가 붙어요.
        헤더와 메뉴는 js/game-common.js 가 자동으로 넣어줘요 -->
@@ -102,7 +102,7 @@ body:has(.game-eat) .side-nav.is-open { transform: none; }
     <!-- 시작 선택창: 캠 켜고 / 캠 없이 (디자인: css/game-common.css 4번 구역, 동작: js/game-common.js 3번 구역) -->
     <div class="game-start" id="gameStart" data-cam-click="#camBtn">
       <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
-        <p class="game-start__kick">뭐 먹기 · CAM CHECK</p>
+        <p class="game-start__kick">음식 먹기 · CAM CHECK</p>
         <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
         <ul class="game-start__list">
           <li>레일 위로 맛있는 음식들이 지나가요. 오른쪽 아래 사진 버튼으로 내가 먹고 싶은 음식 사진(JPG · PNG · WEBP)을 올릴 수도 있어요.</li>
@@ -123,7 +123,7 @@ body:has(.game-eat) .side-nav.is-open { transform: none; }
   <!-- ===== 이 게임 전용 동작 (예전 js/game-eat.js) ===== -->
   <script type="module">
 /* =============================================================
-   NO MORE STRESS — 뭐 먹기 (먹방) (game/game-eat.html 전용)
+   NO MORE STRESS — 음식 먹기 (먹방) (game/game-eat.html 전용)
    MUKBANG
    -------------------------------------------------------------
    원래 파일의 코드를 그대로 옮겼어요. 바꾼 곳:

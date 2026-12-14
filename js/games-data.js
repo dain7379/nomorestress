@@ -35,7 +35,7 @@ var CATEGORIES = [
     { name: '종이접기 + ASMR', href: 'game/game-origami.html',    img: 'sensory-06', desc: '종이 소리를 들으며 차분히 접어 보는 활동' }
   ]},
   { id: 'ENJOY', no: '03', ko: '즐겁게 기분 전환', color: '#6E9A1E', char: 'dopi', games: [
-    { name: '뭐 먹기',          href: 'game/game-eat.html',     img: 'enjoy-01', desc: '먹고 싶은 메뉴를 골라 즐기며 기분을 바꾸는 활동' },
+    { name: '음식 먹기',          href: 'game/game-eat.html',     img: 'enjoy-01', desc: '먹고 싶은 메뉴를 골라 즐기며 기분을 바꾸는 활동' },
     { name: '노래 듣기',        href: 'game/game-rock.html',    img: 'enjoy-02', desc: '좋아하는 음악에 몸을 맡기는 활동' },
     { name: '쇼핑하기',         href: 'game/game-shop.html',    img: 'enjoy-03', desc: '구경하고 고르는 재미로 기분을 전환하는 활동' },
     { name: '정리 및 청소하기', href: 'game/game-clean.html',   img: 'enjoy-04', desc: '주변을 깔끔하게 정리하며 개운함을 느끼는 활동' },
