@@ -1,6 +1,8 @@
 /* SUNPLEWE — ANALYZE : 스트레스 체크 설문
    질문 · 선택지 · 추천 활동은 위쪽 데이터 블록만 수정하면 됩니다.
-   마지막 카드의 '검사결과 확인하러가기' → 결과 유형을 계산해 저장하고 solution.html 로 이동 */
+   화면: 질문 카드가 왼쪽 · 오른쪽을 번갈아 내려가요. 답을 고르면 땡땡이 선이 그려지고,
+         캐릭터가 그 선을 따라 내려간 뒤 다음 질문이 나타나요. (아래 '화면 배치' 블록에서 간격 · 속도 조절)
+   마지막 '결과 확인하기' → 결과 유형을 계산해 저장하고 solution.html 로 이동 */
 {
 const CHAR_SRC = "assets/images/analyze-character.webp";
 
@@ -168,13 +170,34 @@ const COMFORT = {
   unsure:"내 마음을 정확히 몰라도 괜찮아요. 답을 고르는 동안 이미 나를 한 번 돌아봤으니까요."
 };
 
+/* ===== 화면 배치 (데스크톱, rem 단위 · 1920px 에서 1rem = 10px) ===== */
+const LAYOUT = {
+  firstTop: 34,      // 01 질문 머리(번호) 위치
+  stepGap: 47,       // 다음 질문까지 세로 간격 (왼쪽 · 오른쪽 번갈아)
+  finalTop: 400,     // 마지막 '리셋 시작' 문구 위치 (배경의 길 위)
+  pageEnd: 468,      // 마지막까지 보이면 페이지 높이 (배경 이미지 높이 - 푸터)
+  gutterL: 84, gutterR: 108, bendL: 92, bendR: 100,   // 선이 꺾여 내려가는 x 위치
+  speed: 1.25        // 캐릭터 걷는 속도 (px / ms)
+};
+// 선을 따라 걷는 캐릭터 (질문을 넘길 때마다 차례로)
+const WALKERS = [
+  {src:"assets/images/analyze/walk-punchy.webp", face:1},   // face: 1 = 원래 오른쪽을 봄, -1 = 왼쪽
+  {src:"assets/images/analyze/walk-dopi.webp",   face:1},
+  {src:"assets/images/analyze/walk-cozy.webp",   face:1},
+  {src:"assets/images/analyze/walk-molly.webp",  face:-1}
+];
+
 /* ===== 설문 엔진 ===== */
 const $ = s => document.querySelector(s);
-const track = $("#anTrack"), resetTop = $("#anReset");
+const scroller = $("#analyze"), page = $("#anPage"), flow = $("#anTrack"), svg = $("#anLines"), resetTop = $("#anReset");
 const KEY = "nms-survey-v1";
-const isMobile = () => matchMedia("(max-width:520px)").matches;
-const motion = () => matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth";
+const SVGNS = "http://www.w3.org/2000/svg";
+const isMobile = () => matchMedia("(max-width:1000px)").matches;
+const reduced = () => matchMedia("(prefers-reduced-motion:reduce)").matches;
+const rem = () => parseFloat(getComputedStyle(document.documentElement).fontSize);
+const wait = ms => new Promise(r => setTimeout(r, ms));
 let answers = {};
+let runToken = 0;   // 진행 중인 애니메이션을 취소하기 위한 번호
 
 /* --- helpers used by data --- */
 window.rank = (arr,id) => { const i = arr.indexOf(id); return i < 0 ? 99 : i; };
@@ -206,25 +229,27 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">"
 const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(answers)); }catch(e){} };
 const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } };
 
-/* --- rendering --- */
+/* --- 카드 만들기 --- */
 function ctxBefore(i){ const c = {}; for (let j=0;j<i;j++) c[STEPS[j].key] = answers[STEPS[j].key]; return c; }
-const head = (no, en) => `<div class="step-head"><span class="num font-display">${no}</span><span class="en font-display">${en}</span></div>`;
+const head = (no, en) => `<div class="step-head"><span class="num">${no}</span><span class="en">${en}</span></div>`;
+const stepNode = i => flow.querySelector(`[data-i="${i}"]`);
 
 function stepEl(i){
   const st = STEPS[i], a = ctxBefore(i);
   const el = document.createElement("section");
-  el.className = "step c-" + (st.color || "lav");
   el.dataset.i = i;
+  if (st.type === "final"){
+    el.className = "final";
+    el.setAttribute("aria-label", "검사 결과 확인");
+    el.innerHTML = `<h2>나만의 리셋을<br>시작해 볼까요?</h2>
+      <p>나에게 맞는 스트레스 해소 방법을 확인해 보세요.</p>
+      <button class="go" type="button" data-go>결과 확인하기</button>`;
+    return el;
+  }
+  el.className = "step side-" + (i % 2 ? "r" : "l");
   el.setAttribute("aria-label", `STEP ${st.no} ${st.en}`);
   let body;
-  if (st.type === "final"){
-    body = `<div class="card dark">
-      <h2>NO MORE STRESS!<br>나만의 리셋을 시작해 볼까요?</h2>
-      <p class="sub">나에게 맞는 스트레스 해소 방법을 확인해 보세요.</p>
-      <img class="char" src="${CHAR_SRC}" alt="">
-      <button class="go" data-go>검사결과 확인하러가기 <svg width="18" height="16" viewBox="0 0 18 16" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M1 8h15M9.5 1.5 16 8l-6.5 6.5"/></svg></button>
-    </div>`;
-  } else if (st.type === "zones"){
+  if (st.type === "zones"){
     const selected = answers[st.key] || {};
     body = `<div class="card">
       <h2>${esc(st.q(a))}</h2><p class="sub">${esc(st.sub(a))}</p>
@@ -246,7 +271,7 @@ function stepEl(i){
   } else if (st.type === "scale"){
     body = `<div class="card">
       <h2>${esc(st.q(a))}</h2><p class="sub">${esc(st.sub(a))}</p>
-      <div class="big font-display"><b data-n>–</b><small>/10</small></div>
+      <div class="big empty"><b data-n>–</b><small>/10</small></div>
       <div class="meter"><input type="range" min="1" max="10" step="1" value="5" aria-label="스트레스 점수 1부터 10"><div class="segs">${"<i></i>".repeat(10)}</div></div>
       <div class="ends"><span>1 여유로워요</span><span>10 너무 힘들어요</span></div>
       <div class="status"><b data-t>막대를 눌러 점수를 골라주세요.</b><span data-l>지금 느낌과 가장 가까운 칸을 선택하면 돼요</span></div>
@@ -256,7 +281,7 @@ function stepEl(i){
     body = `<div class="card">
       <h2>${esc(st.q(a))}</h2><p class="sub">${esc(st.sub(a))}</p>
       <div class="opts" role="group" aria-label="${esc(st.q(a))}">
-        ${opts.map(o => `<button class="opt" data-id="${esc(o.id)}" aria-pressed="${answers[st.key]===o.id}">${esc(o.label)}</button>`).join("")}
+        ${opts.map(o => `<button class="opt" type="button" data-id="${esc(o.id)}" aria-pressed="${answers[st.key]===o.id}">${esc(o.label)}</button>`).join("")}
       </div></div>`;
   }
   el.innerHTML = head(st.no, st.en) + body;
@@ -266,12 +291,7 @@ function stepEl(i){
 }
 
 function bindZones(el, st){
-  const next = el.querySelector("[data-zone-next]");
-  const invalidateFollowingSteps = () => {
-    STEPS.slice(+el.dataset.i + 1).forEach(s => delete answers[s.key]);
-    [...track.querySelectorAll(".step")].filter(s => s.dataset.i === undefined || +s.dataset.i > +el.dataset.i).forEach(s => s.remove());
-    clearResults();
-  };
+  const i = +el.dataset.i, next = el.querySelector("[data-zone-next]");
   const updateRow = (row, score) => {
     row.classList.toggle("selected", Boolean(score));
     row.querySelector(".zone-toggle").setAttribute("aria-pressed", Boolean(score));
@@ -281,7 +301,7 @@ function bindZones(el, st){
   };
   el.querySelectorAll(".zone-row").forEach(row => {
     row.querySelector(".zone-toggle").addEventListener("click", () => {
-      invalidateFollowingSteps();
+      removeAfter(i);
       const zones = {...(answers[st.key] || {})};
       const id = row.dataset.zone;
       if (zones[id]) delete zones[id]; else zones[id] = 1;
@@ -291,7 +311,7 @@ function bindZones(el, st){
       save(); markCurrent();
     });
     row.querySelectorAll(".zone-arrow").forEach(button => button.addEventListener("click", () => {
-      invalidateFollowingSteps();
+      removeAfter(i);
       const zones = {...(answers[st.key] || {})};
       const id = row.dataset.zone;
       zones[id] = Math.max(1, Math.min(10, (zones[id] || 1) + +button.dataset.delta));
@@ -303,12 +323,12 @@ function bindZones(el, st){
   });
   next.addEventListener("click", () => {
     if (!answers[st.key] || !Object.keys(answers[st.key]).length) return;
-    if (!track.querySelector(`.step[data-i="${+el.dataset.i + 1}"]`)) appendStep(+el.dataset.i + 1);
+    if (!stepNode(i + 1)) advance(i);
   });
 }
 
 function bindScale(el, st){
-  const input = el.querySelector("input");
+  const input = el.querySelector("input"), i = +el.dataset.i;
   const paint = n => {
     const L = levelInfo(n);
     el.querySelector(".big").classList.toggle("empty", !n);
@@ -322,45 +342,174 @@ function bindScale(el, st){
   input.addEventListener("input", () => {
     const first = !answers[st.key];
     answers[st.key] = +input.value; paint(+input.value);
-    clearResults(); save();
-    if (first) appendStep(+el.dataset.i + 1);
+    save(); markCurrent();
+    if (first || !stepNode(i + 1)) advance(i);
   });
 }
 
-function markCurrent(){
-  resetTop.classList.toggle("on", Object.keys(answers).length > 0);
+function markCurrent(){ resetTop.classList.toggle("on", Object.keys(answers).length > 0); }
+
+/* --- 배치 : 데스크톱은 지그재그 절대 위치, 모바일은 한 줄 --- */
+function place(el){
+  if (isMobile()) { el.style.top = ""; return; }
+  const i = +el.dataset.i;
+  el.style.top = (STEPS[i].type === "final" ? LAYOUT.finalTop : LAYOUT.firstTop + i * LAYOUT.stepGap) + "rem";
+}
+function fitPage(){
+  if (isMobile()) { page.style.minHeight = ""; return; }
+  const r = rem(), last = flow.lastElementChild;
+  let h = (last ? last.offsetTop + last.offsetHeight : 0) + 24 * r;
+  if (flow.querySelector(".final")) h = Math.max(h, LAYOUT.pageEnd * r);
+  page.style.minHeight = Math.max(h, scroller.clientHeight) + "px";
 }
 
-// 새 카드로 이동: 데스크톱은 새 카드가 오른쪽 끝에 보이도록, 모바일은 가운데로
-function reveal(el, align = "end"){
-  requestAnimationFrame(() => {
-    const pad = parseFloat(getComputedStyle(track).paddingLeft);
-    let left;
-    if (isMobile()) left = el.offsetLeft - (track.clientWidth - el.offsetWidth) / 2;
-    else if (align === "start") left = el.offsetLeft - pad;
-    else left = Math.max(track.scrollLeft, el.offsetLeft + el.offsetWidth + pad - track.clientWidth);
-    track.scrollTo({left, behavior: motion()});
+/* --- 땡땡이 선 : step i 머리 → step i+1 머리 (데스크톱은 가운데 통로로 꺾여 내려가요) --- */
+function box(el){ const p = page.getBoundingClientRect(), b = el.getBoundingClientRect(); return {l:b.left-p.left, r:b.right-p.left, t:b.top-p.top, b:b.bottom-p.top, cx:(b.left+b.right)/2-p.left, cy:(b.top+b.bottom)/2-p.top}; }
+function rounded(pts, rad){
+  let d = `M${pts[0][0]} ${pts[0][1]}`;
+  for (let k = 1; k < pts.length - 1; k++){
+    const [x0,y0] = pts[k-1], [x1,y1] = pts[k], [x2,y2] = pts[k+1];
+    const d1 = Math.hypot(x1-x0, y1-y0), d2 = Math.hypot(x2-x1, y2-y1), rr = Math.min(rad, d1/2, d2/2);
+    const ax = x1 - (x1-x0)/d1*rr, ay = y1 - (y1-y0)/d1*rr, bx = x1 + (x2-x1)/d2*rr, by = y1 + (y2-y1)/d2*rr;
+    d += ` L${ax} ${ay} Q${x1} ${y1} ${bx} ${by}`;
+  }
+  const z = pts[pts.length-1]; return d + ` L${z[0]} ${z[1]}`;
+}
+function pathFor(i){
+  const A = stepNode(i), B = stepNode(i + 1), r = rem();
+  if (!A || !B) return null;
+  if (isMobile()){
+    const card = box(A.querySelector(".card")), nb = box(B.querySelector(".num, h2"));
+    const x = B.classList.contains("final") ? nb.cx : box(B.querySelector(".num")).cx;
+    return `M${x} ${card.b + 1.6*r} L${x} ${(B.classList.contains("final") ? nb.t : nb.t) - 1.6*r}`;
+  }
+  const aNum = box(A.querySelector(".num")), aEn = box(A.querySelector(".en")), y0 = aNum.cy;
+  const left = A.classList.contains("side-l");
+  const sx = left ? aEn.r + 2.2*r : aNum.l - 2.2*r;
+  if (B.classList.contains("final")){
+    const t = box(B.querySelector("h2")), gx = 96*r;
+    return rounded([[sx,y0],[gx,y0],[gx,t.t - 3*r]], 3*r);
+  }
+  const bNum = box(B.querySelector(".num")), bEn = box(B.querySelector(".en")), y1 = bNum.cy;
+  const pts = left
+    ? [[sx,y0],[LAYOUT.gutterL*r,y0],[LAYOUT.bendL*r,y1],[bNum.l - 6.4*r,y1]]    // 캐릭터가 번호 · 라벨을 가리지 않게 캐릭터 폭만큼 띄워서 멈춰요
+    : [[sx,y0],[LAYOUT.gutterR*r,y0],[LAYOUT.bendR*r,y1],[bEn.r + 6.4*r,y1]];
+  return rounded(pts, 3*r);
+}
+function lineEl(i){ return svg.querySelector(`[data-line="${i}"]`); }
+function walkerEl(i){ return page.querySelector(`.an-walker[data-w="${i}"]`); }
+function makeLine(i, d){
+  let g = lineEl(i);
+  if (!g){
+    g = document.createElementNS(SVGNS, "g"); g.dataset.line = i;
+    g.innerHTML = `<mask id="anMask${i}" maskUnits="userSpaceOnUse"><path class="m" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"/></mask><path class="dots" mask="url(#anMask${i})"/>`;
+    svg.appendChild(g);
+  }
+  const [m, dots] = g.querySelectorAll("path");
+  m.setAttribute("d", d); dots.setAttribute("d", d);
+  const gap = 2.4 * rem();
+  dots.style.strokeDasharray = `0 ${gap}`;
+  m.style.strokeWidth = 3 * rem();
+  const L = dots.getTotalLength();
+  m.style.strokeDasharray = `${L + 2} ${L + 2}`;
+  return {g, m, dots, L};
+}
+function makeWalker(i){
+  let w = walkerEl(i);
+  if (!w){
+    const who = WALKERS[i % WALKERS.length];
+    w = document.createElement("div"); w.className = "an-walker"; w.dataset.w = i; w.dataset.face = who.face;
+    w.innerHTML = `<img src="${who.src}" alt="">`;
+    page.appendChild(w);
+  }
+  return w;
+}
+function putWalker(w, pt, dir){
+  const wb = w.offsetWidth, hb = w.offsetHeight;
+  w.style.transform = `translate(${pt.x - wb/2}px, ${pt.y - hb + 0.25*rem()}px)`;
+  if (dir) w.classList.toggle("flip", Math.sign(dir) !== +w.dataset.face);
+}
+// 선과 캐릭터를 끝까지 그려 둔 상태로 (복원 · 화면 크기 변경)
+function drawStatic(i){
+  const d = pathFor(i); if (!d) return;
+  const {m, dots, L} = makeLine(i, d);
+  m.style.strokeDashoffset = 0;
+  const w = makeWalker(i), end = dots.getPointAtLength(L), pre = dots.getPointAtLength(Math.max(0, L - 4*rem()));
+  w.classList.remove("walking"); putWalker(w, end, end.x - pre.x || 0);
+}
+// 선이 그려지면서 캐릭터가 따라 내려가요
+function walk(i, token){
+  return new Promise(resolve => {
+    const d = pathFor(i); if (!d) return resolve();
+    const {m, dots, L} = makeLine(i, d), w = makeWalker(i);
+    if (reduced()){ m.style.strokeDashoffset = 0; drawStatic(i); return resolve(); }
+    const dur = Math.max(700, Math.min(1800, L / LAYOUT.speed));
+    m.style.strokeDashoffset = L + 2;
+    w.classList.add("walking");
+    let t0 = null, prev = dots.getPointAtLength(0);
+    const ease = t => t < .5 ? 2*t*t : 1 - Math.pow(-2*t + 2, 2) / 2;
+    const tick = now => {
+      if (token !== runToken){ return resolve(); }
+      if (t0 === null) t0 = now;
+      const t = Math.min(1, (now - t0) / dur), s = ease(t) * L;
+      m.style.strokeDashoffset = L + 2 - s;
+      const pt = dots.getPointAtLength(s);
+      putWalker(w, pt, Math.abs(pt.x - prev.x) > .5 ? pt.x - prev.x : 0); prev = pt;
+      if (t < 1) requestAnimationFrame(tick);
+      else { w.classList.remove("walking"); resolve(); }
+    };
+    requestAnimationFrame(tick);
   });
 }
+function scrollCenter(y, behavior = "smooth"){
+  scroller.scrollTo({ top: Math.max(0, y - scroller.clientHeight / 2), behavior: reduced() ? "auto" : behavior });
+}
+const centerOf = el => el.offsetTop + el.offsetHeight / 2;
 
-function appendStep(i, scroll = true){
-  if (i >= STEPS.length) return;
-  const el = stepEl(i);
-  track.appendChild(el);
+/* --- 다음 질문으로 : 선 → 캐릭터 → 다음 카드 --- */
+async function advance(i){
+  if (i + 1 >= STEPS.length) return;
+  const token = ++runToken;
+  removeAfter(i, true);
+  const el = stepEl(i + 1);
+  el.classList.add("pending");
+  flow.appendChild(el); place(el); fitPage();
   markCurrent();
-  if (scroll) reveal(el);
+  // 선이 보이도록 두 머리 사이로 먼저 이동
+  const a = stepNode(i).querySelector(".step-head"), b = el.querySelector(".step-head, h2");
+  scrollCenter((a.getBoundingClientRect().top + b.getBoundingClientRect().top) / 2 - scroller.getBoundingClientRect().top + scroller.scrollTop);
+  if (!reduced()) await wait(380);
+  if (token !== runToken) return;
+  await walk(i, token);
+  if (token !== runToken) return;
+  el.classList.remove("pending");
+  scrollCenter(centerOf(el));
 }
 
-// 이전 답변 수정 → 이후 흐름 초기화 후 다시 생성
+// i 다음의 질문 · 선 · 캐릭터를 지움 (이전 답을 바꾸면 그 뒤는 다시)
+function removeAfter(i, keepToken){
+  if (!keepToken) runToken++;
+  STEPS.slice(i + 1).forEach(s => delete answers[s.key]);
+  [...flow.children].filter(s => +s.dataset.i > i).forEach(s => s.remove());
+  svg.querySelectorAll("[data-line]").forEach(g => { if (+g.dataset.line >= i) g.remove(); });
+  page.querySelectorAll(".an-walker").forEach(w => { if (+w.dataset.w >= i) w.remove(); });
+  fitPage();
+}
+
 function choose(i, id){
   const st = STEPS[i];
-  if (answers[st.key] === id) return;
+  if (answers[st.key] === id && stepNode(i + 1)) return;
   answers[st.key] = id;
-  STEPS.slice(i+1).forEach(s => delete answers[s.key]);
-  [...track.querySelectorAll(".step")].filter(s => s.dataset.i === undefined || +s.dataset.i > i).forEach(s => s.remove());
-  track.querySelector(`.step[data-i="${i}"]`).querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
+  stepNode(i).querySelectorAll(".opt").forEach(b => b.setAttribute("aria-pressed", b.dataset.id === id));
   save();
-  appendStep(i+1);
+  advance(i);
+}
+
+// 화면 크기가 바뀌면 다시 배치하고 선 · 캐릭터를 다시 그려요
+function relayout(){
+  [...flow.children].forEach(place); fitPage();
+  svg.setAttribute("width", page.offsetWidth); svg.setAttribute("height", page.offsetHeight);
+  [...flow.children].forEach(el => { const i = +el.dataset.i; if (i > 0 && !el.classList.contains("pending")) drawStatic(i - 1); });
 }
 
 /* --- recommendation --- */
@@ -401,85 +550,19 @@ function recommend(){
   return picks;
 }
 
-function whyFor(act){
-  const top = ["relief","mood","reaction","space"].map(key => {
-    const st = STEPS.find(s=>s.key===key), o = optionOf(st, answers);
-    if (!o) return null;
-    const w = (o.tags[act.cat]||0) + act.also.reduce((t,c)=>t+(o.tags[c]||0)*.5,0) + (key==="space" && act.spaces.includes(o.id) ? 3 : 0);
-    return {o, w};
-  }).filter(Boolean).sort((x,y)=>y.w-x.w)[0];
-  return `‘${top.o.label}’라고 답한 나에게`;
-}
-
-// 결과도 같은 크기의 카드로 트랙 오른쪽에 이어 붙임 (세로로 늘어나지 않음)
-function showResults(){
-  const a = answers;
-  if (!a.level) return;
-  clearResults();
-  const L = levelInfo(a.level), picks = recommend();
-  const lab = key => optionOf(STEPS.find(s=>s.key===key), a)?.label || "-";
-  const stressZoneStep = STEPS.find(s => s.key === "stressZones");
-  const stressZoneSummary = Object.entries(a.stressZones || {})
-    .sort(([,scoreA],[,scoreB]) => scoreB - scoreA)
-    .map(([id,score]) => `${stressZoneStep.zones.find(zone => zone.id === id)?.label || id} ${score}/10`)
-    .join(" · ");
-  const lvTxt = v => v <= 1.2 ? "잔잔하게" : v <= 2 ? "적당히" : "강하게";
-  const dots = v => [1,2,3].map(k=>`<i class="${v >= k-0.25 ? "f" : ""}"></i>`).join("");
-  const cards = [
-    ["MY", "MY STATE", `<div class="card dark" style="--fill:${L.fill}">
-        <span class="k">현재 스트레스 점수</span>
-        <div class="v font-display">${a.level}<small>/10</small></div>
-        <div class="bar"><i style="width:${a.level*10}%"></i></div>
-        <h2 class="r-title">${esc(L.title)}</h2>
-        <p class="r-desc">${esc(L.desc)}</p></div>`],
-    ["ME", "MY ANSWERS", `<div class="card">
-        <span class="k">내 답변으로 정리한 지금의 상태</span>
-        <dl class="facts">
-          <div><dt>현재 감정 상태</dt><dd>${esc(lab("mood"))}</dd></div>
-          <div><dt>주요 스트레스 반응</dt><dd>${esc(lab("reaction"))}</dd></div>
-          <div><dt>스트레스 존</dt><dd>${esc(stressZoneSummary || "-")}</dd></div>
-          <div><dt>원하는 해소 방식</dt><dd>${esc(lab("relief"))}</dd></div>
-          <div><dt>편안한 공간</dt><dd>${esc(lab("space"))}</dd></div>
-        </dl></div>`],
-    ...picks.map((p,k)=>[`0${k+1}`, `RESET 0${k+1}`, `<article class="card rec ${k===0?"lime":""}">
-        <span class="chip">${CATS[p.cat]} · ${p.time}</span>
-        <h3>${esc(p.name)}</h3>
-        <p>${esc(p.desc)}</p>
-        <div class="why">${esc(whyFor(p))}<br>강도 ${lvTxt(p.lv)}<span class="dots">${dots(p.lv)}</span></div></article>`]),
-    ["YOU", "FOR YOU", `<div class="card comfort">
-        <img src="${CHAR_SRC}" alt="">
-        <q>${esc(COMFORT[a.mood] || COMFORT.unsure)}</q>
-        ${a.level >= 9 ? `<p class="care">힘든 마음이 오래 이어진다면 혼자 견디지 말고, 믿을 수 있는 사람이나 전문 상담 기관과 이야기해 보세요.</p>` : ""}
-        <p class="note">이 결과는 의학적 진단이 아니라, 직접 고른 답변을 바탕으로 한 가벼운 스트레스 관리 제안이에요.</p>
-        <div class="actions"><button class="btn primary" data-restart>처음부터 다시 하기</button><button class="btn" data-edit>답변 수정하기</button></div></div>`]
-  ];
-  let first;
-  cards.forEach(([no, en, body], k) => {
-    const el = document.createElement("section");
-    el.className = "step result";
-    el.style.animationDelay = (k * 0.08) + "s";
-    el.setAttribute("aria-label", en);
-    el.innerHTML = head(no, en) + body;
-    track.appendChild(el);
-    first ||= el;
-  });
-  reveal(first, "start");
-}
-function clearResults(){ track.querySelectorAll(".step.result").forEach(s => s.remove()); }
 
 function restart(){
+  runToken++;
   answers = {}; save();
   SiteResult.clear();   // 다시 하면 SOLUTION 은 새 결과가 나올 때까지 CHART 최근 기록을 보여 줘요
-  track.innerHTML = ""; track.scrollTo({left:0, behavior:"auto"});
-  appendStep(0, false);
+  flow.innerHTML = ""; svg.innerHTML = ""; page.querySelectorAll(".an-walker").forEach(w => w.remove());
+  const el = stepEl(0); flow.appendChild(el); place(el); fitPage(); markCurrent();
+  scroller.scrollTo({top:0, behavior:"auto"});
 }
 
-track.addEventListener("click", e => {
-  if (dragMoved) return;
+flow.addEventListener("click", e => {
   const opt = e.target.closest(".opt");
   if (opt) return choose(+opt.closest(".step").dataset.i, opt.dataset.id);
-  if (e.target.closest("[data-restart]")) return restart();
-  if (e.target.closest("[data-edit]")) track.scrollTo({left:0, behavior: motion()});
   if (e.target.closest("[data-go]")) goToResult();
 });
 
@@ -519,27 +602,41 @@ function goToResult(){
   location.href = "solution.html";
 }
 window.SUNPLEWE_SURVEY = { answers: () => ({...answers}), type: () => surveyType(answers), restart };
-resetTop.addEventListener("click", restart);
 
-/* --- drag to scroll (desktop mouse) + arrow keys --- */
-let dragX = null, startLeft = 0, dragMoved = false;
-track.addEventListener("pointerdown", e => {
-  if (e.pointerType !== "mouse" || e.target.closest("input,.opts")) return;
-  dragX = e.clientX; startLeft = track.scrollLeft; dragMoved = false;
-});
-addEventListener("pointermove", e => {
-  if (dragX === null) return;
-  const dx = e.clientX - dragX;
-  if (Math.abs(dx) > 5){ dragMoved = true; track.classList.add("drag"); }
-  if (dragMoved) track.scrollLeft = startLeft - dx;
-});
-addEventListener("pointerup", () => { dragX = null; track.classList.remove("drag"); setTimeout(()=>dragMoved=false, 0); });
-track.addEventListener("keydown", e => {
-  if (e.target !== track) return;
-  const w = (track.querySelector(".step")?.offsetWidth || 400) + parseFloat(getComputedStyle(track).columnGap || 0);
-  if (e.key === "ArrowRight") track.scrollBy({left: w});
-  if (e.key === "ArrowLeft") track.scrollBy({left: -w});
-});
+resetTop.addEventListener("click", restart);
+$("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원";
+
+/* --- 질문마다 멈추는 스크롤 (데스크톱) : 휠 한 번 · ↑↓ · PageUp/PageDown → 다음 · 이전 질문 --- */
+{
+  const stops = () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => Math.max(0, centerOf(el) - scroller.clientHeight / 2)),
+                       scroller.scrollHeight - scroller.clientHeight].sort((x,y)=>x-y);
+  let busy = false, last = 0, used = false;
+  const go = dir => {
+    const y = scroller.scrollTop, p = stops();
+    const next = dir > 0 ? p.find(v => v > y + 6) : [...p].reverse().find(v => v < y - 6);
+    if (next === undefined) return;
+    busy = true; scroller.scrollTo({top: next, behavior: reduced() ? "auto" : "smooth"});
+    setTimeout(() => { busy = false; }, 750);
+  };
+  scroller.addEventListener("wheel", e => {
+    if (isMobile() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    // 카드 안 선택지 목록이 스크롤될 수 있으면 그 목록을 먼저 스크롤
+    const list = e.target.closest(".opts, .zone-list");
+    if (list && list.scrollHeight > list.clientHeight + 2){
+      const atTop = list.scrollTop <= 0, atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
+      if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atEnd)) return;
+    }
+    e.preventDefault();
+    const now = performance.now(); if (now - last > 200) used = false; last = now;   // 트랙패드 관성은 한 번으로
+    if (busy || used || Math.abs(e.deltaY) < 4) return;
+    used = true; go(Math.sign(e.deltaY));
+  }, { passive: false });
+  addEventListener("keydown", e => {
+    if (isMobile() || e.target.closest("input, textarea, select")) return;
+    const k = e.key, d = k === "ArrowDown" || k === "PageDown" ? 1 : k === "ArrowUp" || k === "PageUp" ? -1 : 0;
+    if (!d) return; e.preventDefault(); if (!busy) go(d);
+  });
+}
 
 /* --- boot: 저장된 답변 복원 --- */
 const saved = load();
@@ -555,9 +652,13 @@ for (let i = 0; i < STEPS.length; i++){
   if (st.type === "scale" && !(v >= 1 && v <= 10)) break;
   answers[st.key] = v; done++;
 }
-for (let i = 0; i <= done && i < STEPS.length; i++) appendStep(i, false);
+if (saved.doneAt) answers.doneAt = saved.doneAt;
+for (let i = 0; i <= done && i < STEPS.length; i++){ const el = stepEl(i); flow.appendChild(el); place(el); }
 markCurrent();
-track.querySelectorAll(".step").forEach(s => s.style.animation = "none");
-if (done) requestAnimationFrame(()=> track.scrollTo({left: track.scrollWidth, behavior:"auto"}));
+relayout();
+let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(relayout, 120); });
+document.fonts?.ready.then(relayout);
+addEventListener("load", relayout);
+if (done) requestAnimationFrame(() => scrollCenter(centerOf(flow.lastElementChild), "auto"));
 applyResult();   // 이미 검사를 마쳤다면 그 결과를 저장해 둠 (SOLUTION 에서 보여 줌)
 }

@@ -1,160 +1,140 @@
 /* =========================================================
-   ANALYZE — 스트레스 체크 설문 (가로형 플로우)
-   모든 규칙은 #analyze 안에서만 적용됩니다.
+   ANALYZE — 스트레스 체크 설문 (세로 지그재그 플로우)
+   1920px 기준 1rem = 10px (common.css). 모든 규칙은 #analyze 안에서만 적용돼요.
+   - 데스크톱: 질문 카드가 왼쪽 · 오른쪽을 번갈아 가며 내려가요 (위치는 js/analyze.js 의 LAYOUT)
+   - 질문 사이 땡땡이 선 · 걸어 내려가는 캐릭터도 js/analyze.js 가 그려요
+   - 질문마다 스크롤이 멈춰요 (scroll-snap + 휠 · 키보드 한 칸씩)
    ========================================================= */
-#analyze{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;overflow-y:auto;overflow-x:hidden}
 body[data-page="analyze"]{overflow:hidden}
-#analyze .sub{padding:0;border:0}
-#analyze{color-scheme:light;
-  --font-display:"OkDanDan","Pretendard Variable",sans-serif;
-  --font-body:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;
-  --bg:#F2F0E8; --ink:#3A3345; --lav:#ACA0CC; --lav-soft:#E2DFEC; --lime:#BDF162;
-  --muted:#8B858C; --line:#8E8896; --seg:#D3D1D1;
-  
-  --pad:60px; --card-w:440px; --card-h:470px; --gap:44px; --head-h:56px; --head-gap:22px;}
-#analyze,#analyze *{box-sizing:border-box;min-width:0}
-#analyze,#analyze{margin:0;background:var(--bg);color:var(--ink)}
-#analyze{font:16px/1.5 var(--font-body);overflow-x:clip;-webkit-font-smoothing:antialiased;font-synthesis:none}
-#analyze button,#analyze input,#analyze textarea,#analyze select{font-family:inherit;color:inherit}
-#analyze .font-body{font-family:var(--font-body)}
-#analyze .font-display,#analyze .font-display *{font-family:var(--font-display);font-weight:400}
-#analyze button,#analyze input,#analyze textarea,#analyze select{font-size:inherit;line-height:inherit}
-#analyze button{cursor:pointer}
-#analyze :focus-visible{outline:3px solid var(--lav);outline-offset:3px}
-@media (prefers-reduced-motion:reduce){#analyze,#analyze *,#analyze *::before,#analyze *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
-@media (max-width:520px){#analyze{--pad:24px;--card-w:min(440px,calc(100vw - 48px));--card-h:clamp(400px,calc(100svh - 290px),470px);--gap:24px;--head-h:48px;--head-gap:16px}}
-#analyze .an-hero{padding:30px var(--pad) 26px;display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
-#analyze .an-hero h1{margin:0;font-weight:400;font-size:64px;line-height:1;letter-spacing:.02em;white-space:nowrap}
-@media (max-width:900px){#analyze .an-hero{padding:28px var(--pad) 24px}
-#analyze .an-hero h1{font-size:48px}
-#analyze .an-hero p{font-size:21px}}
-#analyze .an-hero p{margin:8px 0 0;font-size:26px;line-height:1.2}
-#analyze .reset-link{margin-bottom:2px;background:none;border:0;border-bottom:1.5px solid currentColor;padding:6px 0;font-size:16px;color:var(--muted);visibility:hidden;white-space:nowrap;flex:none}
+#analyze{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;overflow-y:auto;overflow-x:hidden;background:#EEF2FC;color:var(--ink);font-family:var(--pre);
+  scroll-snap-type:y proximity;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;
+  --an-lav:#ACA0CC; --an-lav-soft:#E4DFF0; --an-opt:#EEEEEE; --an-opt-line:#B9B5C0; --an-dot:#A39DB5;
+  --an-col-l:21.5rem; --an-col-r:114rem; --an-card-w:56.5rem; --an-head:6.8rem}
+#analyze *,#analyze *::before,#analyze *::after{box-sizing:border-box}
+#analyze button{font-family:inherit;color:inherit;cursor:pointer}
+#analyze :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* 배경 한 장 (위에서부터, 폭 100%) — 높이는 질문이 늘어날수록 js 가 키워요 */
+#analyze .an-page{position:relative;min-height:calc(100vh - var(--nav-h));background:url("../assets/images/analyze/bg.webp") center top / 100% auto no-repeat;transition:min-height .4s}
+
+/* ---------- HERO ---------- */
+#analyze .an-hero{position:absolute;top:9rem;right:var(--an-col-l);text-align:right;z-index:2;scroll-snap-align:start;scroll-margin-top:9rem}
+#analyze .an-hero-kick{font-family:var(--ok);font-weight:700;font-size:6.4rem;line-height:1;letter-spacing:.02em}
+#analyze .an-hero-title{margin-top:1.6rem;font-family:var(--ok);font-weight:700;font-size:15.4rem;line-height:.9;letter-spacing:.01em}
+#analyze .an-hero-sub{margin-top:3.6rem;font-size:max(14px,2.6rem);font-weight:500;letter-spacing:-.01em}
+#analyze .reset-link{margin-top:1.8rem;background:none;border:0;border-bottom:1px solid currentColor;padding:.4rem 0;font-size:max(12px,1.6rem);color:var(--muted);visibility:hidden}
 #analyze .reset-link.on{visibility:visible}
 #analyze .reset-link:hover{color:var(--ink)}
-@media (max-width:520px){#analyze .an-hero{padding:24px var(--pad) 18px;flex-direction:column;align-items:flex-start;gap:8px}
-#analyze .an-hero h1{font-size:clamp(32px,10vw,44px);white-space:normal}
-#analyze .an-hero p{margin-top:6px;font-size:18px}
-#analyze .reset-link{margin:0;font-size:14px}}
-#analyze .track{display:flex;align-items:flex-start;gap:var(--gap);overflow-x:auto;overflow-y:hidden;padding:0 var(--pad) 22px;scroll-behavior:smooth;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;cursor:grab}
-#analyze .track.drag{cursor:grabbing;scroll-behavior:auto;user-select:none}
-#analyze .track::-webkit-scrollbar{height:6px}
-#analyze .track::-webkit-scrollbar-thumb{background:var(--ink);border-radius:6px}
-#analyze .step{flex:0 0 var(--card-w);width:var(--card-w);max-width:var(--card-w);position:relative;animation:stepIn .55s cubic-bezier(.2,.7,.2,1) both}
-@keyframes stepIn{from{opacity:0;transform:translateX(-28px)}to{opacity:1;transform:none}}
-#analyze .step+.step::before{content:"";position:absolute;right:100%;top:calc(var(--head-h) + var(--head-gap) + var(--card-h)/2 - 1.5px);width:var(--gap);height:3px;background:var(--ink);transform-origin:left;animation:lineIn .45s ease-out both}
-@keyframes lineIn{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-#analyze .step-head{display:flex;align-items:center;gap:18px;height:var(--head-h);margin-bottom:var(--head-gap)}
-#analyze .num{flex:none;width:var(--head-h);height:var(--head-h);border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:22px;letter-spacing:.04em}
-#analyze .result .num{background:var(--lime);color:var(--ink);border:2px solid var(--ink)}
-#analyze .en{font-size:25px;letter-spacing:.07em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#analyze .card{height:var(--card-h);border:2px solid var(--ink);border-radius:12px;padding:34px 36px;display:flex;flex-direction:column;background:var(--bg);overflow:hidden}
-#analyze .card h2{margin:0;font-size:25px;font-weight:600;letter-spacing:-.02em;line-height:1.3;word-break:keep-all}
-#analyze .card .sub{margin:8px 0 0;font-size:17px;color:var(--muted);word-break:keep-all}
-#analyze .opts{margin:24px -12px 0;padding:2px 12px 4px 10px;flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;gap:12px;scrollbar-width:thin;scrollbar-color:var(--lav) transparent;overscroll-behavior:contain}
-#analyze .opts::-webkit-scrollbar{width:6px}
-#analyze .opts::-webkit-scrollbar-thumb{background:var(--lav);border-radius:6px}
-#analyze .opts::-webkit-scrollbar-track{background:transparent}
-#analyze .opt{flex:none;min-height:60px;width:100%;text-align:left;padding:12px 22px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:17px;word-break:keep-all;line-height:1.35;transition:background .2s,border-color .2s,color .2s,transform .15s}
-#analyze .opt:hover{border-color:var(--ink);background:#fff}
+
+/* ---------- 땡땡이 선 · 걷는 캐릭터 ---------- */
+#analyze .an-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible;z-index:1}
+#analyze .an-lines .dots{fill:none;stroke:var(--an-dot);stroke-width:.95rem;stroke-linecap:round;stroke-linejoin:round}
+#analyze .an-walker{position:absolute;left:0;top:0;width:10rem;height:12rem;z-index:3;pointer-events:none;will-change:transform}
+#analyze .an-walker img{position:absolute;left:0;right:0;bottom:0;margin:auto;max-width:100%;max-height:100%;display:block;transform-origin:50% 100%}
+#analyze .an-walker.flip img{transform:scaleX(-1)}
+#analyze .an-walker.walking img{animation:anHop .32s ease-in-out infinite}
+#analyze .an-walker.flip.walking img{animation-name:anHopFlip}
+@keyframes anHop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-1.2rem) rotate(3deg)}}
+@keyframes anHopFlip{0%,100%{transform:scaleX(-1) translateY(0) rotate(-3deg)}50%{transform:scaleX(-1) translateY(-1.2rem) rotate(3deg)}}
+
+/* ---------- 질문 카드 ---------- */
+#analyze .an-flow{position:relative;z-index:2}
+#analyze .step{position:absolute;width:var(--an-card-w);scroll-snap-align:center;transition:opacity .55s var(--ease),transform .55s var(--ease)}
+#analyze .step.side-l{left:var(--an-col-l)}
+#analyze .step.side-r{left:var(--an-col-r)}
+#analyze .step.pending{opacity:0;transform:translateY(3rem);pointer-events:none}
+#analyze .step-head{display:flex;align-items:center;gap:1.8rem;height:var(--an-head);margin-bottom:2.9rem}
+#analyze .num{flex:none;width:var(--an-head);height:var(--an-head);border-radius:50%;background:var(--ink);color:var(--white);display:grid;place-items:center;font-family:var(--ok);font-weight:700;font-size:2.4rem;letter-spacing:.04em;padding-top:.2rem}
+#analyze .en{font-family:var(--ok);font-weight:700;font-size:3rem;line-height:1;letter-spacing:.06em;white-space:nowrap}
+#analyze .card{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:2rem;padding:4.2rem 4.8rem 4.4rem;display:flex;flex-direction:column;max-height:calc(100vh - var(--nav-h) - 13rem)}
+#analyze .card h2{font-size:3.2rem;font-weight:600;line-height:1.3;letter-spacing:-.02em;word-break:keep-all}
+#analyze .card .sub{margin-top:.8rem;font-size:max(12px,2.1rem);color:var(--muted);line-height:1.45;word-break:keep-all}
+
+/* 선택지 : 왼쪽 카드 = 라벤더, 오른쪽 카드 = 연두 */
+#analyze .opts{margin:3rem -1rem 0;padding:.2rem 1rem .4rem;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1.2rem;scrollbar-width:thin;scrollbar-color:var(--an-lav) transparent;overscroll-behavior:contain}
+#analyze .opt{flex:none;min-height:5.6rem;width:100%;text-align:left;padding:1.2rem 2.4rem;border:1px solid var(--an-opt-line);border-radius:1.2rem;background:var(--an-opt);font-size:max(13px,2.1rem);font-weight:500;line-height:1.35;word-break:keep-all;transition:background .2s,border-color .2s,color .2s,transform .15s}
+#analyze .opt:hover{border-color:var(--ink);background:var(--white)}
 #analyze .opt:active{transform:scale(.99)}
 #analyze .opt[aria-pressed=true]{border-color:var(--ink)}
-#analyze .c-lav .opt[aria-pressed=true]{background:var(--lav);color:#fff}
-#analyze .c-lime .opt[aria-pressed=true]{background:var(--lime);color:var(--ink)}
-#analyze .zone-list{margin:18px -12px 0;padding:2px 12px 4px 10px;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin;scrollbar-color:var(--lav) transparent;overscroll-behavior:contain}
-#analyze .zone-list::-webkit-scrollbar{width:6px}
-#analyze .zone-list::-webkit-scrollbar-thumb{background:var(--lav);border-radius:6px}
-#analyze .zone-row{flex:none;min-height:58px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:8px 14px 8px 20px;transition:background .2s,border-color .2s}
-#analyze .zone-row.selected{background:var(--lime);border-color:var(--ink)}
-#analyze .zone-toggle{min-width:0;align-self:stretch;border:0;background:none;padding:0;text-align:left;font-size:17px;color:inherit;font-weight:400}
-#analyze .zone-score{display:flex;align-items:center;gap:9px;visibility:hidden}
+#analyze .side-l .opt[aria-pressed=true]{background:var(--an-lav);color:var(--white)}
+#analyze .side-r .opt[aria-pressed=true]{background:var(--lime);color:var(--ink)}
+
+/* 스트레스 존 (여러 개 선택 + 점수) */
+#analyze .zone-list{margin:3rem -1rem 0;padding:.2rem 1rem .4rem;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.9rem;scrollbar-width:thin;scrollbar-color:var(--an-lav) transparent;overscroll-behavior:contain}
+#analyze .zone-row{flex:none;min-height:5.4rem;border:1px solid var(--an-opt-line);border-radius:1.2rem;background:var(--an-opt);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:.4rem 1.4rem .4rem 2.4rem;transition:background .2s,border-color .2s}
+#analyze .zone-row.selected{border-color:var(--ink)}
+#analyze .side-r .zone-row.selected{background:var(--lime)}
+#analyze .side-l .zone-row.selected{background:var(--an-lav);color:var(--white)}
+#analyze .zone-toggle{align-self:stretch;border:0;background:none;padding:0;text-align:left;font-size:max(13px,2.1rem);font-weight:500}
+#analyze .zone-score{display:flex;align-items:center;gap:.8rem;visibility:hidden}
 #analyze .zone-row.selected .zone-score{visibility:visible}
-#analyze .zone-score b{min-width:42px;text-align:center;font-size:17px;font-weight:400}
-#analyze .zone-arrow{width:28px;height:34px;border:0;background:none;color:var(--ink);font-size:20px;line-height:1;display:grid;place-items:center}
+#analyze .zone-score b{min-width:5rem;text-align:center;font-size:max(13px,2rem);font-weight:600}
+#analyze .zone-arrow{width:3.2rem;height:3.6rem;border:0;background:none;font-size:1.8rem;line-height:1;display:grid;place-items:center}
 #analyze .zone-arrow:disabled{opacity:.3}
-#analyze .zone-next{flex:none;margin-top:12px;min-height:50px;border:2px solid var(--ink);border-radius:10px;background:var(--ink);color:#fff;font-size:16px;font-weight:600}
-#analyze .zone-next:disabled{background:var(--line);border-color:var(--line);color:var(--muted)}
-#analyze .big{margin-top:auto;font-size:64px;line-height:1;display:flex;align-items:baseline;gap:6px}
-#analyze .big small{font-size:34px;color:#5A5266}
-#analyze .big.empty b{color:var(--seg)}
-#analyze .meter{position:relative;margin:14px -6px 0;height:26px}
-#analyze .segs{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;height:100%}
-#analyze .segs i{border-radius:3px;background:var(--seg);transition:background .25s}
-#analyze .segs i.on{background:var(--fill,var(--lav))}
-#analyze .meter input{position:absolute;inset:-8px 0;width:100%;height:calc(100% + 16px);opacity:0;margin:0;cursor:pointer}
-#analyze .meter input:focus-visible+.segs{outline:3px solid var(--lav);outline-offset:4px;border-radius:4px}
-#analyze .ends{display:flex;justify-content:space-between;margin:10px -6px 0;font-size:14px;color:var(--muted)}
-#analyze .status{margin-top:auto;border-radius:8px;background:var(--tint,var(--lav-soft));padding:18px 22px;min-height:92px;transition:background .3s}
-#analyze .status b{display:block;font-size:20px;font-weight:400}
-#analyze .status span{font-size:14px;color:#4d4658}
-#analyze .card.dark{background:var(--ink);color:#fff;border-color:var(--ink);position:relative}
-#analyze .card.dark h2{font-size:26px;line-height:1.28}
-#analyze .card.dark .sub{color:#c9c3d2;margin-top:14px}
-#analyze .char{position:absolute;right:36px;bottom:112px;width:160px;animation:bob 3.2s ease-in-out infinite;pointer-events:none}
-@keyframes bob{50%{transform:translateY(-8px)}}
-#analyze .go{margin-top:auto;height:62px;font-weight:600;border:0;border-radius:10px;background:var(--lime);color:var(--ink);font-size:18px;text-align:left;padding:0 24px;display:flex;align-items:center;gap:10px;position:relative;transition:filter .2s}
-#analyze .go:hover{filter:brightness(1.05)}
-#analyze .go svg{transition:transform .2s}
-#analyze .go:hover svg{transform:translateX(4px)}
-#analyze .k{font-size:16px;color:var(--muted)}
-#analyze .dark .k{color:#c9c3d2}
-#analyze .v{font-size:80px;line-height:.95;margin-top:10px}
-#analyze .v small{font-size:36px;color:#c9c3d2}
-#analyze .bar{height:12px;border-radius:6px;background:#5a5266;overflow:hidden;margin-top:22px}
-#analyze .bar i{display:block;height:100%;background:var(--fill);border-radius:6px}
-#analyze .card .r-title{margin:auto 0 0;font-size:24px;font-weight:400;line-height:1.3;word-break:keep-all}
-#analyze .r-desc{margin:10px 0 0;color:#ddd8e4;font-size:15px;line-height:1.6;word-break:keep-all}
-#analyze .facts{margin:14px 0 0;flex:1;display:flex;flex-direction:column;justify-content:space-between}
-#analyze .facts div{padding:9px 0;border-bottom:1px solid #d7d3cc}
-#analyze .facts div:last-child{border:0}
-#analyze .facts dt{color:var(--muted);font-size:14px}
-#analyze .facts dd{margin:2px 0 0;font-size:16px;line-height:1.4;word-break:keep-all}
-#analyze .rec.lime{background:var(--lime)}
-#analyze .chip{align-self:flex-start;font-size:14px;border:1.5px solid var(--ink);border-radius:99px;padding:4px 14px;white-space:nowrap}
-#analyze .rec h3{margin:22px 0 0;font-size:29px;font-weight:400;line-height:1.25;word-break:keep-all}
-#analyze .rec p{margin:12px 0 0;font-size:16px;line-height:1.65;color:#4d4658;word-break:keep-all}
-#analyze .why{margin-top:auto;padding-top:16px;border-top:1px solid rgba(58,51,69,.25);font-size:15px;color:#5a5266;word-break:keep-all}
-#analyze .dots{display:inline-flex;gap:4px;vertical-align:middle;margin-left:6px}
-#analyze .dots i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--ink)}
-#analyze .dots i.f{background:var(--ink)}
-#analyze .comfort{background:var(--lav-soft);border-color:var(--lav-soft)}
-#analyze .comfort img{width:96px;border-radius:12px;background:var(--ink)}
-#analyze .comfort q{quotes:none;display:block;margin-top:18px;font-size:19px;line-height:1.55;word-break:keep-all}
-#analyze .care{margin:12px 0 0;font-size:15px;color:#5a5266;word-break:keep-all}
-#analyze .note{margin:auto 0 0;font-size:14px;color:var(--muted);word-break:keep-all}
-#analyze .actions{margin-top:16px;display:flex;gap:10px}
-#analyze .btn{flex:1;height:54px;font-weight:600;border-radius:10px;border:2px solid var(--ink);background:var(--bg);font-size:16px}
-#analyze .btn.primary{background:var(--lime)}
-#analyze .btn:hover{background:#fff}
-#analyze .btn.primary:hover{background:var(--lime);filter:brightness(1.05)}
-@media (max-width:520px){#analyze .track{padding-top:26px;padding-bottom:28px;scroll-snap-type:x mandatory;scroll-padding-inline:var(--pad);cursor:auto}
-#analyze .step{scroll-snap-align:center}
-#analyze .step-head{gap:14px}
-#analyze .num{font-size:20px}
-#analyze .en{font-size:22px}
-#analyze .card{padding:26px 22px}
-#analyze .card h2,#analyze .card.dark h2{font-size:22px}
-#analyze .card .sub{font-size:15px}
-#analyze .opts{margin-top:20px;gap:10px}
-#analyze .opt{min-height:56px;font-size:16px;padding:12px 18px}
-#analyze .zone-list{margin-top:16px}
-#analyze .zone-row{padding-left:16px}
-#analyze .zone-toggle{font-size:16px}
-#analyze .zone-score{gap:5px}
-#analyze .zone-score b{font-size:16px;min-width:38px}
-#analyze .big{font-size:60px}
-#analyze .big small{font-size:30px}
-#analyze .status{padding:16px 18px;min-height:88px}
-#analyze .status b{font-size:18px}
-#analyze .char{width:128px;right:22px;bottom:104px}
-#analyze .go{height:60px;font-size:17px}
-#analyze .v{font-size:72px}
-#analyze .r-title{font-size:22px}
-#analyze .r-desc{font-size:15px}
-#analyze .facts dd{font-size:15px}
-#analyze .facts div{padding:8px 0}
-#analyze .rec h3{font-size:26px;margin-top:18px}
-#analyze .rec p{font-size:15px}
-#analyze .comfort img{width:84px}
-#analyze .comfort q{font-size:17px;margin-top:16px}
-#analyze .btn{height:52px;font-size:15px}}
+#analyze .zone-next{flex:none;margin-top:1.6rem;min-height:5.6rem;border:1.5px solid var(--ink);border-radius:1.2rem;background:var(--ink);color:var(--white);font-size:max(13px,2rem);font-weight:600;transition:background .2s,color .2s}
+#analyze .zone-next:not(:disabled):hover{color:var(--lime)}
+#analyze .zone-next:disabled{background:#D9D6DE;border-color:#D9D6DE;color:var(--muted)}
+
+/* 스트레스 점수 (1~10) */
+#analyze .big{margin-top:5rem;font-family:var(--ok);font-weight:700;font-size:6.4rem;line-height:1;display:flex;align-items:baseline;gap:.4rem}
+#analyze .big small{font-size:3.4rem;color:#5A5266}
+#analyze .big.empty b{color:#CFCBD5}
+#analyze .meter{position:relative;margin-top:2rem;height:3rem}
+#analyze .segs{display:grid;grid-template-columns:repeat(10,1fr);gap:.5rem;height:100%}
+#analyze .segs i{border-radius:.5rem;background:#D3D1D6;transition:background .25s}
+#analyze .segs i.on{background:var(--fill,var(--an-lav))}
+#analyze .meter input{position:absolute;inset:-1rem 0;width:100%;height:calc(100% + 2rem);opacity:0;margin:0;cursor:pointer}
+#analyze .meter input:focus-visible+.segs{outline:2px solid var(--ink);outline-offset:4px;border-radius:.5rem}
+#analyze .ends{display:flex;justify-content:space-between;margin-top:1rem;font-size:max(11px,1.5rem);color:var(--muted)}
+#analyze .status{margin-top:4.4rem;border-radius:1.2rem;background:var(--tint,var(--an-lav-soft));padding:2.4rem 2.6rem;transition:background .3s}
+#analyze .status b{display:block;font-size:max(13px,2.2rem);font-weight:600}
+#analyze .status span{display:block;margin-top:.4rem;font-size:max(11px,1.5rem);color:#4D4658}
+
+/* ---------- 마지막 : 리셋 시작 ---------- */
+#analyze .final{position:absolute;left:0;right:0;text-align:center;scroll-snap-align:center;transition:opacity .6s var(--ease),transform .6s var(--ease)}
+#analyze .final.pending{opacity:0;transform:translateY(3rem);pointer-events:none}
+#analyze .final h2{font-family:var(--ok);font-weight:700;font-size:6.2rem;line-height:1.45;letter-spacing:.02em}
+#analyze .final p{margin-top:2.6rem;font-size:max(14px,2.6rem);font-weight:500;color:#5A5266}
+/* 버튼 폭 = 12단 그리드의 가운데 4칸 (solution 과 같은 규칙) */
+#analyze .go{display:inline-flex;align-items:center;justify-content:center;margin-top:5.4rem;width:48rem;height:8.8rem;border:1.5px solid var(--ink);border-radius:1.6rem;background:var(--lime);color:var(--ink);font-family:var(--ok);font-weight:700;font-size:3.4rem;letter-spacing:.03em;transition:background .18s,color .18s,transform .18s}
+#analyze .go:hover,#analyze .go:focus-visible{background:var(--ink);color:var(--lime)}
+#analyze .go:active{transform:scale(.985)}
+
+#analyze .foot{position:relative;z-index:2}
+
+@media (prefers-reduced-motion:reduce){#analyze *{animation:none!important;transition:none!important}}
+
+/* =========================================================
+   태블릿 · 모바일 : 한 줄로 쌓기
+   ========================================================= */
+@media (max-width:1000px){
+  #analyze{--an-head:4.6rem}
+  #analyze .an-page{padding:6rem 2.2rem 10rem;background-position:center bottom;background-size:100% auto}
+  #analyze .an-hero{position:relative;top:auto;right:auto;text-align:left;margin-bottom:4rem;scroll-margin-top:0}
+  #analyze .an-hero-kick{font-size:3.2rem}
+  #analyze .an-hero-title{font-size:clamp(56px,17vw,88px);margin-top:.8rem}
+  #analyze .an-hero-sub{margin-top:2rem;font-size:15px}
+  #analyze .reset-link{font-size:13px}
+  #analyze .step,#analyze .final{position:relative;left:auto!important;right:auto;top:auto!important;width:auto;margin-top:12rem}
+  #analyze .an-flow > :first-child{margin-top:4rem}
+  #analyze .step{scroll-snap-align:start;scroll-margin-top:2rem}
+  #analyze .step-head{gap:1.2rem;margin-bottom:1.6rem}
+  #analyze .num{font-size:1.7rem}
+  #analyze .en{font-size:2.2rem}
+  #analyze .card{padding:2.8rem 2.4rem;max-height:none;border-radius:1.6rem}
+  #analyze .card h2{font-size:2.3rem}
+  #analyze .card .sub{font-size:14px}
+  #analyze .opts,#analyze .zone-list{margin-top:2.2rem;gap:1rem;overflow:visible}
+  #analyze .opt{min-height:52px;font-size:15px;padding:1.2rem 1.8rem}
+  #analyze .zone-row{min-height:50px;padding-left:1.8rem}
+  #analyze .zone-toggle,#analyze .zone-score b{font-size:15px}
+  #analyze .zone-next{min-height:50px;font-size:15px}
+  #analyze .big{font-size:5.6rem;margin-top:3rem}
+  #analyze .ends,#analyze .status span{font-size:12px}
+  #analyze .status b{font-size:15px}
+  #analyze .an-walker{width:7rem;height:8.4rem}
+  #analyze .final{margin-top:14rem}
+  #analyze .final h2{font-size:clamp(30px,8.4vw,44px)}
+  #analyze .final p{font-size:15px}
+  #analyze .go{width:min(100%,320px);height:56px;border-radius:14px;font-size:19px;margin-top:3.6rem}
+}

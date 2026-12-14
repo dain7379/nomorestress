@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/common.css?v=20261214b">
-<link rel="stylesheet" href="css/analyze.css?v=20261214b">
+<link rel="stylesheet" href="css/analyze.css?v=20261214g">
 </head>
 <body data-page="analyze">
 
@@ -27,16 +27,21 @@
   </a>
 </header>
 
-<!-- ============ ANALYZE : 스트레스 체크 설문 ============ -->
+<!-- ============ ANALYZE : 스트레스 체크 설문 ============
+     질문 하나씩 세로로 지그재그(왼쪽 · 오른쪽)로 내려가요. 답을 고르면 땡땡이 선이 그려지고
+     캐릭터가 선을 따라 내려간 뒤 다음 질문이 나타나요. 질문 · 선택지는 js/analyze.js 위쪽 데이터 블록 -->
 <section id="analyze" aria-label="스트레스 체크 설문">
-  <section class="an-hero">
-    <div>
-      <h1 class="font-display">NO MORE STRESS</h1>
-      <p class="font-display">STRESS CHECK SURVEY</p>
-    </div>
-    <button class="reset-link" id="anReset">처음부터 다시 하기</button>
-  </section>
-  <div class="track" id="anTrack" tabindex="0" aria-label="스트레스 체크 설문 흐름 (좌우로 이동)"></div>
+  <div class="an-page" id="anPage">
+    <header class="an-hero">
+      <p class="an-hero-kick">STRESS CHECK</p>
+      <h1 class="an-hero-title">SURVEY</h1>
+      <p class="an-hero-sub"><span id="anName">회원</span>님의 스트레스를 분석해볼까요?</p>
+      <button class="reset-link" id="anReset" type="button">처음부터 다시 하기</button>
+    </header>
+    <svg class="an-lines" id="anLines" aria-hidden="true"></svg>
+    <div class="an-flow" id="anTrack"></div>
+  </div>
+  <footer class="foot">© 2026 선플달기위원회. All rights reserved.<br>무단 배포 및 재가공을 금지합니다.</footer>
 </section>
 
 <script src="js/data.js?v=20261214b"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
@@ -44,7 +49,7 @@
 <script src="js/nms-stress.js?v=20261214b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
 <script src="js/nms-chart-bridge.js?v=20261214b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261214b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
-<script src="js/analyze.js?v=20261214b"></script>              <!-- 설문: 질문 · 선택지 · 추천 · 결과 유형 계산 -->
+<script src="js/analyze.js?v=20261214g"></script>              <!-- 설문: 질문 · 선택지 · 추천 · 결과 유형 계산 -->
 <script src="js/auth.js?v=20261214b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>
