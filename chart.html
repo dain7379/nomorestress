@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261214b">
-<link rel="stylesheet" href="css/chart.css?v=20261214h">
+<link rel="stylesheet" href="css/chart.css?v=20261214i">
 </head>
 <body data-page="chart">
 
@@ -40,7 +40,7 @@
       <div class="cal-title">
         <button class="arrow" id="prevMonth" aria-label="이전"><svg viewBox="0 0 18 20"><path d="M0 10 18 0v20z"/></svg></button>
         <span class="year-pill" id="yearPill">2026</span>
-        <h1 class="month-name" id="monthName">DECEMBER</h1>
+        <h1 class="month-name" id="monthName"><span>DECEMBER</span></h1>
         <button class="arrow" id="nextMonth" aria-label="다음"><svg viewBox="0 0 18 20"><path d="M18 10 0 0v20z"/></svg></button>
       </div>
       <div class="cal-tools">
@@ -51,6 +51,7 @@
           <li><i class="lg-none">7</i>기록 없음</li>
         </ul>
         <div class="view-seg" role="tablist" aria-label="달력 보기">
+          <button type="button" role="tab" data-view="day">일간</button>
           <button type="button" role="tab" data-view="week">주간</button>
           <button type="button" role="tab" data-view="month">월간</button>
           <button type="button" role="tab" data-view="year">연간</button>
@@ -60,6 +61,7 @@
     </div>
     <div class="weekdays" aria-hidden="true"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span></div>
     <div class="days" id="days" role="grid" aria-label="날짜 선택"></div>
+    <div class="day-view" id="dayView" aria-label="일간 기록" hidden></div>
     <div class="week-view" id="weekView" aria-label="주간 기록" hidden></div>
     <div class="year-view" id="yearView" aria-label="연간 기록" hidden></div>
     <div class="toast" id="toast" role="status" aria-live="polite"><i></i><span>아직 기록이 없는 날입니다</span></div>
@@ -152,12 +154,12 @@
       <div class="sub">
         <div class="sub-head"><h3>효과적인 해소 방법</h3></div>
         <ul class="methods" id="methods"></ul>
-        <button class="more-toggle" id="methodsMore" type="button" aria-expanded="false" aria-controls="methods" hidden><span>나머지 방법 더 보기</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1.5 7 7.5l6-6"/></svg></button>
       </div>
 
       <div class="sub">
         <div class="sub-head"><h3>해소 기록</h3></div>
         <ul class="logs" id="logs"></ul>
+        <button class="more-toggle" id="logsMore" type="button" aria-expanded="false" aria-controls="logs" hidden><span>나머지 기록 더 보기</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1.5 7 7.5l6-6"/></svg></button>
         <div class="insight fade"><span class="q">!</span><p class="copy" id="insight"></p></div>
       </div>
     </section>
@@ -208,7 +210,7 @@
 <script src="js/nms-stress.js?v=20261214b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
 <script src="js/nms-chart-bridge.js?v=20261214b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261214b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
-<script src="js/chart.js?v=20261214h"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script src="js/chart.js?v=20261214i"></script>                <!-- 캘린더 · 날짜별 분석 -->
 <script type="module" src="js/characters3d.js?v=20261214b"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261214b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>

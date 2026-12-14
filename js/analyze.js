@@ -483,10 +483,15 @@ async function advance(i){
     scrollCenter(centerOf(el));
     return;
   }
-  // 선이 보이도록 두 머리 사이로 먼저 이동
-  const a = stepNode(i).querySelector(".step-head"), b = el.querySelector(".step-head, h2");
-  scrollCenter((a.getBoundingClientRect().top + b.getBoundingClientRect().top) / 2 - scroller.getBoundingClientRect().top + scroller.scrollTop);
-  if (!reduced()) await wait(380);
+  // 선이 끝나는 곳(다음 질문 머리)이 화면에 안 보이면 그만큼만 아래로 — 위로는 절대 움직이지 않아요
+  const head = el.querySelector(".step-head");
+  const headBottom = head.getBoundingClientRect().bottom - scroller.getBoundingClientRect().top + scroller.scrollTop;
+  const need = headBottom + 6 * rem() - scroller.clientHeight;
+  if (need > scroller.scrollTop + 2){
+    snap.hold(1200);
+    scroller.scrollTo({ top: need, behavior: reduced() ? "auto" : "smooth" });
+    if (!reduced()) await wait(420);
+  } else snap.hold(1200);
   if (token !== runToken) return;
   await walk(i, token);
   if (token !== runToken) return;
@@ -618,39 +623,13 @@ window.SUNPLEWE_SURVEY = { answers: () => ({...answers}), type: () => surveyType
 resetTop.addEventListener("click", restart);
 $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원";
 
-/* --- 부드러운 스냅 : 자유롭게 스크롤하다가 멈추면, 가까운 질문이 화면 가운데로 살짝 붙어요 ---
-   SNAP_RANGE : 스크롤한 방향의 다음 파트가 이 거리(화면 높이 비율) 안이면 거기로 붙어요. 크게 = 더 뻑뻑, 작게 = 더 자유
-   BACK_RANGE : 조금만 움직였을 때(이 비율 안) 원래 자리로 돌아가요. 크게 = 더 뻑뻑 */
-const SNAP_RANGE = 0.7, BACK_RANGE = 0.15;
-{
-  let timer = 0, auto = false, autoT = 0, lastY = 0;   // lastY : 지난번에 멈춘 위치 (스크롤 방향을 알기 위해)
-  const points = () => {
-    const max = scroller.scrollHeight - scroller.clientHeight;
-    return [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), max]
-      .map(v => Math.max(0, Math.min(max, v)));
-  };
-  const settle = () => {
-    if (auto || document.querySelector(".an-walker.walking")) { lastY = scroller.scrollTop; return; }
-    const y = scroller.scrollTop, p = points(), dir = Math.sign(y - lastY), vh = scroller.clientHeight;
-    lastY = y;
-    // 멈춘 자리 바로 뒤(BACK_RANGE 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
-    const fwd = dir >= 0 ? 1 : -1;
-    const behind = p.filter(v => (v - y) * fwd <= 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
-    const ahead = p.filter(v => (v - y) * fwd > 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
-    let near = null;
-    if (behind !== undefined && Math.abs(behind - y) <= vh * BACK_RANGE) near = behind;
-    else if (dir && ahead !== undefined && Math.abs(ahead - y) <= vh * SNAP_RANGE) near = ahead;
-    if (near === null || Math.abs(near - y) < 3) return;
-    auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 700);
-    lastY = near; scroller.scrollTo({ top: near, behavior: reduced() ? "auto" : "smooth" });
-  };
-  const onEnd = () => { clearTimeout(timer); timer = setTimeout(settle, 60); };
-  if ("onscrollend" in window) scroller.addEventListener("scrollend", onEnd);
-  else scroller.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true });
-  // 코드로 움직일 때(다음 질문으로 이동 등)는 붙이지 않아요
-  const orig = scrollCenter;
-  scrollCenter = (yy, behavior) => { auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 900); orig(yy, behavior); };
-}
+/* --- 질문별 스크롤 스냅 + 왼쪽 아래 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
+const snap = SoftSnap({
+  el: scroller,
+  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
+  busy: () => !!document.querySelector(".an-walker.walking")
+});
+{ const orig = scrollCenter; scrollCenter = (y, behavior) => { snap.hold(1000); orig(y, behavior); }; }
 
 /* --- boot: 저장된 답변 복원 --- */
 const saved = load();

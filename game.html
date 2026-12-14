@@ -118,6 +118,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .ghint{bottom:3rem;font-size:13px}
 }
 </style>
+<script src="js/snap.js?v=20261214i"></script>   <!-- 스크롤 스냅 + 왼쪽 아래 이동 버튼 -->
 </head>
 <body>
 <header class="nav">
@@ -276,33 +277,8 @@ if (wi > 0) requestAnimationFrame(() => { gm.scrollTop = gm.children[wi].offsetT
 let curSec = Math.max(0, wi);
 gm.addEventListener("scroll", () => { curSec = Math.round(gm.scrollTop / Math.max(1, gm.clientHeight)); }, { passive: true });
 addEventListener("resize", () => { if (hasPanel()) gm.scrollTop = gm.children[Math.min(curSec, gm.children.length - 1)].offsetTop; });
-/* ---------- 부드러운 스냅 ----------
-   자유롭게 스크롤하다가 멈추면 가장 가까운 유형 화면에 살짝 붙어요
-   SNAP_RANGE : 스크롤한 방향의 다음 파트가 이 거리(화면 높이 비율) 안이면 거기로 붙어요. 크게 = 더 뻑뻑, 작게 = 더 자유
-   BACK_RANGE : 조금만 움직였을 때(이 비율 안) 원래 자리로 돌아가요. 크게 = 더 뻑뻑 */
-{
-  const sc = gm, SNAP_RANGE = 0.95, BACK_RANGE = 0.15;
-  const reducedM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let timer = 0, auto = false, autoT = 0, lastY = 0;   // lastY : 지난번에 멈춘 위치 (스크롤 방향을 알기 위해)
-  const points = () => { const max = sc.scrollHeight - sc.clientHeight; return [...gm.children].map(el => el.offsetTop).concat(max).map(v => Math.max(0, Math.min(max, Math.round(v)))); };
-  const settle = () => {
-    if (auto) { lastY = sc.scrollTop; return; }
-    const y = sc.scrollTop, p = points(), dir = Math.sign(y - lastY), vh = sc.clientHeight;
-    lastY = y;
-    // 멈춘 자리 바로 뒤(BACK_RANGE 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
-    const fwd = dir >= 0 ? 1 : -1;
-    const behind = p.filter(v => (v - y) * fwd <= 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
-    const ahead = p.filter(v => (v - y) * fwd > 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
-    let near = null;
-    if (behind !== undefined && Math.abs(behind - y) <= vh * BACK_RANGE) near = behind;
-    else if (dir && ahead !== undefined && Math.abs(ahead - y) <= vh * SNAP_RANGE) near = ahead;
-    if (near === null || Math.abs(near - y) < 3) return;
-    auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 700);
-    lastY = near; sc.scrollTo({ top: near, behavior: reducedM() ? "auto" : "smooth" });
-  };
-  if ("onscrollend" in window) sc.addEventListener("scrollend", () => { clearTimeout(timer); timer = setTimeout(settle, 60); });
-  else sc.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 140); }, { passive: true });
-}
+/* 유형별 스크롤 스냅 + 왼쪽 아래 ↑↓ 버튼 (js/snap.js) : 멈추면 한 유형 화면에 붙어요 */
+SoftSnap({ el: gm, points: () => [...gm.children].map(el => el.offsetTop).concat(gm.scrollHeight - gm.clientHeight) });
 /* 뒤로 가기로 돌아왔을 때 눌린 상태 풀기 */
 addEventListener("pageshow", () => document.querySelectorAll(".gp-go.is-pressed").forEach(b => b.classList.remove("is-pressed")));
 }
