@@ -539,11 +539,11 @@
        button : 왼쪽 아래 '나의 분석 차트 보러가기' 를 눌렀을 때 — 항상 한 번 더 물어봐요
        played : 게임을 하나 플레이했을 때 — 게임 화면마다 한 번
                 (한 판이 끝났을 때 · 다른 게임/목록/메인으로 갈 때 · 뒤로 가기 · 30초 넘게 플레이했을 때)
-       zero   : 스트레스가 0 이 되었을 때 — 게임 화면마다 한 번 */
+       zero   : 스트레스가 0 이 되었을 때 — 하루에 한 번만 (다른 게임으로 가도 다시 뜨지 않아요) */
     if (trigger === 'leave') trigger = 'played';
-    if (trigger === 'zero' && visit.zeroAsked) return false;
+    if (trigger === 'zero' && (visit.zeroAsked || session.popup.zeroShown)) return false;   // 오늘 이미 봤으면 다시 안 띄워요
     if (trigger === 'played' && (visit.asked || !visitPlayed() || firstGameAsked())) return false;
-    if (trigger === 'zero') { visit.zeroAsked = true; visit.asked = true; }
+    if (trigger === 'zero') { visit.zeroAsked = true; visit.asked = true; session.popup.zeroShown = true; }   // 오늘 기록에 '봤음' 표시
     if (trigger === 'played') { visit.asked = true; markFirstGameAsked(); }
     session.popup.shown = true; session.popup.trigger = trigger; session.popup.at = Date.now(); dirty = true; save();
     pendingLeave = href || null;
