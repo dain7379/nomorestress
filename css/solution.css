@@ -14,17 +14,12 @@
 .solution[data-type="enjoy"]  {--ar-base:#FBFCEB;--ar-shadow:var(--lime)} /* 도피 · 연두 */
 .solution[data-type="restore"]{--ar-base:#F3F4FC;--ar-shadow:#C2B5E5}   /* 몰리 · 연보라 */
 
-.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--ar-base);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;scroll-snap-type:y proximity;transition:background-color .4s}
+.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--ar-base);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;transition:background-color .4s}
 body[data-page="solution"]{overflow:hidden}
 /* 배경 한 장이 상단바 아래 ~ 푸터 위를 채워요 (이미지 맨 위 8rem 은 상단바 자리) */
 .ar-page{position:relative;min-height:326rem;background:var(--ar-bg, none) center calc(-1 * var(--nav-h)) / 100% auto no-repeat}   /* --ar-bg 는 solution.js 가 넣어요 */
 
-/* ---------- 스크롤 스냅 : 파트마다 멈춰요 (히어로 → 상세 분석 → 추천 → 푸터)
-   데스크톱은 solution.js 가 휠 · 키보드로 한 파트씩 넘기고, 이 snap 은 스크롤바로 움직였을 때 붙여 줘요 ---------- */
-.ar-hero{scroll-snap-align:start}
-.ar-details{scroll-snap-align:center}
-.ar-rec-inner{scroll-snap-align:center}
-.solution > .foot{scroll-snap-align:end}
+/* 스크롤 스냅은 solution.js 의 '부드러운 스냅'이 해요 (멈추면 가까운 파트에 살짝 붙음) */
 
 /* =========================================================
    HERO

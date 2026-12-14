@@ -9,7 +9,7 @@
 <style>
 /* =====================================================================
    NO MORE STRESS — GAME (유형별 스트레스 해소 게임 목록)
-   LAYOUT : 상단바 → 한 화면 = 한 유형 (SMASH → SENSORY → ENJOY → RESTORE), 스크롤하면 유형마다 멈춰요(scroll-snap)
+   LAYOUT : 상단바 → 한 화면 = 한 유형 (SMASH → SENSORY → ENJOY → RESTORE), 스크롤하다 멈추면 가까운 유형에 살짝 붙어요(부드러운 스냅)
             각 화면: 왼쪽 3×2 썸네일 / 오른쪽 선택한 게임 상세 패널
    COLOUR : 화면 위쪽 #F5F5F5 → 아래쪽 유형 색(--tint) 그라데이션
    1920px 기준 1rem = 10px (다른 페이지와 같아요)
@@ -41,8 +41,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .login:hover{background:var(--lime)}
 
 /* ── 스크롤 영역 : 유형마다 한 화면, 스냅 ── */
-.gm{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;scroll-snap-type:y mandatory;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
-.gcat{--tint:#F9D6DC;position:relative;min-height:calc(100vh - var(--nav-h));display:flex;align-items:center;justify-content:center;padding:6rem 6rem 7rem;scroll-snap-align:start;scroll-snap-stop:always;
+.gm{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.gcat{--tint:#F9D6DC;position:relative;min-height:calc(100vh - var(--nav-h));display:flex;align-items:center;justify-content:center;padding:6rem 6rem 7rem;
   background:linear-gradient(to bottom,var(--panel) 0%,var(--panel) 12%,var(--tint) 100%)}
 @supports (height:100svh){.gcat{min-height:calc(100svh - var(--nav-h))}}
 .gcat[data-id="SMASH"]  {--tint:#F9D6DC}   /* 팡치 · 핑크 */
@@ -98,7 +98,6 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
 /* 세로가 아주 짧은 화면: 한 화면에 다 안 들어가면 스냅을 느슨하게 */
-@media (max-height:600px) and (min-width:1024px){.gm{scroll-snap-type:y proximity}.gcat{scroll-snap-stop:normal}}
 
 /* ── 태블릿 · 모바일 : 패널 없이 목록만, 누르면 바로 게임으로 ── */
 @media (max-width:1023px){
@@ -108,8 +107,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .gnb a{width:auto;height:3.6rem;font-size:1.4rem;padding:0 1rem}
   .login{font-size:0;gap:0}
   .logo{font-size:1.5rem}
-  .gm{scroll-snap-type:y proximity}
-  .gcat{min-height:0;display:block;padding:5rem 2.4rem 9rem;scroll-snap-stop:normal}
+  .gcat{min-height:0;display:block;padding:5rem 2.4rem 9rem}
   .gcat-inner{grid-template-columns:1fr}
   .gpanel{display:none}
   .gcard.on .gthumb{box-shadow:none}
@@ -278,29 +276,31 @@ if (wi > 0) requestAnimationFrame(() => { gm.scrollTop = gm.children[wi].offsetT
 let curSec = Math.max(0, wi);
 gm.addEventListener("scroll", () => { curSec = Math.round(gm.scrollTop / Math.max(1, gm.clientHeight)); }, { passive: true });
 addEventListener("resize", () => { if (hasPanel()) gm.scrollTop = gm.children[Math.min(curSec, gm.children.length - 1)].offsetTop; });
-/* 스냅 컨트롤 (데스크톱) : 휠 한 번 · ↑↓ · PageUp/PageDown · 스페이스 → 한 유형씩 이동 (모바일은 css 스냅만) */
+/* ---------- 부드러운 스냅 ----------
+   자유롭게 스크롤하다가 멈추면 가장 가까운 유형 화면에 살짝 붙어요
+   SNAP_RANGE : 이 거리(화면 높이 비율) 안에 있을 때만 붙어요. 크게 하면 더 잘 붙고, 작게 하면 더 자유로워요 */
 {
-  const desk = () => hasPanel() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const secs = () => [...gm.children];
-  const idx = () => { const y = gm.scrollTop; let b = 0; secs().forEach((s, i) => { if (Math.abs(s.offsetTop - y) < Math.abs(secs()[b].offsetTop - y)) b = i; }); return b; };
-  let busy = false, last = 0, used = false;
-  const go = d => {
-    const i = Math.max(0, Math.min(secs().length - 1, idx() + d)); if (i === idx()) return;
-    busy = true; gm.scrollTo({ top: secs()[i].offsetTop, behavior: "smooth" }); curSec = i;
-    setTimeout(() => { busy = false; }, 800);
+  const sc = gm, SNAP_RANGE = 0.8;
+  const reducedM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let timer = 0, auto = false, autoT = 0, lastY = 0;   // lastY : 지난번에 멈춘 위치 (스크롤 방향을 알기 위해)
+  const points = () => { const max = sc.scrollHeight - sc.clientHeight; return [...gm.children].map(el => el.offsetTop).concat(max).map(v => Math.max(0, Math.min(max, Math.round(v)))); };
+  const settle = () => {
+    if (auto) { lastY = sc.scrollTop; return; }
+    const y = sc.scrollTop, p = points(), dir = Math.sign(y - lastY), vh = sc.clientHeight;
+    lastY = y;
+    // 멈춘 자리 바로 뒤(6% 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
+    const fwd = dir >= 0 ? 1 : -1;
+    const behind = p.filter(v => (v - y) * fwd <= 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    const ahead = p.filter(v => (v - y) * fwd > 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    let near = null;
+    if (behind !== undefined && Math.abs(behind - y) <= vh * 0.06) near = behind;
+    else if (dir && ahead !== undefined && Math.abs(ahead - y) <= vh * SNAP_RANGE) near = ahead;
+    if (near === null || Math.abs(near - y) < 3) return;
+    auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 700);
+    lastY = near; sc.scrollTo({ top: near, behavior: reducedM() ? "auto" : "smooth" });
   };
-  gm.addEventListener("wheel", e => {
-    if (!desk() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    const now = performance.now(); if (now - last > 200) used = false; last = now;   // 트랙패드 관성은 한 번으로
-    if (busy || used || Math.abs(e.deltaY) < 4) return;
-    used = true; go(Math.sign(e.deltaY));
-  }, { passive: false });
-  addEventListener("keydown", e => {
-    if (!desk() || e.target.closest("input, textarea, select, [contenteditable]")) return;
-    const k = e.key, d = k === "ArrowDown" || k === "PageDown" || (k === " " && !e.shiftKey) ? 1 : k === "ArrowUp" || k === "PageUp" || (k === " " && e.shiftKey) ? -1 : 0;
-    if (!d) return; e.preventDefault(); if (!busy) go(d);
-  });
+  if ("onscrollend" in window) sc.addEventListener("scrollend", () => { clearTimeout(timer); timer = setTimeout(settle, 90); });
+  else sc.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 180); }, { passive: true });
 }
 /* 뒤로 가기로 돌아왔을 때 눌린 상태 풀기 */
 addEventListener("pageshow", () => document.querySelectorAll(".gp-go.is-pressed").forEach(b => b.classList.remove("is-pressed")));

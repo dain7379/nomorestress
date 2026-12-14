@@ -182,44 +182,33 @@ window.SUNPLEWE_RESULT = { render: renderResult, TYPES: RESULT_TYPES };
   track.classList.add('is-ready'); layout();
 })();
 
-/* ---------- 파트마다 멈추는 스크롤 (데스크톱) ----------
-   휠 한 번 · ↑↓ · PageUp/PageDown · 스페이스 → 히어로 → 상세 분석 → 추천 → 푸터 순서로 한 파트씩 이동
-   모바일(1000px 이하)은 css 의 scroll-snap(proximity)만 써요 */
-(() => {
-  const sc = $('#solution');
-  const desk = () => innerWidth > 1000 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const points = () => {
-    const top = el => el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
-    const center = el => top(el) + el.offsetHeight / 2 - sc.clientHeight / 2;
-    const max = sc.scrollHeight - sc.clientHeight;
-    return [0, center($('.ar-details')), center($('.ar-rec-inner')), max].map(v => Math.max(0, Math.min(max, Math.round(v))));
+/* ---------- 부드러운 스냅 ----------
+   자유롭게 스크롤하다가 멈추면 히어로 · 상세 분석 · 추천 · 푸터 중 가까운 곳에 살짝 붙어요 (데스크톱 · 모바일 공통)
+   SNAP_RANGE : 이 거리(화면 높이 비율) 안에 있을 때만 붙어요. 크게 하면 더 잘 붙고, 작게 하면 더 자유로워요 */
+{
+  const sc = $('#solution'), SNAP_RANGE = 0.45;
+  const reducedM = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let timer = 0, auto = false, autoT = 0, lastY = 0;   // lastY : 지난번에 멈춘 위치 (스크롤 방향을 알기 위해)
+  const points = () => { const max = sc.scrollHeight - sc.clientHeight; return (() => { const top = el => el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop; const center = el => top(el) + el.offsetHeight / 2 - sc.clientHeight / 2; return [0, center($('.ar-details')), center($('.ar-rec-inner')), max]; })().map(v => Math.max(0, Math.min(max, Math.round(v)))); };
+  const settle = () => {
+    if (auto) { lastY = sc.scrollTop; return; }
+    const y = sc.scrollTop, p = points(), dir = Math.sign(y - lastY), vh = sc.clientHeight;
+    lastY = y;
+    // 멈춘 자리 바로 뒤(6% 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
+    const fwd = dir >= 0 ? 1 : -1;
+    const behind = p.filter(v => (v - y) * fwd <= 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    const ahead = p.filter(v => (v - y) * fwd > 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    let near = null;
+    if (behind !== undefined && Math.abs(behind - y) <= vh * 0.06) near = behind;
+    else if (dir && ahead !== undefined && Math.abs(ahead - y) <= vh * SNAP_RANGE) near = ahead;
+    if (near === null || Math.abs(near - y) < 3) return;
+    auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 700);
+    lastY = near; sc.scrollTo({ top: near, behavior: reducedM() ? "auto" : "smooth" });
   };
-  let busy = false, lastWheel = 0, gestureUsed = false;
-  const nearest = () => { const p = points(), y = sc.scrollTop; return p.reduce((b, v, i) => Math.abs(v - y) < Math.abs(p[b] - y) ? i : b, 0); };
-  function page(dir) {
-    const p = points(), y = sc.scrollTop;
-    // 지금 위치에서 dir 방향으로 다음 멈춤 지점
-    const next = dir > 0 ? p.find(v => v > y + 4) : [...p].reverse().find(v => v < y - 4);
-    if (next === undefined) return;
-    busy = true; sc.scrollTo({ top: next, behavior: 'smooth' });
-    setTimeout(() => { busy = false; }, 850);
-  }
-  sc.addEventListener('wheel', e => {
-    if (!desk() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    e.preventDefault();
-    const now = performance.now(), gap = now - lastWheel; lastWheel = now;
-    if (gap > 200) gestureUsed = false;            // 새 휠 동작 시작 (트랙패드 관성은 한 번으로 침)
-    if (busy || gestureUsed || Math.abs(e.deltaY) < 4) return;
-    gestureUsed = true; page(Math.sign(e.deltaY));
-  }, { passive: false });
-  addEventListener('keydown', e => {
-    if (!desk() || e.target.closest('input, textarea, select, [contenteditable]')) return;
-    const k = e.key, dir = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
-    if (!dir) return;
-    e.preventDefault(); if (!busy) page(dir);
-  });
-  addEventListener('resize', () => { if (desk()) sc.scrollTo({ top: points()[nearest()] }); });
-})();
+  if ("onscrollend" in window) sc.addEventListener("scrollend", () => { clearTimeout(timer); timer = setTimeout(settle, 90); });
+  else sc.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 180); }, { passive: true });
+}
+
 
 /* ---------- 스크롤 등장 ---------- */
 const arIO = new IntersectionObserver(entries => {

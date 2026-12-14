@@ -172,10 +172,10 @@ const COMFORT = {
 
 /* ===== 화면 배치 (데스크톱, rem 단위 · 1920px 에서 1rem = 10px) ===== */
 const LAYOUT = {
-  firstTop: 34,      // 01 질문 머리(번호) 위치
+  firstTop: 64,      // 01 질문 머리(번호) 위치
   stepGap: 47,       // 다음 질문까지 세로 간격 (왼쪽 · 오른쪽 번갈아)
-  finalTop: 400,     // 마지막 '리셋 시작' 문구 위치 (배경의 길 위)
-  pageEnd: 468,      // 마지막까지 보이면 페이지 높이 (배경 이미지 높이 - 푸터)
+  finalTop: 388,     // 마지막 '리셋 시작' 문구 위치 (배경의 길 위)
+  pageEnd: 464,      // 마지막까지 보이면 페이지 높이 (배경 이미지 높이 - 푸터)
   gutterL: 84, gutterR: 108, bendL: 92, bendR: 100,   // 선이 꺾여 내려가는 x 위치
   speed: 1.25        // 캐릭터 걷는 속도 (px / ms)
 };
@@ -461,12 +461,13 @@ function walk(i, token){
     requestAnimationFrame(tick);
   });
 }
-function scrollCenter(y, behavior = "smooth"){
+let scrollCenter = function(y, behavior = "smooth"){
   scroller.scrollTo({ top: Math.max(0, y - scroller.clientHeight / 2), behavior: reduced() ? "auto" : behavior });
 }
 const centerOf = el => el.offsetTop + el.offsetHeight / 2;
 
-/* --- 다음 질문으로 : 선 → 캐릭터 → 다음 카드 --- */
+/* --- 다음 질문으로 : 선 → 캐릭터 → 다음 카드 → 선 · 캐릭터 사라짐
+       마지막 '리셋 시작'으로 갈 때는 선 · 캐릭터 없이 스크롤만 --- */
 async function advance(i){
   if (i + 1 >= STEPS.length) return;
   const token = ++runToken;
@@ -475,6 +476,13 @@ async function advance(i){
   el.classList.add("pending");
   flow.appendChild(el); place(el); fitPage();
   markCurrent();
+  if (el.classList.contains("final")){
+    if (!reduced()) await wait(120);
+    if (token !== runToken) return;
+    el.classList.remove("pending");
+    scrollCenter(centerOf(el));
+    return;
+  }
   // 선이 보이도록 두 머리 사이로 먼저 이동
   const a = stepNode(i).querySelector(".step-head"), b = el.querySelector(".step-head, h2");
   scrollCenter((a.getBoundingClientRect().top + b.getBoundingClientRect().top) / 2 - scroller.getBoundingClientRect().top + scroller.scrollTop);
@@ -484,6 +492,11 @@ async function advance(i){
   if (token !== runToken) return;
   el.classList.remove("pending");
   scrollCenter(centerOf(el));
+  // 도착하면 선과 캐릭터는 스르르 사라져요
+  const g = lineEl(i), w = walkerEl(i);
+  [g, w].forEach(n => n && n.classList.add("leaving"));
+  await wait(reduced() ? 0 : 650);
+  [g, w].forEach(n => n && n.remove());
 }
 
 // i 다음의 질문 · 선 · 캐릭터를 지움 (이전 답을 바꾸면 그 뒤는 다시)
@@ -509,7 +522,6 @@ function choose(i, id){
 function relayout(){
   [...flow.children].forEach(place); fitPage();
   svg.setAttribute("width", page.offsetWidth); svg.setAttribute("height", page.offsetHeight);
-  [...flow.children].forEach(el => { const i = +el.dataset.i; if (i > 0 && !el.classList.contains("pending")) drawStatic(i - 1); });
 }
 
 /* --- recommendation --- */
@@ -606,36 +618,37 @@ window.SUNPLEWE_SURVEY = { answers: () => ({...answers}), type: () => surveyType
 resetTop.addEventListener("click", restart);
 $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원";
 
-/* --- 질문마다 멈추는 스크롤 (데스크톱) : 휠 한 번 · ↑↓ · PageUp/PageDown → 다음 · 이전 질문 --- */
+/* --- 부드러운 스냅 : 자유롭게 스크롤하다가 멈추면, 가까운 질문이 화면 가운데로 살짝 붙어요 ---
+   SNAP_RANGE : 이 거리(화면 높이 비율) 안에 있을 때만 붙어요. 크게 하면 더 잘 붙고, 작게 하면 더 자유로워요 */
+const SNAP_RANGE = 0.45;
 {
-  const stops = () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => Math.max(0, centerOf(el) - scroller.clientHeight / 2)),
-                       scroller.scrollHeight - scroller.clientHeight].sort((x,y)=>x-y);
-  let busy = false, last = 0, used = false;
-  const go = dir => {
-    const y = scroller.scrollTop, p = stops();
-    const next = dir > 0 ? p.find(v => v > y + 6) : [...p].reverse().find(v => v < y - 6);
-    if (next === undefined) return;
-    busy = true; scroller.scrollTo({top: next, behavior: reduced() ? "auto" : "smooth"});
-    setTimeout(() => { busy = false; }, 750);
+  let timer = 0, auto = false, autoT = 0, lastY = 0;   // lastY : 지난번에 멈춘 위치 (스크롤 방향을 알기 위해)
+  const points = () => {
+    const max = scroller.scrollHeight - scroller.clientHeight;
+    return [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), max]
+      .map(v => Math.max(0, Math.min(max, v)));
   };
-  scroller.addEventListener("wheel", e => {
-    if (isMobile() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-    // 카드 안 선택지 목록이 스크롤될 수 있으면 그 목록을 먼저 스크롤
-    const list = e.target.closest(".opts, .zone-list");
-    if (list && list.scrollHeight > list.clientHeight + 2){
-      const atTop = list.scrollTop <= 0, atEnd = list.scrollTop + list.clientHeight >= list.scrollHeight - 1;
-      if ((e.deltaY < 0 && !atTop) || (e.deltaY > 0 && !atEnd)) return;
-    }
-    e.preventDefault();
-    const now = performance.now(); if (now - last > 200) used = false; last = now;   // 트랙패드 관성은 한 번으로
-    if (busy || used || Math.abs(e.deltaY) < 4) return;
-    used = true; go(Math.sign(e.deltaY));
-  }, { passive: false });
-  addEventListener("keydown", e => {
-    if (isMobile() || e.target.closest("input, textarea, select")) return;
-    const k = e.key, d = k === "ArrowDown" || k === "PageDown" ? 1 : k === "ArrowUp" || k === "PageUp" ? -1 : 0;
-    if (!d) return; e.preventDefault(); if (!busy) go(d);
-  });
+  const settle = () => {
+    if (auto || document.querySelector(".an-walker.walking")) { lastY = scroller.scrollTop; return; }
+    const y = scroller.scrollTop, p = points(), dir = Math.sign(y - lastY), vh = scroller.clientHeight;
+    lastY = y;
+    // 멈춘 자리 바로 뒤(6% 안)에 파트가 있으면 거기에, 아니면 스크롤하던 방향의 다음 파트가 SNAP_RANGE 안일 때 거기에 붙어요
+    const fwd = dir >= 0 ? 1 : -1;
+    const behind = p.filter(v => (v - y) * fwd <= 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    const ahead = p.filter(v => (v - y) * fwd > 0).sort((a, b) => Math.abs(a - y) - Math.abs(b - y))[0];
+    let near = null;
+    if (behind !== undefined && Math.abs(behind - y) <= vh * 0.06) near = behind;
+    else if (dir && ahead !== undefined && Math.abs(ahead - y) <= vh * SNAP_RANGE) near = ahead;
+    if (near === null || Math.abs(near - y) < 3) return;
+    auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 700);
+    lastY = near; scroller.scrollTo({ top: near, behavior: reduced() ? "auto" : "smooth" });
+  };
+  const onEnd = () => { clearTimeout(timer); timer = setTimeout(settle, 90); };
+  if ("onscrollend" in window) scroller.addEventListener("scrollend", onEnd);
+  else scroller.addEventListener("scroll", () => { clearTimeout(timer); timer = setTimeout(settle, 180); }, { passive: true });
+  // 코드로 움직일 때(다음 질문으로 이동 등)는 붙이지 않아요
+  const orig = scrollCenter;
+  scrollCenter = (yy, behavior) => { auto = true; clearTimeout(autoT); autoT = setTimeout(() => { auto = false; }, 900); orig(yy, behavior); };
 }
 
 /* --- boot: 저장된 답변 복원 --- */
