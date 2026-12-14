@@ -1808,7 +1808,7 @@ function end(){
 }
 $("#againBtn").addEventListener("click", () => { show("#endBox", false); ready(); });
 /* HOME: 게임 썸네일(선택) 페이지의 SMASH 카테고리로 — 경로는 여기서 바꾸면 됩니다 */
-const GAME_SELECT_URL = "게임_썸네일_페이지.html?type=SMASH";
+const GAME_SELECT_URL = "../game.html?type=SMASH";
 $("#backBtn").addEventListener("click", () => { try { Cam.stop(); } catch (e) {} location.href = GAME_SELECT_URL; });
 // QUIT · 로고 → 타이틀(캐릭터 선택) 화면
 function toStart(){ ["#pauseBox", "#endBox", "#countBox", "#calibBox", "#micBox", "#readyBox", "#camBox"].forEach(s => show(s, false)); Cam.stop(); camUI(false); /* 타이틀로 돌아가면 카메라를 끔 */ setPlayUI(false); S.phase = "title"; reset(); S.energy = 0; S.form = 0; stage.classList.add("on-title"); show("#titleBox", true); updateHint(); }

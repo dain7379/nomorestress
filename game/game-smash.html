@@ -516,7 +516,7 @@ header.snav .snav-login:hover{background:#BDF162}
         <div><dt>MISSED</dt><dd id="eMiss">0</dd></div>
       </dl>
       <p class="ask" id="endAsk">한 번 더 부숴 볼까요, 아니면 다른 게임을 해 볼까요?</p>
-      <div class="btns two"><button class="go" id="replayBtn">다시 플레이</button><a class="ghost font-display" id="otherBtn" href="게임_썸네일_페이지.html?type=SMASH">HOME</a></div>
+      <div class="btns two"><button class="go" id="replayBtn">다시 플레이</button><a class="ghost font-display" id="otherBtn" href="../game.html?type=SMASH">HOME</a></div>
     </div>
   </div>
 </main>
@@ -1361,7 +1361,7 @@ function gameOver(){
   setTimeout(() => { if (G.phase !== "end") return; show("#endBox", true); $("#replayBtn").focus({ preventScroll: true }); }, 500); // 바로 결과 + 다시 플레이 / 다른 게임
 }
 /* ---------- HOME: 게임 썸네일(선택) 페이지의 SMASH 카테고리로 — 경로는 여기서 바꾸면 됩니다 ---------- */
-const OTHER_GAMES_URL = "게임_썸네일_페이지.html?type=SMASH";
+const OTHER_GAMES_URL = "../game.html?type=SMASH";
 $("#otherBtn").href = OTHER_GAMES_URL;
 $("#startBtn").addEventListener("click", () => { SFX.unlock(); if (G.mode === "webcam" && window.CRUSH_CAM) return CRUSH_CAM.begin(); countdown(); });
 // 모드 선택 (NORMAL · WEBCAM) — 디자인은 같고 조작만 다름
