@@ -798,7 +798,7 @@
       <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
       <ul class="game-start__list">
         <li><b>캠 없이</b> — 마우스 · 터치로 종이를 끌어서 접어요.</li>
-        <li><b>캠 켜고</b> — 검지 끝이 커서가 되고, <b>엄지와 검지를 붙이면(PINCH)</b> 눌러요. 버튼 위에 1초 머물러도 눌려요.</li>
+        <li><b>캠 켜고</b> — 엄지와 검지 사이가 커서가 되고, <b>엄지와 검지를 붙이면(PINCH)</b> 눌러요. 버튼 위에 1초 머물러도 눌려요.</li>
         <li>붙인 채로 움직이면 종이를 끌어 접고, 떼면 놓아요. <b>손바닥을 쫙 펴면</b> 잠깐 멈춰요.</li>
         <li>다 접은 뒤 <b>두 손으로 집어 벌리면</b> 펼쳐지고, 종이를 집어 유리병 그림으로 옮기면 보관돼요.</li>
       </ul>
@@ -3741,7 +3741,7 @@ window.addEventListener('resize', resize);
 
 /* ---------- 16. 손동작 모드 (WEBCAM MODE) ----------
    시작할 때 NORMAL / WEBCAM 을 골라요. WEBCAM 이면 카메라 + MediaPipe Hands 로 손을 찾아서
-   검지 끝 = 커서, 엄지 · 검지 붙이기(PINCH) = 누르기, 붙인 채 이동 = 끌기, 떼기 = 놓기, 손바닥 펴기 = 잠깐 멈춤.
+   엄지 · 검지 사이 = 커서, 엄지 · 검지 붙이기(PINCH) = 누르기, 붙인 채 이동 = 끌기, 떼기 = 놓기, 손바닥 펴기 = 잠깐 멈춤.
    손 움직임은 "가짜 마우스(PointerEvent)"로 바꿔 기존 버튼 · 3D 작업 공간에 그대로 보내요 → 마우스로 하던 모든 기능이 손으로 돼요.
    · 버튼 위에 1초 머무르면 눌려요 (PINCH 를 안 해도 돼요) · 커서는 가까운 버튼에 자석처럼 살짝 붙어요
    · 손 영상은 화면에 합성하지 않고, 왼쪽 위 작은 카메라 화면에만 보여요. 녹화 · 저장 · 전송하지 않아요
@@ -3761,13 +3761,15 @@ window.addEventListener('resize', resize);
   const Tracker = (() => {
     const VER = '0.4.1675469240', BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/hands@${VER}/`;
     let stream = null, hands = null, loading = null, busy = false, lastSend = 0, onRes = null;
+    let cost = 0, costN = 0, light = false, lastLum = 0;
+    const lumC = Object.assign(document.createElement('canvas'), { width: 32, height: 24 }).getContext('2d', { willReadFrequently: true });   // 손 인식 한 번에 걸리는 시간 (느린 컴퓨터면 가벼운 모델로 바꿔요)
     const loadScript = src => new Promise((res, rej) => { if (window.Hands) return res(); const sc = document.createElement('script'); sc.src = src; sc.crossOrigin = 'anonymous'; sc.onload = res; sc.onerror = () => rej(Object.assign(new Error('load'), { name: 'LibLoadError' })); document.head.appendChild(sc); });
     async function load() {
       if (hands) return; if (loading) return loading;
       loading = (async () => {
         await loadScript(BASE + 'hands.js');
         const h = new window.Hands({ locateFile: f => BASE + f });
-        h.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55, selfieMode: false });
+        h.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.5, minTrackingConfidence: 0.5, selfieMode: false });   // 기준을 조금 낮춰 손을 덜 놓쳐요
         h.onResults(r => onRes && onRes(r));
         await Promise.race([h.initialize(), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { name: 'LibLoadError' })), 25000))]);
         hands = h;
@@ -3775,7 +3777,7 @@ window.addEventListener('resize', resize);
       return loading;
     }
     return {
-      get on() { return !!stream; }, get ready() { return !!hands; },
+      dark: false, get on() { return !!stream; }, get ready() { return !!hands; },
       async startCamera() {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('unsupported'), { name: 'NotSupportedError' });
         if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
@@ -3786,10 +3788,21 @@ window.addEventListener('resize', resize);
       },
       load, onResults(fn) { onRes = fn; },
       tick(now) {   // 약 30번/초 손 인식에 화면을 보내요 (3D 그리기와 따로 돌아가요)
+        if (stream && video.readyState >= 2 && now - lastLum > 1000) {   // 1초마다 카메라 밝기를 재서, 어두우면 안내해요
+          lastLum = now;
+          try { lumC.drawImage(video, 0, 0, 32, 24); const d = lumC.getImageData(0, 0, 32, 24).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11; this.dark = sum / (d.length / 4) < 55; } catch (e) {}
+        }
         if (!stream || !hands || busy || video.readyState < 2 || now - lastSend < 33) return;
         busy = true; lastSend = now;
-        hands.send({ image: video }).catch(() => {}).finally(() => { busy = false; });
+        const t0 = performance.now();
+        hands.send({ image: video }).catch(() => {}).finally(() => {
+          busy = false;
+          // 평균 70ms(초당 14번)보다 느리면 가벼운 모델로 → 손을 따라가는 속도가 빨라져요
+          cost = cost * 0.9 + (performance.now() - t0) * 0.1; costN++;
+          if (!light && costN > 40 && cost > 70) { light = true; try { hands.setOptions({ modelComplexity: 0 }); } catch (e) {} }
+        });
       },
+      get light() { return light; },
       stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } video.pause(); video.srcObject = null; busy = false; },
       close() { this.stopCamera(); if (hands) { try { hands.close(); } catch (e) {} hands = null; } loading = null; },
       explain(e) {
@@ -3810,13 +3823,16 @@ window.addEventListener('resize', resize);
   const LOST_FREEZE = 0.25, LOST_CANCEL = 1.6; // 손이 안 보이면: 잠깐은 멈춤, 오래면 하던 동작을 안전하게 취소
   const DWELL = 1.0, MAGNET = 34;
   const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-  function readHand(lm) {
+  const dist3 = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  // lm = 화면 위 점(0~1), wl = 실제 3D 점(미터, 없을 수도 있어요)
+  function readHand(lm, wl) {
     const size = Math.max(dist(lm[0], lm[9]), dist(lm[5], lm[17]) * 1.25, 1e-4);
-    const ratio = dist(lm[4], lm[8]) / size;
+    // 집기는 3D 거리로 판단해요 — 손이 기울거나 검지가 카메라를 향해도 '붙었다/떨어졌다'를 덜 헷갈려요
+    const ratio = wl ? dist3(wl[4], wl[8]) / Math.max(dist3(wl[0], wl[9]), 1e-4) : dist(lm[4], lm[8]) / size;
     // 손바닥 펴기: 네 손가락 끝이 모두 마디보다 손목에서 멀고, 엄지 · 검지가 벌어져 있으면
     const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].every(([t, p]) => dist(lm[t], lm[0]) > dist(lm[p], lm[0]) * 1.12);
     const spread = dist(lm[4], lm[17]) / size > 0.9;
-    return { ratio, palm: ext && spread && ratio > 0.7, tip: lm[8], mid: { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 }, wrist: lm[0] };
+    return { ratio, size: dist(lm[0], lm[9]), palm: ext && spread && ratio > 0.7, tip: lm[8], mid: { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 }, wrist: lm[0] };
   }
   // 카메라 좌표(0~1) → 화면 좌표. 거울처럼 좌우를 뒤집고, 가장자리까지 쉽게 닿도록 가운데 76%를 화면 전체로 넓혀요
   const toView = p => {
@@ -3832,14 +3848,16 @@ window.addEventListener('resize', resize);
   };
   function onResults(r) {
     if (!H.active) return;
-    const all = r.multiHandLandmarks || [];
+    const all = r.multiHandLandmarks || [], wAll = r.multiHandWorldLandmarks || [];
     if (!all.length) { H.raw = null; return; }
+    const W3 = l => wAll[all.indexOf(l)] || null;
     // 두 손이 보이면 직전에 쓰던 손을 커서로 (손이 바뀌어 커서가 튀지 않게)
     let lm = all[0];
     if (all.length > 1 && H.wristRef) { let bd = 1e9; for (const l of all) { const d = Math.hypot(l[0].x - H.wristRef.x, l[0].y - H.wristRef.y); if (d < bd) { bd = d; lm = l; } } }
     H.wristRef = lm[0];
-    H.raw = readHand(lm);
-    H.other = all.length > 1 ? readHand(all.find(l => l !== lm)) : null;
+    H.raw = readHand(lm, W3(lm));
+    const o = all.length > 1 ? all.find(l => l !== lm) : null;
+    H.other = o ? readHand(o, W3(o)) : null;
     H.lastSeen = performance.now();
   }
   Tracker.onResults(onResults);
@@ -3936,8 +3954,8 @@ window.addEventListener('resize', resize);
       // 손바닥 (조금 더 길게 확인)
       if (!H.palm) { H.palmCnt = R.palm ? H.palmCnt + 1 : 0; if (H.palmCnt >= 4) { H.palm = true; H.palmCnt = 0; } }
       else { H.palmCnt = !R.palm ? H.palmCnt + 1 : 0; if (H.palmCnt >= 4) { H.palm = false; H.palmCnt = 0; H.palmEnd = now; } }
-      // 커서: 펴진 검지 끝 (집는 중에는 엄지 · 검지 사이 — 집는 순간 커서가 튀지 않게)
-      const [vx, vy] = toView(H.pinch || H.drag ? R.mid : R.tip);
+      // 커서: 늘 엄지 끝과 검지 끝의 가운데 — 두 손가락이 서로 다가가도 가운데는 그대로라, 집는 순간 커서가 튀지 않아요
+      const [vx, vy] = toView(R.mid);
       H.x = H.fx.filter(vx, dt); H.y = H.fy.filter(vy, dt);
     } else H.lost += dt;
 
@@ -3987,7 +4005,7 @@ window.addEventListener('resize', resize);
     cur.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
     cur.style.setProperty('--dw', (H.hover && !H.drag ? Math.min(1, H.dwell / DWELL) : 0).toFixed(3));
     cur.style.setProperty('--gap', Math.max(0, Math.min(1, (H.ratio - PINCH_ON) / (PINCH_OFF * 1.6 - PINCH_ON))).toFixed(3));
-    const st = !Tracker.on ? 'CAMERA OFF' : !Tracker.ready ? '손 인식 준비 중…' : H.paused ? '손바닥 — 잠깐 멈춤' : H.lost > LOST_FREEZE ? '손을 보여 주세요' : H.two ? '두 손으로 벌리는 중' : H.drag ? '집는 중' : '검지로 가리키기 · 집어서 누르기';
+    const st = !Tracker.on ? 'CAMERA OFF' : !Tracker.ready ? '손 인식 준비 중…' : H.paused ? '손바닥 — 잠깐 멈춤' : H.lost > LOST_FREEZE ? (Tracker.dark ? '조금 더 밝은 곳에서 해 주세요' : '손을 화면 안에 보여 주세요') : !H.drag && H.raw && H.raw.size < 0.07 ? '손이 너무 멀어요 — 조금 가까이' : !H.drag && H.raw && H.raw.size > 0.38 ? '손이 너무 가까워요 — 조금 멀리' : H.two ? '두 손으로 벌리는 중' : H.drag ? '집는 중' : '엄지 · 검지 사이로 가리키고, 집어서 누르기';
     if (stEl.textContent !== st) stEl.textContent = st;
   }
   requestAnimationFrame(frame);
