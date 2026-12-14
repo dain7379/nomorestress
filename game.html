@@ -118,7 +118,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .ghint{bottom:3rem;font-size:13px}
 }
 </style>
-<script src="js/snap.js?v=20261214i"></script>   <!-- 스크롤 스냅 + 왼쪽 아래 이동 버튼 -->
+<script src="js/snap.js?v=20261214k"></script>   <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->
 </head>
 <body>
 <header class="nav">
@@ -277,7 +277,7 @@ if (wi > 0) requestAnimationFrame(() => { gm.scrollTop = gm.children[wi].offsetT
 let curSec = Math.max(0, wi);
 gm.addEventListener("scroll", () => { curSec = Math.round(gm.scrollTop / Math.max(1, gm.clientHeight)); }, { passive: true });
 addEventListener("resize", () => { if (hasPanel()) gm.scrollTop = gm.children[Math.min(curSec, gm.children.length - 1)].offsetTop; });
-/* 유형별 스크롤 스냅 + 왼쪽 아래 ↑↓ 버튼 (js/snap.js) : 멈추면 한 유형 화면에 붙어요 */
+/* 유형별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 한 유형 화면에 붙어요 */
 SoftSnap({ el: gm, points: () => [...gm.children].map(el => el.offsetTop).concat(gm.scrollHeight - gm.clientHeight) });
 /* 뒤로 가기로 돌아왔을 때 눌린 상태 풀기 */
 addEventListener("pageshow", () => document.querySelectorAll(".gp-go.is-pressed").forEach(b => b.classList.remove("is-pressed")));

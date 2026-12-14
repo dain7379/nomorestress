@@ -182,7 +182,7 @@ window.SUNPLEWE_RESULT = { render: renderResult, TYPES: RESULT_TYPES };
   track.classList.add('is-ready'); layout();
 })();
 
-/* ---------- 파트별 스크롤 스냅 + 왼쪽 아래 ↑↓ 버튼 (js/snap.js) ----------
+/* ---------- 파트별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) ----------
    멈추면 히어로 · 상세 분석 · 추천 · 푸터 중 한 곳에 붙어요 */
 {
   const sc = $('#solution');

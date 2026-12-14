@@ -1,10 +1,10 @@
 /* =============================================================
-   SUNPLEWE — 파트별 스크롤 스냅 + 왼쪽 아래 이동 버튼 (solution · analyze · game 공통)
+   SUNPLEWE — 파트별 스크롤 스냅 + 오른쪽 가운데 이동 버튼 (solution · analyze · game 공통)
    사용: const snap = SoftSnap({ el: 스크롤되는요소, points: () => [멈출 scrollTop 들], busy: () => 지금 스냅하면 안 되는지 })
    - 스크롤을 멈추면 반드시 파트 하나에 붙어요.
        · 조금만 움직였으면(BACK, 화면 높이 비율) 원래 파트로 되돌아가고
        · 그보다 더 움직였으면 움직인 방향의 다음 파트로 넘어가요.
-   - 왼쪽 아래 ↑ ↓ 버튼으로 이전 · 다음 파트로 이동해요.
+   - 오른쪽 끝 가운데 ↑ ↓ 버튼으로 이전 · 다음 파트로 이동해요.
    - 코드로 스크롤할 때는 snap.hold(ms) 로 잠깐 스냅을 멈춰요.
    ============================================================= */
 (function () {
@@ -12,7 +12,7 @@
   const BACK = 0.15;          // 이 비율보다 적게 움직이면 원래 파트로
   const SETTLE_MS = 60;       // 스크롤이 멈추고 나서 붙기까지 (ms)
   const CSS = `
-.snapnav{position:fixed;left:2.4rem;bottom:2.4rem;z-index:60;display:flex;flex-direction:column;gap:.6rem}
+.snapnav{position:fixed;right:1rem;top:calc(50% + 4rem);transform:translateY(-50%);z-index:60;display:flex;flex-direction:column;gap:.6rem}
 .snapnav button{width:4.4rem;height:4.4rem;min-width:34px;min-height:34px;border-radius:50%;border:1px solid #393344;background:rgba(255,255,255,.92);color:#393344;display:grid;place-items:center;cursor:pointer;box-shadow:0 .4rem 1.2rem rgba(57,51,68,.12);transition:background .2s,transform .2s,opacity .2s}
 .snapnav button:hover{background:#BEF05F;transform:translateY(-1px)}
 .snapnav button:disabled{opacity:.3;pointer-events:none}
@@ -50,7 +50,7 @@
     if ('onscrollend' in window) el.addEventListener('scrollend', () => kick(SETTLE_MS));
     el.addEventListener('scroll', () => { kick(260); requestAnimationFrame(update); }, { passive: true });   // scrollend 가 없는 브라우저 대비
 
-    /* 왼쪽 아래 ↑ ↓ */
+    /* 오른쪽 끝 가운데 ↑ ↓ */
     if (!document.getElementById('snapnav-css')) { const st = document.createElement('style'); st.id = 'snapnav-css'; st.textContent = CSS; document.head.appendChild(st); }
     const nav = document.createElement('div');
     nav.className = 'snapnav';

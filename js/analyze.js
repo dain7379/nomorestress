@@ -623,7 +623,7 @@ window.SUNPLEWE_SURVEY = { answers: () => ({...answers}), type: () => surveyType
 resetTop.addEventListener("click", restart);
 $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원";
 
-/* --- 질문별 스크롤 스냅 + 왼쪽 아래 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
+/* --- 질문별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
 const snap = SoftSnap({
   el: scroller,
   points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],

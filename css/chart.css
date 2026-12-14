@@ -50,10 +50,10 @@
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
 /* ---------- RIGHT : ANALYSIS ---------- */
-.right{position:relative;background:#FFFFFF;border-left:var(--line);overflow-y:auto;overflow-x:hidden;min-height:0;scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+.right{position:relative;border-left:var(--line);overflow-y:auto;overflow-x:hidden;min-height:0;scroll-behavior:smooth;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
 .right::-webkit-scrollbar{width:6px}
 .right::-webkit-scrollbar-thumb{background:var(--ink);border-radius:3px}
-.subbar{position:sticky;top:0;z-index:5;height:6.4rem;background:#FFFFFF;border-bottom:var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad-r) 0 var(--pad-l)}
+.subbar{position:sticky;top:0;z-index:5;height:6.4rem;background:var(--bg);border-bottom:var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 var(--pad-r) 0 var(--pad-l)}
 .sel-date{display:flex;align-items:center;gap:1.2rem}
 .sel-date .ok{font-size:2rem;letter-spacing:0.03em}
 .sel-date .ko{font-size:1.5rem;color:var(--muted)}
