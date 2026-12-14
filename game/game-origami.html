@@ -673,6 +673,25 @@
 .origami[data-stage="jar"] .origami__jartab { background: var(--or-accent); }
 @media (max-width: 860px) { .origami .origami__jartab { height: 38px; padding: 0 12px; font-size: 13px; } }
   </style>
+  <!-- ===== 고르기 카드 내리기 · 올리기 (종이 화면을 누르면 내려가요) ===== -->
+  <style>
+/* S-1. 카드가 아래로 미끄러지듯 내려가고 올라와요 (위쪽 제목 줄만 남겨요) */
+.origami #orSetup { transition: transform .38s cubic-bezier(.3, 1.2, .5, 1), box-shadow .3s, filter .3s; padding-top: 26px; }
+.origami #orSetup.is-down { transform: translateY(calc(100% - 58px)); overflow: hidden; cursor: pointer; filter: brightness(.72); }   /* 내려가면 어둡게 */
+.origami #orSetup.is-down:hover { box-shadow: 0 -6px 24px rgba(20, 16, 40, .18); filter: brightness(.82); }
+.origami #orSetup.is-down .origami__nav { visibility: hidden; }
+/* S-2. 손잡이: 카드 맨 위 가운데 작은 막대 */
+.origami__sheet {
+  position: absolute; top: 2px; left: 50%; z-index: 3; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 8px 18px; border: 0; border-radius: 999px; background: transparent;
+  color: var(--or-ink); font: 600 11px/1 inherit; font-family: inherit; opacity: .6; cursor: pointer;
+  transition: opacity .2s;
+}
+.origami__sheet:hover { opacity: 1; }
+.origami__sheet i { display: block; width: 38px; height: 4px; border-radius: 4px; background: currentColor; opacity: .5; }
+@media (max-width: 860px) { .origami #orSetup.is-down { transform: translateY(calc(100% - 56px)); } }
+  </style>
 </head>
 <body>
 
@@ -722,6 +741,8 @@
 
     <!-- 오른쪽: 종이 · 문구 · 도안 고르기 -->
     <aside class="origami__panel" id="orSetup" aria-label="종이 고르기">
+      <!-- 카드 접기 · 펼치기 손잡이: 종이 화면을 누르면 카드가 아래로 내려가서 종이가 크게 보여요 -->
+      <button type="button" class="origami__sheet" id="orSheet" aria-expanded="true" aria-controls="orSetup" aria-label="고르기 카드 내리기"><i aria-hidden="true"></i></button>
       <section class="origami__sec" data-sec="paper">
         <p class="origami__label">STEP 1</p>
         <h2 class="origami__title">색종이 고르기</h2>
@@ -4164,6 +4185,33 @@ window.addEventListener('resize', resize);
     });
     win.insertBefore(btn, win.firstChild);
     paint();
+  })();
+  </script>
+  <!-- ===== 고르기 카드 내리기 · 올리기 =====
+       - 종이 고르기 · 문구 · 도안 단계에서 종이 화면을 누르면 카드가 내려가요 (종이가 크게 보여요)
+       - 내려간 카드를 누르거나, 손잡이 · 위쪽 단계 버튼을 누르면 다시 올라와요 -->
+  <script>
+  (function () {
+    var root = document.getElementById('origami'), card = document.getElementById('orSetup'),
+        handle = document.getElementById('orSheet'), stage = document.getElementById('orStage');
+    if (!root || !card || !handle || !stage) return;
+    function setDown(down) {
+      card.classList.toggle('is-down', down);
+      handle.setAttribute('aria-expanded', String(!down));
+      handle.setAttribute('aria-label', down ? '고르기 카드 올리기' : '고르기 카드 내리기');
+    }
+    // 종이 화면을 누르면 → 내려가요 (고르는 단계일 때만)
+    stage.addEventListener('pointerdown', function () { if (root.dataset.stage === 'setup') setDown(true); });
+    // 손잡이 → 내리기 / 올리기
+    handle.addEventListener('click', function (e) { e.stopPropagation(); setDown(!card.classList.contains('is-down')); });
+    // 내려간 카드 아무 곳이나 누르면 → 올라와요 (그 안의 버튼은 눌리지 않게)
+    card.addEventListener('click', function (e) {
+      if (!card.classList.contains('is-down')) return;
+      e.preventDefault(); e.stopPropagation(); setDown(false);
+    }, true);
+    // 위쪽 단계 버튼(종이 · 문구 · 도안)을 누르거나, 고르는 단계를 벗어나면 → 다시 올라온 상태로
+    document.querySelectorAll('#orSteps button[data-go]').forEach(function (b) { b.addEventListener('click', function () { setDown(false); }); });
+    new MutationObserver(function () { if (root.dataset.stage !== 'setup') setDown(false); }).observe(root, { attributes: true, attributeFilter: ['data-stage'] });
   })();
   </script>
 </body>
