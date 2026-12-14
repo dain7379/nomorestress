@@ -389,6 +389,55 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
 .game-bubblewrap .nms-camdock .bw__dock-tools { flex-direction: row; flex-wrap: wrap; }
 .game-bubblewrap #camViewBtn { display: none !important; }   /* 예전 '화면 숨기기' 버튼은 접기 버튼이 대신해요 */
   </style>
+  <!-- ===== 꾸미기 패널 가독성 정리 (탭 · 아이콘 + 글씨 · 글자 통일) ===== -->
+  <style>
+/* X-1. 꾸미기 탭 (아이콘 + 글씨) */
+.game-bubblewrap .nmsx-ico { width: 18px; height: 18px; flex: none; }
+.game-bubblewrap .nmsx-tabs {
+  position: sticky; top: 0; z-index: 2;
+  display: grid; grid-template-columns: repeat(var(--n, 4), 1fr); gap: 4px;
+  margin: 0 0 4px; padding: 4px; border-radius: 16px;
+  background: var(--c-bg); border: 1.5px solid var(--c-text);
+}
+.game-bubblewrap .nmsx-tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 0; height: 50px; padding: 0 2px; border: 0; border-radius: 12px;
+  background: transparent; color: var(--c-text);
+  font: 600 12px/1.1 var(--font-text, inherit); letter-spacing: 0; white-space: nowrap; cursor: pointer;
+  transition: background .2s, color .2s, transform .2s cubic-bezier(.3, 1.6, .5, 1);
+}
+.game-bubblewrap .nmsx-tab:hover { transform: translateY(-1px); }
+.game-bubblewrap .nmsx-tab[aria-selected="true"] { background: var(--c-text); color: var(--c-bg); }
+.game-bubblewrap .nmsx-tab[aria-selected="true"] .nmsx-ico { color: var(--c-accent); }
+.game-bubblewrap .nmsx-pane[hidden] { display: none; }
+.game-bubblewrap .nmsx-pane { animation: nmsx-pane .25s ease-out; }
+@keyframes nmsx-pane { from { opacity: 0; transform: translateY(4px); } }
+/* X-2. 긴 안내는 눌러야 펼쳐져요 */
+.game-bubblewrap .nmsx-info { margin-top: 12px; font-size: 12px; color: var(--c-text-60, rgba(58,51,69,.6)); }
+.game-bubblewrap .nmsx-info summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.game-bubblewrap .nmsx-info summary::-webkit-details-marker { display: none; }
+.game-bubblewrap .nmsx-info summary::before {
+  content: 'i'; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  border: 1.5px solid currentColor; font: italic 700 10px/1 var(--font-text, inherit);
+}
+.game-bubblewrap .nmsx-info p { margin: 8px 0 0; line-height: 1.55; word-break: keep-all; }
+/* X-3. 버튼 아이콘 (글씨는 그대로 · 아이콘은 글씨 앞에) */
+.game-bubblewrap [data-ico]::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 6px; vertical-align: -0.3em; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.game-bubblewrap #btnWebcam { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%2218%22%20height%3D%2212%22%20rx%3D%223%22/%3E%3Cpath%20d%3D%22M9%207l1.5-2.5h3L15%207%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213%22%20r%3D%223.2%22/%3E%3C/svg%3E"); }
+.game-bubblewrap #btnReset { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2012a8.5%208.5%200%201%200%202.6-6.1L3.5%208.5%22/%3E%3Cpath%20d%3D%22M3.5%203.5v5h5%22/%3E%3C/svg%3E"); }
+.game-bubblewrap #btnRefill { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2011a8%208%200%200%200-14.3-4.9L4%208%22/%3E%3Cpath%20d%3D%22M4%203.5V8h4.5%22/%3E%3Cpath%20d%3D%22M4%2013a8%208%200%200%200%2014.3%204.9L20%2016%22/%3E%3Cpath%20d%3D%22M20%2020.5V16h-4.5%22/%3E%3C/svg%3E"); }
+.game-bubblewrap #btnInfinite { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7.5%208.5C4.8%208.5%203%2010%203%2012s1.8%203.5%204.5%203.5c4%200%205-7%209-7%202.7%200%204.5%201.5%204.5%203.5s-1.8%203.5-4.5%203.5c-4%200-5-7-9-7z%22/%3E%3C/svg%3E"); }
+.game-bubblewrap #btnGolden { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203.5l2.3%204.7%205.2.8-3.8%203.6.9%205.2L12%2015.4l-4.6%202.4.9-5.2-3.8-3.6%205.2-.8z%22/%3E%3C/svg%3E"); }
+.game-bubblewrap #btnSound { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209.5h3.5L12%205.5v13l-4.5-4H4z%22/%3E%3Cpath%20d%3D%22M15.5%209a4%204%200%200%201%200%206%22/%3E%3Cpath%20d%3D%22M18%206.5a7.5%207.5%200%200%201%200%2011%22/%3E%3C/svg%3E"); }
+.game-bubblewrap #btnSound[aria-pressed="false"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209.5h3.5L12%205.5v13l-4.5-4H4z%22/%3E%3Cpath%20d%3D%22m16%209.5%205%205M21%209.5l-5%205%22/%3E%3C/svg%3E"); }
+/* X-4. 글자 크기 · 간격 통일: 묶음 제목 14px 굵게 · 값은 오른쪽 · 설명 12px */
+.game-bubblewrap .bw__sec { padding: 16px 2px; border-top: 0; }
+.game-bubblewrap .bw__sec + .bw__sec { border-top: 1px dashed var(--c-text-15, rgba(58,51,69,.15)); }
+.game-bubblewrap .bw__label { align-items: baseline; margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+.game-bubblewrap .bw__label output { font-size: 13px; font-weight: 600; color: var(--c-text); }
+.game-bubblewrap .bw__label--sub { margin-top: 16px; font-size: 13px; }
+.game-bubblewrap .bw__note { font-size: 12px; line-height: 1.55; }
+  </style>
 </head>
 <body>
 
@@ -412,12 +461,12 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
           <li id="stMethodLi" hidden><span>많이 쓴 조작</span><b id="stMethod">—</b></li>
         </ul>
         <div class="bw__btns">
-          <button type="button" class="bw__btn" id="btnWebcam" aria-pressed="false">WEBCAM</button>
-          <button type="button" class="bw__btn bw__btn--reset" id="btnReset">RESET</button>
-          <button type="button" class="bw__btn" id="btnRefill" aria-pressed="false">AUTO REFILL</button>
-          <button type="button" class="bw__btn" id="btnInfinite" aria-pressed="false">INFINITE</button>
-          <button type="button" class="bw__btn" id="btnGolden" aria-pressed="true">GOLDEN</button>
-          <button type="button" class="bw__btn" id="btnSound" aria-pressed="true">SOUND ON</button>
+          <button type="button" class="bw__btn" id="btnWebcam" aria-pressed="false" data-ico>WEBCAM</button>
+          <button type="button" class="bw__btn bw__btn--reset" id="btnReset" data-ico>RESET</button>
+          <button type="button" class="bw__btn" id="btnRefill" aria-pressed="false" data-ico>AUTO REFILL</button>
+          <button type="button" class="bw__btn" id="btnInfinite" aria-pressed="false" data-ico>INFINITE</button>
+          <button type="button" class="bw__btn" id="btnGolden" aria-pressed="true" data-ico>GOLDEN</button>
+          <button type="button" class="bw__btn" id="btnSound" aria-pressed="true" data-ico>SOUND ON</button>
           <button type="button" class="bw__btn" id="btnPanel" aria-controls="bwPanel" aria-expanded="false">SETTINGS</button>
         </div>
       </div>
@@ -488,27 +537,37 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
             <button type="button" class="bw__close" id="bwPanelClose" aria-label="설정 닫기">×</button>
           </div>
 
+          <!-- 꾸미기 탭 (아이콘 + 글씨 · 한 번에 한 묶음만 보여요 · 이 파일 아래쪽 '꾸미기 탭' 스크립트) -->
+          <div class="nmsx-tabs" role="tablist" aria-label="꾸미기 종류" style="--n:3">
+            <button type="button" role="tab" class="nmsx-tab" id="bwTab-shape" data-tab="shape" aria-controls="bwPane-shape" aria-selected="true"><svg class="nmsx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><circle cx="16.75" cy="7.25" r="3.75"/><path d="M7.25 13.5 11 20.5H3.5z"/><path d="M13.5 14h7v6.5h-7z" stroke-dasharray="0"/></svg><span>모양</span></button>
+            <button type="button" role="tab" class="nmsx-tab" id="bwTab-color" data-tab="color" aria-controls="bwPane-color" aria-selected="false"><svg class="nmsx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.6-1.1-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg><span>색 · 재질</span></button>
+            <button type="button" role="tab" class="nmsx-tab" id="bwTab-bgsound" data-tab="bgsound" aria-controls="bwPane-bgsound" aria-selected="false"><svg class="nmsx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="11" height="9" rx="2"/><path d="M14 15.5h2.5l3.5-3v9l-3.5-3H14z"/><path d="m3 11 3-3 3 3 2-2 3 3"/></svg><span>배경 · 소리</span></button>
+          </div>
+          <div class="nmsx-pane" id="bwPane-shape" role="tabpanel" aria-labelledby="bwTab-shape">
           <div class="bw__sec">
             <p class="bw__label">크기 <output id="bwSizeOut"></output></p>
             <input type="range" class="bw__range" id="bwSize" step="1" aria-label="뾱뾱이 크기">
           </div>
-
           <div class="bw__sec">
             <p class="bw__label">개수 · 밀도</p>
             <div class="bw__seg" id="bwDensity" role="radiogroup" aria-label="개수"></div>
             <p class="bw__note">바꾸면 처음부터 다시 배치돼요.</p>
           </div>
-
+          <div class="bw__sec">
+            <label class="bw__pick">AUTO REFILL 간격<select id="bwRefillSec"></select></label>
+          </div>
+          </div>
+          <div class="nmsx-pane" id="bwPane-color" role="tabpanel" aria-labelledby="bwTab-color" hidden>
           <div class="bw__sec">
             <p class="bw__label">재질</p>
             <div class="bw__seg" id="bwMaterial" role="radiogroup" aria-label="재질"></div>
           </div>
-
           <div class="bw__sec">
             <p class="bw__label">색상</p>
             <div class="bw__seg bw__seg--sw" id="bwColor" role="radiogroup" aria-label="색상"></div>
           </div>
-
+          </div>
+          <div class="nmsx-pane" id="bwPane-bgsound" role="tabpanel" aria-labelledby="bwTab-bgsound" hidden>
           <div class="bw__sec">
             <p class="bw__label">배경</p>
             <div class="bw__seg-wrap">
@@ -516,9 +575,8 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
               <button type="button" class="bw__img-btn" id="bwBgImage" role="radio" aria-checked="false">내 이미지 올리기</button>
             </div>
             <input type="file" id="bwBgFile" accept="image/*" hidden>
-            <p class="bw__note">올린 이미지는 이 브라우저에서만 보이고, 어디에도 저장·전송되지 않아요.</p>
+            <details class="nmsx-info"><summary>올린 이미지는 어디에 저장되나요?</summary><p>올린 이미지는 이 브라우저에서만 보이고, 어디에도 저장·전송되지 않아요.</p></details>
           </div>
-
           <div class="bw__sec">
             <p class="bw__label">볼륨 <output id="bwVolumeOut"></output></p>
             <input type="range" class="bw__range" id="bwVolume" min="0" max="100" step="1" aria-label="볼륨">
@@ -526,9 +584,6 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
             <label class="bw__pick">큰 뾱뾱이 소리<select id="bwSndLarge"></select></label>
             <p class="bw__note">크기 슬라이더가 가운데보다 작으면 '작은', 크면 '큰' 소리가 나요.</p>
           </div>
-
-          <div class="bw__sec">
-            <label class="bw__pick">AUTO REFILL 간격<select id="bwRefillSec"></select></label>
           </div>
         </aside>
       </div>
@@ -2149,6 +2204,29 @@ function onGameResult(result) {
     }
     place();
     window.addEventListener('resize', place);
+  })();
+  </script>
+  <!-- ===== 꾸미기 탭 전환 ===== -->
+  <script>
+  (function () {
+    var tabs = [].slice.call(document.querySelectorAll('.game-bubblewrap .nmsx-tab'));
+    function show(key) {
+      tabs.forEach(function (t) {
+        var on = t.dataset.tab === key;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById('bwPane-' + t.dataset.tab).hidden = !on;
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t.dataset.tab); });
+      t.addEventListener('keydown', function (e) {   // 키보드 ← → 로 탭 옮기기
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        show(n.dataset.tab); n.focus();
+      });
+    });
+
   })();
   </script>
 </body>

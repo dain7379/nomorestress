@@ -407,6 +407,70 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
 .game-pet #btnCamView { display: none !important; }   /* 예전 '미리보기 숨기기' 버튼은 접기 버튼이 대신해요 */
 .game-pet .pt__hand { visibility: hidden; }   /* 예전 동그라미 커서는 3D 손 커서가 대신해요 (위치 계산은 그대로) */
   </style>
+
+  <!-- ===== 꾸미기 패널 가독성 정리 (탭 · 아이콘 + 글씨 · 글자 크기 통일) ===== -->
+  <style>
+/* S-1. 아이콘 공통: 둥근 끝 얇은 선 · 글자색 · 18px */
+.game-pet .pt__ico { width: 18px; height: 18px; flex: none; }
+.game-pet [data-ico]::before {
+  content: ''; width: 16px; height: 16px; flex: none; background: currentColor;
+  -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat;
+}
+.game-pet .pt__tools .pt__btn, .game-pet .pt__tools .pt__seg button { display: inline-flex; align-items: center; gap: 6px; }
+.game-pet [data-tool="pet"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cellipse%20cx%3D%2212%22%20cy%3D%2216%22%20rx%3D%224.5%22%20ry%3D%223.6%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2210.5%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%229.6%22%20cy%3D%226.5%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%2214.4%22%20cy%3D%226.5%22%20r%3D%221.8%22/%3E%3Ccircle%20cx%3D%2218%22%20cy%3D%2210.5%22%20r%3D%221.8%22/%3E%3C/svg%3E"); }
+.game-pet [data-tool="brush"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%224%22%20width%3D%2218%22%20height%3D%226%22%20rx%3D%222%22/%3E%3Cpath%20d%3D%22M6%2010v8M9.5%2010v9M13%2010v9M16.5%2010v8%22/%3E%3C/svg%3E"); }
+.game-pet #btnReset { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2012a8.5%208.5%200%201%200%202.6-6.1L3.5%208.5%22/%3E%3Cpath%20d%3D%22M3.5%203.5v5h5%22/%3E%3C/svg%3E"); }
+.game-pet #btnSound { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209.5h3.5L12%205.5v13l-4.5-4H4z%22/%3E%3Cpath%20d%3D%22M15.5%209a4%204%200%200%201%200%206%22/%3E%3Cpath%20d%3D%22M18%206.5a7.5%207.5%200%200%201%200%2011%22/%3E%3C/svg%3E"); }
+.game-pet #btnSound[aria-pressed="false"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209.5h3.5L12%205.5v13l-4.5-4H4z%22/%3E%3Cpath%20d%3D%22m16%209.5%205%205M21%209.5l-5%205%22/%3E%3C/svg%3E"); }
+.game-pet #btnCam { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%223%22%20y%3D%227%22%20width%3D%2218%22%20height%3D%2212%22%20rx%3D%223%22/%3E%3Cpath%20d%3D%22M9%207l1.5-2.5h3L15%207%22/%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2213%22%20r%3D%223.2%22/%3E%3C/svg%3E"); }
+
+/* S-2. 꾸미기 탭 (아이콘 + 글씨) */
+.game-pet .pt__tabs {
+  position: sticky; top: 0; z-index: 2;
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  margin: 0 0 4px; padding: 4px; border-radius: 16px;
+  background: var(--c-bg); border: 1.5px solid var(--c-text);
+}
+.game-pet .pt__tab {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  height: 50px; padding: 0; border: 0; border-radius: 12px;
+  background: transparent; color: var(--c-text);
+  font: 600 12px/1 var(--font-text); cursor: pointer;
+  transition: background .2s, color .2s, transform .2s cubic-bezier(.3, 1.6, .5, 1);
+}
+.game-pet .pt__tab:hover { transform: translateY(-1px); }
+.game-pet .pt__tab[aria-selected="true"] { background: var(--c-text); color: var(--c-bg); }
+.game-pet .pt__tab[aria-selected="true"] .pt__ico { color: var(--c-accent); }
+.game-pet .pt__pane[hidden] { display: none; }
+.game-pet .pt__pane { animation: pt-pane .25s ease-out; }
+@keyframes pt-pane { from { opacity: 0; transform: translateY(4px); } }
+
+/* S-3. 글자 크기 · 간격 통일: 묶음 제목 14px 굵게 · 값은 오른쪽 · 설명 12px */
+.game-pet .pt__sec { padding: 16px 2px; border-top: 0; }
+.game-pet .pt__sec + .pt__sec { border-top: 1px dashed var(--c-text-15); }
+.game-pet .pt__label { align-items: baseline; margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+.game-pet .pt__label small { margin-left: 4px; font-size: 12px; font-weight: 500; color: var(--c-text-60); }
+.game-pet .pt__label output { font-size: 13px; font-weight: 600; color: var(--c-text); }
+.game-pet .pt__label--sub { margin-top: 16px; font-size: 13px; }
+.game-pet .pt__lead { margin: -4px 0 12px; font-size: 12px; line-height: 1.5; color: var(--c-text-60); }
+.game-pet .pt__note { font-size: 12px; }
+.game-pet .pt__dots { gap: 8px; }
+.game-pet .pt__dot { width: 28px; height: 28px; }
+.game-pet .pt__color { margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--c-text-60); }
+.game-pet .pt__sec--row { display: grid; gap: 12px; }
+.game-pet .pt__color--row { justify-content: space-between; margin: 0; color: var(--c-text); }
+.game-pet .pt__color--row .pt__label { margin: 0; }
+.game-pet .pt__seg--sm button { height: 30px; padding: 0 12px; font-size: 12px; }
+/* 긴 안내는 눌러야 펼쳐져요 */
+.game-pet .pt__info { margin-top: 12px; font-size: 12px; color: var(--c-text-60); }
+.game-pet .pt__info summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.game-pet .pt__info summary::-webkit-details-marker { display: none; }
+.game-pet .pt__info summary::before {
+  content: 'i'; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%;
+  border: 1.5px solid currentColor; font: 700 10px/1 var(--font-text); font-style: italic;
+}
+.game-pet .pt__info p { margin: 8px 0 0; line-height: 1.55; word-break: keep-all; }
+  </style>
 </head>
 <body>
 
@@ -452,15 +516,15 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
         <!-- 2-2. 아래: 도구 (쓰다듬기 · 브러시 · 간식 · 초기화 · 소리) -->
         <div class="pt__tools">
           <div class="pt__seg" id="ptTool" role="radiogroup" aria-label="도구">
-            <button type="button" role="radio" data-tool="pet" aria-checked="true">쓰다듬기</button>
-            <button type="button" role="radio" data-tool="brush" aria-checked="false">BRUSH</button>
+            <button type="button" role="radio" data-tool="pet" aria-checked="true" data-ico>쓰다듬기</button>
+            <button type="button" role="radio" data-tool="brush" aria-checked="false" data-ico>BRUSH</button>
           </div>
           <button type="button" class="pt__btn pt__treat" id="btnTreat" title="끌어서 동물 근처에 놓아 주세요">
             <span class="pt__treat-ico" aria-hidden="true"></span>TREAT
           </button>
-          <button type="button" class="pt__btn" id="btnReset">RESET</button>
-          <button type="button" class="pt__btn" id="btnSound" aria-pressed="true">SOUND ON</button>
-          <button type="button" class="pt__btn" id="btnCam" aria-pressed="false">CAM ON</button>
+          <button type="button" class="pt__btn" id="btnReset" data-ico>RESET</button>
+          <button type="button" class="pt__btn" id="btnSound" aria-pressed="true" data-ico>SOUND ON</button>
+          <button type="button" class="pt__btn" id="btnCam" aria-pressed="false" data-ico>CAM ON</button>
         </div>
 
         <p class="pt__fallback" id="ptFallback" hidden>3D 화면을 불러오지 못했어요.<br>인터넷 연결을 확인하고 새로고침해 주세요.</p>
@@ -472,9 +536,53 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
             <button type="button" class="pt__close" id="ptPanelClose" aria-label="꾸미기 닫기">×</button>
           </div>
 
-          <!-- 3-1. 사진으로 꾸미기 -->
+          <!-- 3-0. 꾸미기 탭: 색 · 모양 · 사진 · 저장 (아래 4개 묶음 중 하나만 보여요 · 이 파일 아래쪽 '꾸미기 탭' 스크립트) -->
+          <div class="pt__tabs" role="tablist" aria-label="꾸미기 종류">
+            <button type="button" role="tab" class="pt__tab" id="ptTab-color" data-tab="color" aria-controls="ptPane-color" aria-selected="true"><svg class="pt__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.1-1.6-1.1-2.8 0-1 .8-1.6 1.8-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="14.5" cy="7" r="1"/></svg><span>색</span></button>
+            <button type="button" role="tab" class="pt__tab" id="ptTab-shape" data-tab="shape" aria-controls="ptPane-shape" aria-selected="false"><svg class="pt__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9 3.5 3.5 9 5"/><path d="M19 9l1.5-5.5L15 5"/><path d="M4.5 9.5C4.5 15 7.8 20 12 20s7.5-5 7.5-10.5C19.5 6.8 16.2 5 12 5S4.5 6.8 4.5 9.5z"/><circle cx="9.5" cy="11.5" r=".6"/><circle cx="14.5" cy="11.5" r=".6"/><path d="M11 15h2"/></svg><span>모양</span></button>
+            <button type="button" role="tab" class="pt__tab" id="ptTab-photo" data-tab="photo" aria-controls="ptPane-photo" aria-selected="false"><svg class="pt__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-9 8"/></svg><span>사진</span></button>
+            <button type="button" role="tab" class="pt__tab" id="ptTab-save" data-tab="save" aria-controls="ptPane-save" aria-selected="false"><svg class="pt__ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 17v1.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V17"/></svg><span>저장</span></button>
+          </div>
+
+          <!-- 3-1. 색: 털 · 무늬 · 귀 · 눈 -->
+          <div class="pt__pane" id="ptPane-color" role="tabpanel" aria-labelledby="ptTab-color" data-pane="color">
+            <div class="pt__sec">
+              <p class="pt__label">털 색</p>
+              <div class="pt__dots" id="furDots" role="radiogroup" aria-label="털 색"></div>
+              <label class="pt__color">직접 고르기 <input type="color" id="furColor"></label>
+            </div>
+            <div class="pt__sec pt__sec--row">
+              <label class="pt__color pt__color--row"><span class="pt__label">무늬 색 <small>흰 털 부분</small></span> <input type="color" id="patColor"></label>
+              <label class="pt__color pt__color--row"><span class="pt__label">귀 색</span> <input type="color" id="earColor"></label>
+            </div>
+            <div class="pt__sec">
+              <p class="pt__label">눈 색</p>
+              <div class="pt__dots" id="eyeDots" role="radiogroup" aria-label="눈 색"></div>
+              <label class="pt__color">직접 고르기 <input type="color" id="eyeColor"></label>
+            </div>
+          </div>
+
+          <!-- 3-2. 모양: 얼굴 무늬 · 몸 무늬 · 귀 크기 -->
+          <div class="pt__pane" id="ptPane-shape" role="tabpanel" aria-labelledby="ptTab-shape" data-pane="shape" hidden>
+            <div class="pt__sec">
+              <p class="pt__label">얼굴 무늬</p>
+              <div class="pt__seg pt__seg--sm" id="facePat" role="radiogroup" aria-label="얼굴 무늬"></div>
+            </div>
+            <div class="pt__sec">
+              <p class="pt__label">몸 무늬</p>
+              <div class="pt__seg pt__seg--sm" id="bodyPat" role="radiogroup" aria-label="몸 무늬"></div>
+            </div>
+            <div class="pt__sec">
+              <p class="pt__label">귀 크기 <output id="earSizeOut"></output></p>
+              <input type="range" class="pt__range" id="earSize" min="70" max="140" step="1" aria-label="귀 크기">
+            </div>
+          </div>
+
+          <!-- 3-3. 사진으로 꾸미기 -->
+          <div class="pt__pane" id="ptPane-photo" role="tabpanel" aria-labelledby="ptTab-photo" data-pane="photo" hidden>
           <div class="pt__sec">
-            <p class="pt__label">사진으로 꾸미기</p>
+            <p class="pt__label">내 반려동물 사진</p>
+            <p class="pt__lead">사진을 올리면 털 색 · 무늬 · 눈 색을 닮게 꾸며 줘요.</p>
             <div class="pt__ups">
               <label class="pt__up">
                 <span class="pt__up-ph" id="pvFace">얼굴 사진<br><small>(정면)</small></span>
@@ -501,7 +609,7 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
               <label class="pt__label pt__label--sub" for="adjZoom">확대 <output id="adjZoomOut">100%</output></label>
               <input type="range" class="pt__range" id="adjZoom" min="100" max="400" value="100">
               <button type="button" class="pt__btn pt__btn--wide" id="adjReset">처음 위치로</button>
-              <p class="pt__note" id="adjNote">사진을 끌어서 옮기고 확대해서, 얼굴이 점선 안에 꽉 차고 두 눈이 작은 동그라미에 오도록 맞춰 주세요. 맞추면 바로 다시 읽어요.</p>
+              <p class="pt__note pt__note--tip" id="adjNote">사진을 끌어서 옮기고 확대해서, 얼굴이 점선 안에 꽉 차고 두 눈이 작은 동그라미에 오도록 맞춰 주세요. 맞추면 바로 다시 읽어요.</p>
             </div>
             <div class="pt__chips" id="pvChips" hidden></div>
             <label class="pt__check" id="usePhotoRow" hidden><input type="checkbox" id="usePhoto" checked> 사진의 털결을 그대로 입히기</label>
@@ -512,33 +620,12 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
               <label class="pt__check"><input type="checkbox" id="showMuzzle" checked> 3D 코 · 입 · 수염 보이기</label>
             </div>
             <button type="button" class="pt__btn pt__btn--wide" id="btnClearPhoto" hidden>사진 지우기</button>
-            <p class="pt__note">JPG · PNG · WEBP. 사진은 이 브라우저 안에서 작게 줄여서 읽어요. 아래 '이 모습 저장'을 누르기 전에는 어디에도 저장 · 전송하지 않아요.</p>
+            <details class="pt__info"><summary>사진은 어디에 저장되나요?</summary><p>JPG · PNG · WEBP. 사진은 이 브라우저 안에서 작게 줄여서 읽어요. '저장' 탭의 '이 모습 저장'을 누르기 전에는 어디에도 저장 · 전송하지 않아요.</p></details>
+          </div>
           </div>
 
-          <!-- 3-2. 털 · 무늬 -->
-          <div class="pt__sec">
-            <p class="pt__label">털 색</p>
-            <div class="pt__dots" id="furDots" role="radiogroup" aria-label="털 색"></div>
-            <label class="pt__color">직접 고르기 <input type="color" id="furColor"></label>
-            <p class="pt__label pt__label--sub">무늬 색</p>
-            <label class="pt__color">무늬 · 흰 털 부분 <input type="color" id="patColor"></label>
-            <p class="pt__label pt__label--sub">얼굴 무늬</p>
-            <div class="pt__seg pt__seg--sm" id="facePat" role="radiogroup" aria-label="얼굴 무늬"></div>
-            <p class="pt__label pt__label--sub">몸 무늬</p>
-            <div class="pt__seg pt__seg--sm" id="bodyPat" role="radiogroup" aria-label="몸 무늬"></div>
-          </div>
-
-          <!-- 3-3. 귀 · 눈 -->
-          <div class="pt__sec">
-            <p class="pt__label">귀</p>
-            <label class="pt__color">귀 색 <input type="color" id="earColor"></label>
-            <p class="pt__label pt__label--sub">귀 크기 <output id="earSizeOut"></output></p>
-            <input type="range" class="pt__range" id="earSize" min="70" max="140" step="1" aria-label="귀 크기">
-            <p class="pt__label pt__label--sub">눈 색</p>
-            <div class="pt__dots" id="eyeDots" role="radiogroup" aria-label="눈 색"></div>
-            <label class="pt__color">직접 고르기 <input type="color" id="eyeColor"></label>
-          </div>
-
+          <!-- 3-4. 저장 · 되돌리기 -->
+          <div class="pt__pane" id="ptPane-save" role="tabpanel" aria-labelledby="ptTab-save" data-pane="save" hidden>
           <!-- 3-4. 저장 -->
           <div class="pt__sec">
             <p class="pt__label">저장</p>
@@ -548,9 +635,9 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
             <button type="button" class="pt__btn pt__btn--wide" id="btnDeleteSaved" hidden>저장한 모습 지우기</button>
             <p class="pt__note" id="saveState" aria-live="polite"></p>
           </div>
-
           <div class="pt__sec">
             <button type="button" class="pt__btn pt__btn--wide" id="btnResetLook">기본 모델로 되돌리기</button>
+          </div>
           </div>
         </aside>
       </div>
@@ -2948,6 +3035,32 @@ setupCam();
     }
     place();
     window.addEventListener('resize', place);
+  })();
+  </script>
+  <!-- ===== 꾸미기 탭 전환 (색 · 모양 · 사진 · 저장) ===== -->
+  <script>
+  (function () {
+    var tabs = [].slice.call(document.querySelectorAll('.game-pet .pt__tab'));
+    function show(key) {
+      tabs.forEach(function (t) {
+        var on = t.dataset.tab === key;
+        t.setAttribute('aria-selected', String(on));
+        t.tabIndex = on ? 0 : -1;
+        document.getElementById('ptPane-' + t.dataset.tab).hidden = !on;
+      });
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener('click', function () { show(t.dataset.tab); });
+      t.addEventListener('keydown', function (e) {   // 키보드 ← → 로 탭 옮기기
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        var n = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        show(n.dataset.tab); n.focus();
+      });
+    });
+    // 사진을 올리면 '사진' 탭이 보이게 (사진 맞추기를 바로 할 수 있게)
+    ['fileFace', 'fileBody'].forEach(function (id) {
+      var f = document.getElementById(id); if (f) f.addEventListener('change', function () { show('photo'); });
+    });
   })();
   </script>
 </body>

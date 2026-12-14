@@ -619,6 +619,60 @@
 @media (max-width: 860px) { .origami .nms-camfold { padding: 5px 8px; font-size: 10px; } }
 .origami .origami__hand i { display: none; }   /* 가운데 점은 3D 손 커서가 대신해요 (바깥 고리 · 머무르기 표시는 그대로) */
   </style>
+  <!-- ===== 설정 카드 · 아래 버튼 · 유리병 정리 (아이콘 + 글씨 · 글자 통일) ===== -->
+  <style>
+/* X-3. 버튼 아이콘 (글씨는 그대로 · 아이콘은 글씨 앞에) */
+.origami [data-ico]::before { content: ""; display: inline-block; width: 15px; height: 15px; margin-right: 6px; vertical-align: -0.3em; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.origami #orUndo { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2014%204%209l5-5%22/%3E%3Cpath%20d%3D%22M4%209h10.5a5.5%205.5%200%200%201%200%2011H11%22/%3E%3C/svg%3E"); }
+.origami #orHelp { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M9%2018h6M10%2021h4%22/%3E%3Cpath%20d%3D%22M12%203a6%206%200%200%200-3.5%2010.9c.6.5%201%201.2%201%202.1h5c0-.9.4-1.6%201-2.1A6%206%200%200%200%2012%203z%22/%3E%3C/svg%3E"); }
+.origami #orDir { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020%2020%204%22/%3E%3Cpath%20d%3D%22M4%204h16v16z%22%20stroke-dasharray%3D%223%203%22/%3E%3Cpath%20d%3D%22M4%204v16h16%22/%3E%3C/svg%3E"); }
+.origami #orFlip { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v18%22/%3E%3Cpath%20d%3D%22M8%207%203%2012l5%205V7z%22/%3E%3Cpath%20d%3D%22M16%207l5%205-5%205V7z%22/%3E%3C/svg%3E"); }
+.origami #orCut { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%226%22%20cy%3D%227%22%20r%3D%222.6%22/%3E%3Ccircle%20cx%3D%226%22%20cy%3D%2217%22%20r%3D%222.6%22/%3E%3Cpath%20d%3D%22M8.2%208.5%2020%2017M8.2%2015.5%2020%207%22/%3E%3C/svg%3E"); }
+.origami #orFinish { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m5%2012.5%204.5%204.5L19%207.5%22/%3E%3C/svg%3E"); }
+.origami #orRestart { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3.5%2012a8.5%208.5%200%201%200%202.6-6.1L3.5%208.5%22/%3E%3Cpath%20d%3D%22M3.5%203.5v5h5%22/%3E%3C/svg%3E"); }
+.origami #orSound { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209.5h3.5L12%205.5v13l-4.5-4H4z%22/%3E%3Cpath%20d%3D%22M15.5%209a4%204%200%200%201%200%206%22/%3E%3Cpath%20d%3D%22M18%206.5a7.5%207.5%200%200%201%200%2011%22/%3E%3C/svg%3E"); }
+.origami #orSound[aria-pressed="false"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209.5h3.5L12%205.5v13l-4.5-4H4z%22/%3E%3Cpath%20d%3D%22m16%209.5%205%205M21%209.5l-5%205%22/%3E%3C/svg%3E"); }
+.origami #orJarBtn { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%227%22%20y%3D%222.5%22%20width%3D%2210%22%20height%3D%223.5%22%20rx%3D%221.2%22/%3E%3Cpath%20d%3D%22M8.5%206v1.2C6.2%208.3%205%2010%205%2012.3v6.2A2.5%202.5%200%200%200%207.5%2021h9a2.5%202.5%200%200%200%202.5-2.5v-6.2c0-2.3-1.2-4-3.5-5.1V6%22/%3E%3Cpath%20d%3D%22M12%2012.2l.9%201.8%202%20.3-1.45%201.4.35%202-1.8-.95-1.8.95.35-2L9.1%2014.3l2-.3z%22/%3E%3C/svg%3E"); }
+.origami #orUnfold { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2020%2020%204%22/%3E%3Cpath%20d%3D%22M4%204h16v16z%22%20stroke-dasharray%3D%223%203%22/%3E%3Cpath%20d%3D%22M4%204v16h16%22/%3E%3C/svg%3E"); }
+.origami #orToJar { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Crect%20x%3D%227%22%20y%3D%222.5%22%20width%3D%2210%22%20height%3D%223.5%22%20rx%3D%221.2%22/%3E%3Cpath%20d%3D%22M8.5%206v1.2C6.2%208.3%205%2010%205%2012.3v6.2A2.5%202.5%200%200%200%207.5%2021h9a2.5%202.5%200%200%200%202.5-2.5v-6.2c0-2.3-1.2-4-3.5-5.1V6%22/%3E%3Cpath%20d%3D%22M12%2012.2l.9%201.8%202%20.3-1.45%201.4.35%202-1.8-.95-1.8.95.35-2L9.1%2014.3l2-.3z%22/%3E%3C/svg%3E"); }
+.origami [data-theme="night"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M20%2014.5A8%208%200%201%201%209.5%204a6.5%206.5%200%200%200%2010.5%2010.5z%22/%3E%3C/svg%3E"); }
+.origami [data-theme="sunset"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%2018h18%22/%3E%3Cpath%20d%3D%22M7%2018a5%205%200%200%201%2010%200%22/%3E%3Cpath%20d%3D%22M12%206v3M5.6%2010.6l2%202M18.4%2010.6l-2%202M3%2014h2M19%2014h2%22/%3E%3Cpath%20d%3D%22M6%2021h12%22/%3E%3C/svg%3E"); }
+.origami [data-theme="morning"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Ccircle%20cx%3D%2212%22%20cy%3D%2212%22%20r%3D%224%22/%3E%3Cpath%20d%3D%22M12%202.5v2M12%2019.5v2M4.6%204.6%206%206M18%2018l1.4%201.4M2.5%2012h2M19.5%2012h2M4.6%2019.4%206%2018M18%206l1.4-1.4%22/%3E%3C/svg%3E"); }
+.origami [data-theme="rainy"] { --ico: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2015a4.5%204.5%200%201%201%201.2-8.8A5.5%205.5%200%200%201%2018.6%208%203.5%203.5%200%200%201%2017.5%2015z%22/%3E%3Cpath%20d%3D%22M8%2018l-1%202.5M12.5%2018l-1%202.5M17%2018l-1%202.5%22/%3E%3C/svg%3E"); }
+
+/* X-4. 글자 통일: 단계 표시 12px · 묶음 제목 14px 굵게 · 작은 설명은 제목 옆에 */
+.origami .origami__label { font-size: 12px; opacity: .7; }
+.origami .origami__sub { margin: 20px 0 10px; font-size: 14px; }
+.origami .origami__sub small { margin-left: 4px; font-size: 12px; }
+
+/* X-5. 오른쪽 아래: 배경 4개 + 소리를 아이콘 버튼 한 줄로 (마우스를 올리면 이름이 떠요) */
+.origami .origami__tools { flex-direction: row !important; align-items: center !important; gap: 2px; padding: 4px;
+  background: rgba(242, 240, 232, .9); border-radius: 999px; backdrop-filter: blur(6px); box-shadow: 0 6px 20px rgba(20, 16, 40, .12); }
+.origami .origami__themes { padding: 0; gap: 2px; background: none; backdrop-filter: none; }
+.origami .origami__themes button, .origami .origami__tools .origami__tool {
+  display: flex; align-items: center; justify-content: center; width: 38px; height: 38px; padding: 0; border-radius: 50%;
+  font-size: 0; letter-spacing: 0; background: transparent; backdrop-filter: none; opacity: 1;
+}
+.origami .origami__themes button::before, .origami .origami__tools .origami__tool::before { width: 19px; height: 19px; margin: 0; vertical-align: 0; }   /* 아이콘만 있는 버튼: 가운데 */
+.origami .origami__themes button[aria-pressed="true"] { background: var(--or-ink); color: var(--or-paper); }
+.origami .origami__themes button:hover, .origami .origami__tools .origami__tool:hover { background: var(--or-point); color: var(--or-ink); }
+.origami .origami__tools .origami__tool[aria-pressed="false"] { opacity: .55; }
+.origami .origami__tools-line { width: 1.5px; height: 22px; margin: 0 4px; border-radius: 2px; background: rgba(58, 51, 69, .18); }
+
+/* X-6. 유리병: 위쪽 진행 단계 옆 알약 버튼 (유리병을 보고 있을 때는 연두색) */
+.origami .origami__jartab {
+  display: inline-flex; align-items: center; height: 44px; padding: 0 16px 0 14px;
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(242, 240, 232, .92); color: var(--or-ink); backdrop-filter: blur(6px);
+  box-shadow: 0 6px 20px rgba(20, 16, 40, .12);
+  font: 700 14px/1.2 inherit; font-family: inherit;
+  transition: background .25s, transform .3s cubic-bezier(.3, 1.6, .5, 1);
+}
+.origami .origami__jartab:hover { background: #fff; transform: translateY(-1px); }
+.origami .origami__jartab::before { width: 18px !important; height: 18px !important; }
+.origami[data-stage="jar"] .origami__jartab { background: var(--or-accent); }
+@media (max-width: 860px) { .origami .origami__jartab { height: 38px; padding: 0 12px; font-size: 13px; } }
+  </style>
 </head>
 <body>
 
@@ -652,15 +706,17 @@
         <li><span data-mark="fold" data-no="4"><b>접기</b></span></li>
         <li><span data-mark="done" data-no="5"><b>완성</b></span></li>
       </ol>
+      <!-- 유리병: 다 접은 작품을 모아 두는 곳 (진행 단계 옆 · 언제든 열어 볼 수 있어요) -->
+      <button type="button" class="origami__jartab" id="orJarBtn" title="유리병 열기" data-ico><b>유리병</b></button>
       <div class="origami__tools">
         <div class="origami__themes" role="group" aria-label="배경 바꾸기">
-          <button type="button" data-theme="night" aria-pressed="true">NIGHT</button>
-          <button type="button" data-theme="sunset" aria-pressed="false">SUNSET</button>
-          <button type="button" data-theme="morning" aria-pressed="false">MORNING</button>
-          <button type="button" data-theme="rainy" aria-pressed="false">RAINY</button>
+          <button type="button" data-theme="night" title="배경: 밤" data-ico aria-pressed="true">NIGHT</button>
+          <button type="button" data-theme="sunset" title="배경: 노을" data-ico aria-pressed="false">SUNSET</button>
+          <button type="button" data-theme="morning" title="배경: 아침" data-ico aria-pressed="false">MORNING</button>
+          <button type="button" data-theme="rainy" title="배경: 비 오는 날" data-ico aria-pressed="false">RAINY</button>
         </div>
-        <button type="button" class="origami__tool" id="orSound" aria-pressed="true">SOUND ON</button>
-        <button type="button" class="origami__tool" id="orJarBtn">유리병</button>
+        <span class="origami__tools-line" aria-hidden="true"></span>
+        <button type="button" class="origami__tool" id="orSound" title="소리 켜기 · 끄기" aria-pressed="true" data-ico>SOUND ON</button>
       </div>
     </div>
 
@@ -678,7 +734,7 @@
         <div id="orPapers"></div>
         <h3 class="origami__sub">질감</h3>
         <div class="origami__chips" id="orTextures"></div>
-        <h3 class="origami__sub">뒷면 색 <small>(양면 색종이처럼)</small></h3>
+        <h3 class="origami__sub">뒷면 색 <small>양면 색종이처럼</small></h3>
         <div class="origami__swatches" id="orBacks"></div>
       </section>
       <section class="origami__sec" data-sec="text" hidden>
@@ -686,7 +742,7 @@
         <h2 class="origami__title">문구 쓰기</h2>
         <textarea class="origami__input" id="orText" maxlength="40" rows="3" placeholder="오늘의 소원, 기분, 응원 한마디 (안 써도 괜찮아요)"></textarea>
         <p class="origami__count"><span id="orCount">0</span> / 40</p>
-        <h3 class="origami__sub">손글씨 <small>(칸 안을 끌어서 써요)</small></h3>
+        <h3 class="origami__sub">손글씨 <small>칸 안을 끌어서 써요</small></h3>
         <canvas class="origami__pad" id="orPad" width="600" height="360" aria-label="손글씨 쓰는 칸"></canvas>
         <div class="origami__row">
           <button type="button" class="origami__btn" id="orPadUndo">한 획 지우기</button>
@@ -700,7 +756,7 @@
         <div class="origami__chips" id="orFonts"></div>
         <h3 class="origami__sub">글씨 색</h3>
         <div class="origami__swatches" id="orInks"></div>
-        <h3 class="origami__sub">오늘의 기분 <small>(골라도 안 골라도 돼요)</small></h3>
+        <h3 class="origami__sub">오늘의 기분 <small>골라도 안 골라도 돼요</small></h3>
         <div class="origami__chips" id="orMoods"></div>
       </section>
       <section class="origami__sec" data-sec="model" hidden>
@@ -723,15 +779,15 @@
         <p id="orStepDesc"></p>
       </div>
       <div class="origami__guide-btns">
-        <button type="button" class="origami__btn" id="orUndo">되돌리기</button>
-        <button type="button" class="origami__btn is-preset-only" id="orHelp">도와줘</button>
+        <button type="button" class="origami__btn" id="orUndo" data-ico>되돌리기</button>
+        <button type="button" class="origami__btn is-preset-only" id="orHelp" data-ico>도와줘</button>
         <!-- 자유 접기에서만 보이는 버튼 -->
-        <button type="button" class="origami__btn is-free-only" id="orDir" aria-pressed="false">앞으로 접기</button>
-        <button type="button" class="origami__btn is-free-only" id="orFlip">뒤집기</button>
-        <button type="button" class="origami__btn is-free-only" id="orCut" aria-pressed="false">가위</button>
+        <button type="button" class="origami__btn is-free-only" id="orDir" aria-pressed="false" data-ico>앞으로 접기</button>
+        <button type="button" class="origami__btn is-free-only" id="orFlip" data-ico>뒤집기</button>
+        <button type="button" class="origami__btn is-free-only" id="orCut" aria-pressed="false" data-ico>가위</button>
         <button type="button" class="origami__btn is-free-only" id="orClearLine" hidden>선 지우기</button>
-        <button type="button" class="origami__btn is-free-only is-main" id="orFinish">다 접었어요</button>
-        <button type="button" class="origami__btn" id="orRestart">처음부터</button>
+        <button type="button" class="origami__btn is-free-only is-main" id="orFinish" data-ico>다 접었어요</button>
+        <button type="button" class="origami__btn" id="orRestart" data-ico>처음부터</button>
       </div>
     </div>
 
@@ -748,8 +804,8 @@
         <p class="origami__meta"><span class="origami__tag" id="orDoneMood" hidden></span><span id="orDoneDate"></span></p>
       </div>
       <p class="origami__tip">끌어서 돌려 보고, 휠이나 두 손가락으로 크게 볼 수 있어요.</p>
-      <button type="button" class="origami__btn is-wide" id="orUnfold">펼쳐 보기</button>
-      <button type="button" class="origami__btn is-main is-wide" id="orToJar">유리병에 넣기</button>
+      <button type="button" class="origami__btn is-wide" id="orUnfold" data-ico>펼쳐 보기</button>
+      <button type="button" class="origami__btn is-main is-wide" id="orToJar" data-ico>유리병에 넣기</button>
       <button type="button" class="origami__btn is-main is-wide" id="orBackJar" hidden>병에 다시 넣기</button>
     </aside>
 
