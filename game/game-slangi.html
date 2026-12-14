@@ -320,6 +320,32 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .nms-sec-b .sl__waxbar{max-width:100%;padding:0;border:0;border-radius:0;background:none;justify-content:flex-start}
   </style>
   <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
+  <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
+  <style>
+.game-slangi .nms-camdock {
+  position: fixed !important; left: 16px !important; right: auto !important; bottom: auto !important;
+  top: calc(var(--header-h, 72px) + 16px) !important; width: 180px !important; z-index: 40 !important;
+  height: auto !important; aspect-ratio: auto !important;
+}
+@media (max-width: 860px) {   /* 휴대폰: 오른쪽 위 스트레스 게이지 아래 (종이접기와 같아요) */
+  .game-slangi .nms-camdock { width: 104px !important; left: auto !important; right: 10px !important; top: calc(var(--header-h, 72px) + 150px) !important; }
+}
+.game-slangi .nms-camfold {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  width: 100%; margin: 0; padding: 6px 10px; border: 0; border-radius: 10px;
+  background: var(--c-text, #3A3345); color: var(--c-bg, #F2F0E8);
+  font: inherit; font-size: 11.5px; font-weight: 700; letter-spacing: .04em; line-height: 1.2;
+  cursor: pointer; pointer-events: auto;
+}
+.game-slangi .nms-camfold b { font-weight: 600; opacity: .8; }
+.game-slangi .nms-camdock.is-folded > :not(.nms-camfold) { display: none !important; }   /* 접으면 버튼만 남아요 */
+.game-slangi .nms-camdock.is-folded { height: auto !important; aspect-ratio: auto !important; overflow: visible !important; }
+@media (max-width: 860px) { .game-slangi .nms-camfold { padding: 5px 8px; font-size: 10px; } }
+.game-slangi .nms-camdock .sl__camvideo { height: auto !important; aspect-ratio: 16 / 9; }
+@media (min-width: 861px) {   /* 캠 창이 떠 있는 동안 위쪽 글자(점수 · 이름)를 캠 창 오른쪽으로 비켜 줘요 */
+  .game-slangi:has(.nms-camdock:not([hidden])) .sl__bar { padding-left: 212px !important; }
+}
+  </style>
 </head>
 <body>
 
@@ -4152,6 +4178,30 @@ window.SLANGI_CAM = { feed: lm => camFeed(lm, performance.now()), state: cam };
   <script src="../js/nms-ui.js?v=20261214a"></script>
   <script>
   NMSUI.init({"current": "slangi", "host": ".game-slangi", "sections": [{"label": "CONTROLS", "move": ["#btnCompare", "#btnReset", "#btnSnap", "#btnCam", "#btnSound"]}, {"label": "WAX", "move": [".sl__waxbar"]}, {"label": "CUSTOMIZE", "move": ["#slPanel"]}], "titles": ["#gameStart"], "startOpen": true, "show": ["#slPanel"], "closeOnOutside": false});
+  </script>
+  <!-- ===== 캠 창 접기 · 펼치기 (캠 창 맨 위에 '접기' 버튼을 붙여요) ===== -->
+  <script>
+  (function () {
+    var win = document.querySelector('#camBox');
+    if (!win) return;
+    win.classList.add('nms-camdock');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'nms-camfold';
+    function paint() {
+      var folded = win.classList.contains('is-folded');
+      btn.innerHTML = folded ? 'CAM <b>펼치기 ▾</b>' : 'CAM <b>접기 ▴</b>';
+      btn.setAttribute('aria-expanded', String(!folded));
+      btn.setAttribute('aria-label', folded ? '캠 화면 펼치기' : '캠 화면 접기');
+    }
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      win.classList.toggle('is-folded');
+      paint();
+    });
+    win.insertBefore(btn, win.firstChild);
+    paint();
+  })();
   </script>
 </body>
 </html>
