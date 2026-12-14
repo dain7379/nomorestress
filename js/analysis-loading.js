@@ -11,12 +11,15 @@
   var msg = document.getElementById('msg');
   var bar = document.getElementById('bar');
   var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* 안전장치: 아래 코드에서 문제가 생겨도 8초 뒤에는 꼭 CHART 로 넘어가요 */
+  setTimeout(function () { if (/analysis-loading\.html$/.test(location.pathname)) location.replace(siteURL('chart.html')); }, 8000);
 
   /* 1. 캐릭터 */
   var s = window.NMS && NMS.getSession();
   var ids = [];
   if (s) s.order.forEach(function (o) { var c = GAMES[o.game] && GAMES[o.game].character; if (c && ids.indexOf(c) < 0) ids.push(c); });
   if (s && s.character) ids = [s.character];            // 오늘의 캐릭터 (하루 동안 같은 캐릭터)
+  ids = ids.filter(function (id) { return window.GAUGE_CHARACTERS && GAUGE_CHARACTERS[id]; });   // 이름이 바뀐 예전 캐릭터는 빼요
   if (!ids.length) ids = ['pangchi', 'kozi', 'dopi', 'molly'];
 
   /* 2. 영상 */

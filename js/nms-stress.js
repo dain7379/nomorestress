@@ -598,19 +598,25 @@
     }
   }
   function openAnalysis() {
-    if (!session) return;
-    session.analysisViews.push({ at: Date.now(), from: pageGame && pageGame.id, score: session.score });
-    save();
+    // 기록을 남기다 문제가 생겨도 분석 화면으로는 꼭 넘어가요
+    try {
+      if (session) {
+        if (!Array.isArray(session.analysisViews)) session.analysisViews = [];
+        session.analysisViews.push({ at: Date.now(), from: pageGame && pageGame.id, score: session.score });
+      }
+    } catch (e) {}
     goTo(url('analysis-loading.html'));
   }
 
   /* 이동할 때: 기록 저장 → 카메라 끄기 → 이동 */
   var allowNav = false;
   function goTo(href) {
-    if (session) save();
-    stopCameras();
-    allowNav = true;
+    allowNav = true;                                   // '여기까지 할까요?' 로 다시 막지 않아요
+    try { if (session) save(); } catch (e) {}
+    try { stopCameras(); } catch (e) {}
     location.href = href;
+    // 게임 쪽 코드가 이동을 붙잡아 두더라도 1.5초 뒤 한 번 더 이동해요
+    setTimeout(function () { if (location.href.split('#')[0] !== href.split('#')[0]) location.assign(href); }, 1500);
   }
   /* 어디로 가는지: 다른 게임(이어서 플레이) / 분석 화면 / 그 밖(게임 목록 · 메인 등 = 게임을 떠나는 것) */
   function isLeaving(u) {
