@@ -95,9 +95,9 @@ body[data-page="analyze"]{overflow:hidden}
 /* ---------- 마지막 : 리셋 시작 ---------- */
 #analyze .final{position:absolute;left:0;right:0;text-align:center;transition:opacity .6s var(--ease),transform .6s var(--ease)}
 #analyze .final.pending{opacity:0;transform:translateY(3rem);pointer-events:none}
-#analyze .final h2{font-family:var(--ok);font-weight:700;font-size:6rem;line-height:1.45;letter-spacing:.02em}
+#analyze .final h2{font-family:var(--ok);font-weight:700;font-size:8.6rem;line-height:1.22;letter-spacing:.02em}
 #analyze .final p{margin-top:2.6rem;font-size:max(14px,2.6rem);font-weight:500;color:#5A5266}
-#analyze .go{display:inline-flex;align-items:center;justify-content:center;margin-top:6.4rem;width:87.2rem;height:16.5rem;border:2px solid var(--ink);border-radius:2.4rem;background:var(--lime);color:var(--ink);font-family:var(--ok);font-weight:700;font-size:6.6rem;letter-spacing:.03em;transition:background .18s,color .18s,transform .18s}
+#analyze .go{display:inline-flex;align-items:center;justify-content:center;margin-top:6.2rem;width:70.4rem;height:13.2rem;border:2px solid var(--ink);border-radius:2.2rem;background:var(--lime);color:var(--ink);font-family:var(--ok);font-weight:700;font-size:6.8rem;letter-spacing:.03em;transition:background .18s,color .18s,transform .18s}
 #analyze .go:hover,#analyze .go:focus-visible{background:var(--ink);color:var(--lime)}
 #analyze .go:active{transform:scale(.985)}
 
