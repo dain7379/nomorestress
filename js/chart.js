@@ -28,11 +28,32 @@ function countTo(el, to, { dur = 900, prefix = '', suffix = '' } = {}) {
 }
 
 /* =========================================================
-   CALENDAR
+   CALENDAR — 주간 · 월간 · 연간
    ========================================================= */
-const daysEl = $('#days');
+const daysEl = $('#days'), weekEl = $('#weekView'), yearEl = $('#yearView'), leftEl = $('.left');
+const LV_KO = { low: '낮음', mid: '보통', high: '높음' };
+const weekStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());   // 그 주 일요일
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+state.view = (() => { try { return localStorage.getItem('nms-chart-view') || 'month'; } catch (e) { return 'month'; } })();
+if (!['week', 'month', 'year'].includes(state.view)) state.view = 'month';
+state.wk = weekStart(keyToDate(state.selected));
+
 function renderCalendar() {
+  const v = state.view;
+  leftEl.dataset.view = v;
+  daysEl.hidden = v !== 'month'; weekEl.hidden = v !== 'week'; yearEl.hidden = v !== 'year';
+  $('.weekdays').hidden = v === 'year';
+  document.querySelectorAll('.view-seg [data-view]').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
+  const lbl = { week: ['이전 주', '다음 주'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
+  $('#prevMonth').setAttribute('aria-label', lbl[0]); $('#nextMonth').setAttribute('aria-label', lbl[1]);
+  if (v === 'week') renderWeek(); else if (v === 'year') renderYear(); else renderMonth();
+  markSelected();
+}
+
+/* ---------- 월간 ---------- */
+function renderMonth() {
   const { y, m } = state;
+  $('#yearPill').hidden = false;
   $('#yearPill').textContent = y;
   $('#monthName').textContent = MONTHS[m];
   const startDow = new Date(y, m, 1).getDay();
@@ -59,18 +80,71 @@ function renderCalendar() {
     frag.appendChild(cell);
   }
   daysEl.replaceChildren(frag);
-  markSelected();
   layoutCalendar();
 }
+
+/* ---------- 주간 : 7일 원 + 점수 막대 ---------- */
+function renderWeek() {
+  const s0 = state.wk, s6 = addDays(s0, 6);
+  $('#yearPill').hidden = false;
+  $('#yearPill').textContent = s0.getFullYear();
+  $('#monthName').textContent = `${s0.getMonth() + 1}.${s0.getDate()} – ${s6.getMonth() + 1}.${s6.getDate()}`;
+  const days = [...Array(7)].map((_, i) => { const d = addDays(s0, i), key = toKey(d); return { d, key, rec: DataService.getRecord(key) }; });
+  const recs = days.filter(x => x.rec);
+  const avg = recs.length ? recs.reduce((t, x) => t + x.rec.score, 0) / recs.length : 0;
+  weekEl.innerHTML = `
+    <div class="wk-row">${days.map(({ d, key, rec }) => {
+      const lv = rec ? calLevel(rec.score) : '';
+      return `<div class="wk-col">
+        <button class="wk-day" data-key="${key}" ${lv ? `data-level="${lv}"` : ''} aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 ${rec ? `스트레스 ${fmt(rec.score)}점` : '기록 없음'}">
+          <span class="num">${d.getDate()}</span>${key === TODAY_KEY ? '<span class="today-dot">TODAY</span>' : ''}
+        </button>
+        <p class="wk-score">${rec ? `<b>${fmt(rec.score)}</b>점 · ${LV_KO[lv]}` : '<span>기록 없음</span>'}</p>
+      </div>`; }).join('')}
+    </div>
+    <div class="wk-chart">
+      <p class="wk-sum">${recs.length ? `이번 주 기록 <b>${recs.length}일</b> · 평균 <b>${fmt(avg)}점</b>` : '이번 주에는 아직 기록이 없어요.'}</p>
+      <div class="wk-bars">
+        <div class="wk-grid" aria-hidden="true">${[10, 7.5, 5, 2.5, 0].map(v => `<span><i>${v}</i></span>`).join('')}</div>
+        ${days.map(({ key, rec }) => `<button class="wk-bar" data-key="${key}" tabindex="-1" aria-hidden="true">${rec ? `<span class="b" data-level="${calLevel(rec.score)}" style="--h:${rec.score / SCORE_MAX * 100}%"><em>${fmt(rec.score)}</em></span>` : ''}</button>`).join('')}
+      </div>
+    </div>`;
+}
+
+/* ---------- 연간 : 12달 미니 달력 ---------- */
+function renderYear() {
+  const y = state.y;
+  $('#yearPill').hidden = true;
+  $('#monthName').textContent = `${y}`;
+  let html = '';
+  for (let m = 0; m < 12; m++) {
+    const startDow = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
+    let cnt = 0, sum = 0, cells = '';
+    for (let i = 0; i < startDow; i++) cells += '<span></span>';
+    for (let d = 1; d <= total; d++) {
+      const key = toKey(new Date(y, m, d)), rec = DataService.getRecord(key);
+      if (rec) { cnt++; sum += rec.score; }
+      cells += `<button class="yr-dot${key === TODAY_KEY ? ' is-today' : ''}" data-key="${key}" ${rec ? `data-level="${calLevel(rec.score)}"` : ''} aria-label="${m + 1}월 ${d}일 ${rec ? `스트레스 ${fmt(rec.score)}점` : '기록 없음'}"></button>`;
+    }
+    html += `<section class="yr-month">
+      <button class="yr-head" data-month="${m}" aria-label="${m + 1}월 달력으로 보기"><b>${m + 1}월</b><span>${cnt ? `기록 ${cnt}일 · 평균 ${fmt(sum / cnt)}점` : '기록 없음'}</span></button>
+      <div class="yr-dow" aria-hidden="true">${DOW_KO.map(d => `<i>${d}</i>`).join('')}</div>
+      <div class="yr-days">${cells}</div>
+    </section>`;
+  }
+  yearEl.innerHTML = html;
+}
+
 function markSelected() {
-  daysEl.querySelectorAll('.day').forEach(b => {
+  document.querySelectorAll('.left [data-key]').forEach(b => {
     const on = b.dataset.key === state.selected;
     b.classList.toggle('is-selected', on);
-    b.setAttribute('aria-pressed', on);
+    if (!b.classList.contains('wk-bar')) b.setAttribute('aria-pressed', on);
   });
 }
-/* 원 크기를 행 높이 / 열 너비에 맞춰 일정하게 유지 */
+/* 원 크기를 행 높이 / 열 너비에 맞춰 일정하게 유지 (월간) */
 function layoutCalendar() {
+  if (state.view !== 'month' || !daysEl.clientWidth) return;
   const rows = Number(daysEl.style.getPropertyValue('--rows')) || 5;
   const mobile = matchMedia('(max-width:1000px)').matches;
   const colW = daysEl.clientWidth / 7;
@@ -84,22 +158,33 @@ function layoutCalendar() {
   daysEl.style.setProperty('--circ', circ + 'px');
   daysEl.style.setProperty('--numsize', Math.min(rem(3.6), circ * 0.36) + 'px');
 }
-daysEl.addEventListener('click', e => {
-  const btn = e.target.closest('.day');
-  if (btn) selectDate(btn.dataset.key);
+leftEl.addEventListener('click', e => {
+  const head = e.target.closest('.yr-head');
+  if (head) { state.m = +head.dataset.month; setView('month'); return; }
+  const btn = e.target.closest('[data-key]');
+  if (btn && btn.closest('#days, #weekView, #yearView')) selectDate(btn.dataset.key);
 });
-$('#prevMonth').addEventListener('click', () => shiftMonth(-1));
-$('#nextMonth').addEventListener('click', () => shiftMonth(1));
-$('#todayBtn').addEventListener('click', () => { state.y = TODAY.getFullYear(); state.m = TODAY.getMonth(); renderCalendar(); selectDate(TODAY_KEY); });
-function shiftMonth(dir) {
-  const d = new Date(state.y, state.m + dir, 1);
-  state.y = d.getFullYear(); state.m = d.getMonth();
+function setView(v) {
+  state.view = v;
+  try { localStorage.setItem('nms-chart-view', v); } catch (e) {}
+  if (v === 'week') state.wk = weekStart(keyToDate(state.selected));
   renderCalendar();
 }
+document.querySelectorAll('.view-seg [data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+$('#prevMonth').addEventListener('click', () => shiftPeriod(-1));
+$('#nextMonth').addEventListener('click', () => shiftPeriod(1));
+$('#todayBtn').addEventListener('click', () => { state.y = TODAY.getFullYear(); state.m = TODAY.getMonth(); state.wk = weekStart(TODAY); renderCalendar(); selectDate(TODAY_KEY); });
+function shiftPeriod(dir) {
+  if (state.view === 'week') state.wk = addDays(state.wk, 7 * dir);
+  else if (state.view === 'year') state.y += dir;
+  else { const d = new Date(state.y, state.m + dir, 1); state.y = d.getFullYear(); state.m = d.getMonth(); }
+  renderCalendar();
+}
+const shiftMonth = shiftPeriod;   // 예전 이름
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea')) return;
-  if (e.key === 'ArrowLeft' && e.altKey) shiftMonth(-1);
-  if (e.key === 'ArrowRight' && e.altKey) shiftMonth(1);
+  if (e.key === 'ArrowLeft' && e.altKey) shiftPeriod(-1);
+  if (e.key === 'ArrowRight' && e.altKey) shiftPeriod(1);
 });
 
 let toastTimer;
@@ -118,8 +203,14 @@ let swapTimer;
 function selectDate(key, { instant = false } = {}) {
   state.selected = key;
   const d = keyToDate(key);
-  if (d.getFullYear() !== state.y || d.getMonth() !== state.m) { state.y = d.getFullYear(); state.m = d.getMonth(); renderCalendar(); }
-  else markSelected();
+  // 보고 있는 기간 밖의 날짜면 그 기간으로 이동 (주간 · 월간 · 연간)
+  const ws = weekStart(d), outside =
+    state.view === 'week' ? ws.getTime() !== state.wk.getTime() :
+    state.view === 'year' ? d.getFullYear() !== state.y :
+    d.getFullYear() !== state.y || d.getMonth() !== state.m;
+  state.wk = state.view === 'week' && !outside ? state.wk : ws;
+  if (state.view !== 'year' || outside) { state.y = d.getFullYear(); state.m = d.getMonth(); }
+  if (outside) renderCalendar(); else markSelected();
   const rec = DataService.getRecord(key);
   if (!rec) toast();
   setCharacter(rec);
@@ -303,6 +394,12 @@ function renderRelease(rec) {
       <span class="v">${v === 0 ? '이용 안 함' : `${v}<small>%</small>`}</span>
     </li>`;
   }).join('');
+  // 대표 3개만 보이고, 나머지는 '더 보기'로 펼쳐요
+  const SHOW = 3, rest = sorted.length - SHOW, list = $('#methods'), more = $('#methodsMore');
+  list.querySelectorAll('.method').forEach((li, i) => li.classList.toggle('more', i >= SHOW));
+  list.classList.remove('is-open'); more.setAttribute('aria-expanded', 'false');
+  more.hidden = rest <= 0;
+  more.querySelector('span').textContent = `나머지 ${rest}개 더 보기`;
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#methods .fill').forEach(f => f.style.width = f.dataset.w + '%')));
 
   // 해소 기록
@@ -444,6 +541,49 @@ window.addEventListener('resize', () => {
     if (rec) { renderBubbles(rec); renderRelease(rec); }
   });
 });
+
+/* ---------- 효과적인 해소 방법 : 더 보기 / 접기 ---------- */
+$('#methodsMore').addEventListener('click', () => {
+  const list = $('#methods'), more = $('#methodsMore'), open = !list.classList.contains('is-open');
+  list.classList.toggle('is-open', open); more.setAttribute('aria-expanded', open);
+  const rest = list.querySelectorAll('.method.more').length;
+  more.querySelector('span').textContent = open ? '접기' : `나머지 ${rest}개 더 보기`;
+});
+
+/* ---------- 세로선 끌어서 달력 · 결과 영역 크기 조절 ----------
+   SPLIT : 왼쪽(달력) 폭 % — 기본값 · 최소 · 최대. 두 번 누르면 기본값으로, 키보드 ← → 로도 조절 */
+const SPLIT = { def: 61, min: 38, max: 72 };
+{
+  const main = $('.main'), bar = $('#splitter');
+  const apply = (pct, save) => {
+    pct = Math.max(SPLIT.min, Math.min(SPLIT.max, pct));
+    main.style.setProperty('--split', pct + '%');
+    bar.setAttribute('aria-valuenow', Math.round(pct));
+    if (save) try { localStorage.setItem('nms-chart-split', pct); } catch (e) {}
+    cancelAnimationFrame(apply.raf);
+    apply.raf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  };
+  bar.setAttribute('aria-valuemin', SPLIT.min); bar.setAttribute('aria-valuemax', SPLIT.max);
+  let saved = NaN; try { saved = parseFloat(localStorage.getItem('nms-chart-split')); } catch (e) {}
+  apply(isNaN(saved) ? SPLIT.def : saved, false);
+  let drag = null;
+  bar.addEventListener('pointerdown', e => {
+    e.preventDefault(); bar.setPointerCapture(e.pointerId);
+    drag = main.getBoundingClientRect(); document.body.classList.add('is-splitting');
+  });
+  bar.addEventListener('pointermove', e => { if (drag) apply((e.clientX - drag.left) / drag.width * 100, false); });
+  const end = e => {
+    if (!drag) return; drag = null; document.body.classList.remove('is-splitting');
+    apply(parseFloat(main.style.getPropertyValue('--split')), true);
+  };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('dblclick', () => apply(SPLIT.def, true));
+  bar.addEventListener('keydown', e => {
+    const cur = parseFloat(main.style.getPropertyValue('--split')) || SPLIT.def;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); apply(cur - 2, true); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); apply(cur + 2, true); }
+  });
+}
 
 /* ---------- INIT ---------- */
 renderCalendar();
