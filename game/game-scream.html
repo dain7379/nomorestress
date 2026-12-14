@@ -497,7 +497,7 @@ header.snav .snav-login:hover{background:#BDF162}
         <div><dt class="font-display">RELEASE</dt><dd class="font-display" id="eRel">0</dd></div>
       </dl>
       <p class="note">점수는 게임의 재미를 위한 기록이에요. 실제 스트레스 해소 정도를 측정한 값이 아니에요.</p>
-      <div class="btns"><button class="go" id="againBtn">PLAY AGAIN</button><button class="ghost" id="backBtn">BACK TO GAME SELECT</button></div>
+      <div class="btns"><button class="go" id="againBtn">PLAY AGAIN</button><button class="ghost" id="backBtn">HOME</button></div>
     </div>
   </div>
 
@@ -1807,8 +1807,10 @@ function end(){
   show("#endBox", true); $("#againBtn").focus({ preventScroll: true });
 }
 $("#againBtn").addEventListener("click", () => { show("#endBox", false); ready(); });
-$("#backBtn").addEventListener("click", toStart);
-// BACK TO GAME SELECT · QUIT · 로고 → 타이틀(캐릭터 선택) 화면
+/* HOME: 게임 썸네일(선택) 페이지의 SMASH 카테고리로 — 경로는 여기서 바꾸면 됩니다 */
+const GAME_SELECT_URL = "게임_썸네일_페이지.html?type=SMASH";
+$("#backBtn").addEventListener("click", () => { try { Cam.stop(); } catch (e) {} location.href = GAME_SELECT_URL; });
+// QUIT · 로고 → 타이틀(캐릭터 선택) 화면
 function toStart(){ ["#pauseBox", "#endBox", "#countBox", "#calibBox", "#micBox", "#readyBox", "#camBox"].forEach(s => show(s, false)); Cam.stop(); camUI(false); /* 타이틀로 돌아가면 카메라를 끔 */ setPlayUI(false); S.phase = "title"; reset(); S.energy = 0; S.form = 0; stage.classList.add("on-title"); show("#titleBox", true); updateHint(); }
 
 /* ---------- RELEASE ---------- */
