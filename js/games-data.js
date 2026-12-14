@@ -29,7 +29,7 @@ var CATEGORIES = [
   { id: 'SENSORY', no: '02', ko: '감각에 집중하기', color: '#9483C9', char: 'kozi', games: [
     { name: '뽁뽁이',          href: 'game/game-bubblewrap.html', img: 'sensory-01', desc: '뽁뽁 터지는 소리와 손맛에 집중하는 활동' },
     { name: '슬라임',          href: 'game/game-slime.html',      img: 'sensory-02', desc: '말랑한 촉감을 주무르며 생각을 내려놓는 활동' },
-    { name: '슬라임 왁뿌',     href: 'game/game-slangi.html',     img: 'sensory-03', desc: '바삭하게 부서지는 소리에 귀 기울이는 활동' },
+    { name: '슬랑이 왁뿌',     href: 'game/game-slangi.html',     img: 'sensory-03', desc: '바삭하게 부서지는 소리에 귀 기울이는 활동' },
     { name: '동물 쓰다듬기',   href: 'game/game-pet.html',        img: 'sensory-04', desc: '부드러운 털을 쓰다듬으며 마음을 진정시키는 활동' },
     { name: '팝잇',            href: 'game/game-popit.html',      img: 'sensory-05', desc: '하나씩 눌러 터뜨리며 리듬에 집중하는 활동' },
     { name: '종이접기 + ASMR', href: 'game/game-origami.html',    img: 'sensory-06', desc: '종이 소리를 들으며 차분히 접어 보는 활동' }
