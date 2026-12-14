@@ -21,8 +21,7 @@ const STEPS = [
       {id:"worry",  label:"머릿속이 복잡하고 걱정이 많아요",    tags:{organize:3,calm:1}},
       {id:"low",    label:"기운이 없고 축 처져요",            tags:{calm:2,comfort:2}},
       {id:"stuffy", label:"답답하고 속이 꽉 막힌 느낌이에요",   tags:{touch:2,release:1,fun:1}},
-      {id:"fun",    label:"그냥 재미있는 일이 필요해요",       tags:{fun:3,touch:1}},
-      {id:"unsure", label:"잘 모르겠어요",                   tags:{calm:1,touch:1,organize:1}}
+      {id:"fun",    label:"그냥 재미있는 일이 필요해요",       tags:{fun:3,touch:1}}
     ]},
 
   { no:"02", key:"reaction", en:"REACTION CHECK", color:"lime",
