@@ -15,7 +15,7 @@ body[data-page="analyze"]{overflow:hidden}
 #analyze :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 
 /* 배경 한 장 (위에서부터, 폭 100%) — 높이는 질문이 늘어날수록 js 가 키워요 */
-#analyze .an-page{position:relative;min-height:calc(100vh - var(--nav-h));background:url("../assets/images/analyze/bg.webp") center top / 100% auto no-repeat;transition:min-height .4s}
+#analyze .an-page{position:relative;min-height:calc(100vh - var(--nav-h));background:url("../assets/images/analyze/bg.webp") center top / 100% auto no-repeat}
 
 /* ---------- HERO ---------- */
 #analyze .an-hero{position:absolute;top:22rem;right:var(--an-col-l);text-align:right;z-index:2}

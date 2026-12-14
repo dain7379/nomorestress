@@ -32,7 +32,7 @@
       el.scrollTo({ top: y, behavior: reduced() ? 'auto' : 'smooth' });
     };
     function settle() {
-      if (performance.now() < holdUntil || busy()) { lastY = el.scrollTop; return; }
+      if (performance.now() < holdUntil || busy()) { lastY = el.scrollTop; update(); return; }
       const y = el.scrollTop, p = list(), vh = el.clientHeight, dir = Math.sign(y - lastY);
       if (!p.length) return;
       const fwd = dir >= 0 ? 1 : -1;

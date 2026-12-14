@@ -30,12 +30,12 @@ function countTo(el, to, { dur = 900, prefix = '', suffix = '' } = {}) {
 /* =========================================================
    CALENDAR — 주간 · 월간 · 연간
    ========================================================= */
-const daysEl = $('#days'), dayEl = $('#dayView'), weekEl = $('#weekView'), yearEl = $('#yearView'), leftEl = $('.left');
+const daysEl = $('#days'), weekEl = $('#weekView'), yearEl = $('#yearView'), leftEl = $('.left');
 const LV_KO = { low: '낮음', mid: '보통', high: '높음' };
 const weekStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());   // 그 주 일요일
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 state.view = (() => { try { return localStorage.getItem('nms-chart-view') || 'month'; } catch (e) { return 'month'; } })();
-if (!['day', 'week', 'month', 'year'].includes(state.view)) state.view = 'month';
+if (!['week', 'month', 'year'].includes(state.view)) state.view = 'month';   // 예전 '일간' 은 월간으로
 state.wk = weekStart(keyToDate(state.selected));
 
 /* 제목(달 · 주 · 해) 폭에 맞춰 다음 화살표가 따라와요 — 폭이 부드럽게 바뀌어서 확 튀지 않아요 */
@@ -51,12 +51,12 @@ document.fonts?.ready.then(fitTitle);
 function renderCalendar() {
   const v = state.view;
   leftEl.dataset.view = v;
-  daysEl.hidden = v !== 'month'; dayEl.hidden = v !== 'day'; weekEl.hidden = v !== 'week'; yearEl.hidden = v !== 'year';
-  $('.weekdays').hidden = v === 'year' || v === 'day';
+  daysEl.hidden = v !== 'month'; weekEl.hidden = v !== 'week'; yearEl.hidden = v !== 'year';
+  $('.weekdays').hidden = v === 'year';
   document.querySelectorAll('.view-seg [data-view]').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
-  const lbl = { day: ['전날', '다음 날'], week: ['이전 주', '다음 주'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
+  const lbl = { week: ['이전 주', '다음 주'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
   $('#prevMonth').setAttribute('aria-label', lbl[0]); $('#nextMonth').setAttribute('aria-label', lbl[1]);
-  if (v === 'day') renderDay(); else if (v === 'week') renderWeek(); else if (v === 'year') renderYear(); else renderMonth();
+  if (v === 'week') renderWeek(); else if (v === 'year') renderYear(); else renderMonth();
   markSelected();
 }
 
@@ -91,35 +91,6 @@ function renderMonth() {
   }
   daysEl.replaceChildren(frag);
   layoutCalendar();
-}
-
-/* ---------- 일간 : 그날 하루 (큰 원 · 해소 전후 · 해소 기록 · 앞뒤 날짜) ---------- */
-function renderDay() {
-  const key = state.selected, d = keyToDate(key), rec = DataService.getRecord(key);
-  $('#yearPill').hidden = false;
-  $('#yearPill').textContent = d.getFullYear();
-  setTitle(`${d.getMonth() + 1}.${d.getDate()} ${DOW_KO[d.getDay()]}요일`);
-  const lv = rec ? calLevel(rec.score) : '';
-  const strip = [-3, -2, -1, 0, 1, 2, 3].map(n => {
-    const dd = addDays(d, n), k = toKey(dd), r = DataService.getRecord(k);
-    return `<button class="dy-mini${n === 0 ? ' is-cur' : ''}" data-key="${k}" ${r ? `data-level="${calLevel(r.score)}"` : ''} aria-label="${dd.getMonth() + 1}월 ${dd.getDate()}일 ${r ? `스트레스 ${fmt(r.score)}점` : '기록 없음'}">
-      <i>${DOW_KO[dd.getDay()]}</i><b>${dd.getDate()}</b></button>`;
-  }).join('');
-  dayEl.innerHTML = `
-    <div class="dy-main">
-      <div class="dy-circle" ${lv ? `data-level="${lv}"` : ''}>
-        <span class="num">${d.getDate()}</span>${key === TODAY_KEY ? '<span class="today-dot">TODAY</span>' : ''}
-        <span class="dy-score">${rec ? `<b>${fmt(rec.score)}</b>점` : '기록 없음'}</span>
-      </div>
-      <div class="dy-info">
-        ${rec ? `
-        <p class="dy-lv"><i data-level="${lv}"></i>스트레스 ${LV_KO[lv]} · ${STRESS_TYPES[rec.stype].ko}</p>
-        <div class="dy-ba"><span>해소 전 <b>${fmt(rec.before)}</b></span><svg viewBox="0 0 40 14" aria-hidden="true"><path d="M1 7h36M31 1.5 37.5 7 31 12.5"/></svg><span>해소 후 <b>${fmt(rec.after)}</b></span><em>−${fmt(rec.before - rec.after)}점</em></div>
-        <ol class="dy-acts">${rec.activities.map(a => `<li><time>${a.time}</time><span>${ACTIVITY_INFO[a.id].name}</span><em>−${fmt(a.effect)}</em></li>`).join('')}</ol>`
-        : `<p class="dy-empty">이날은 스트레스 기록이 남아 있지 않아요.<br>게임으로 오늘의 감정을 풀면 여기에 기록돼요.</p>`}
-      </div>
-    </div>
-    <div class="dy-strip" aria-label="앞뒤 날짜">${strip}</div>`;
 }
 
 /* ---------- 주간 : 7일 원 + 점수 막대 ---------- */
@@ -201,7 +172,7 @@ leftEl.addEventListener('click', e => {
   const head = e.target.closest('.yr-head');
   if (head) { state.m = +head.dataset.month; setView('month'); return; }
   const btn = e.target.closest('[data-key]');
-  if (btn && btn.closest('#days, #dayView, #weekView, #yearView')) selectDate(btn.dataset.key);
+  if (btn && btn.closest('#days, #weekView, #yearView')) selectDate(btn.dataset.key);
 });
 function setView(v) {
   state.view = v;
@@ -214,7 +185,6 @@ $('#prevMonth').addEventListener('click', () => shiftPeriod(-1));
 $('#nextMonth').addEventListener('click', () => shiftPeriod(1));
 $('#todayBtn').addEventListener('click', () => { state.y = TODAY.getFullYear(); state.m = TODAY.getMonth(); state.wk = weekStart(TODAY); renderCalendar(); selectDate(TODAY_KEY); });
 function shiftPeriod(dir) {
-  if (state.view === 'day') return selectDate(toKey(addDays(keyToDate(state.selected), dir)));
   if (state.view === 'week') state.wk = addDays(state.wk, 7 * dir);
   else if (state.view === 'year') state.y += dir;
   else { const d = new Date(state.y, state.m + dir, 1); state.y = d.getFullYear(); state.m = d.getMonth(); }
@@ -245,7 +215,6 @@ function selectDate(key, { instant = false } = {}) {
   const d = keyToDate(key);
   // 보고 있는 기간 밖의 날짜면 그 기간으로 이동 (주간 · 월간 · 연간)
   const ws = weekStart(d), outside =
-    state.view === 'day' ? true :
     state.view === 'week' ? ws.getTime() !== state.wk.getTime() :
     state.view === 'year' ? d.getFullYear() !== state.y :
     d.getFullYear() !== state.y || d.getMonth() !== state.m;
@@ -274,7 +243,7 @@ function setCharacter(rec) {
   const pill = $('#charName');
   pill.style.setProperty('--cbg', rec ? info.tint : '#E4E2E0');
   pill.title = info.about;
-  pill.innerHTML = `<b>${info.name}</b><span>${!rec ? '기록을 기다리는 중' : c.form === 'stress' ? '스트레스 100% 모드' : '해소 0% 모드'}</span>`;
+  pill.innerHTML = rec ? `<b>${info.name}</b><span>${c.form === 'stress' ? '스트레스 100% 모드' : '해소 0% 모드'}</span>` : `<b>스트레스 덩어리</b><span>기록을 기다리는 중</span>`;
   $('#morph').style.setProperty('--cc', info.color);
   $('#morph').style.setProperty('--cbg', info.tint);
   $('#morphName').textContent = info.name;

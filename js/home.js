@@ -55,7 +55,8 @@ function fitTitle() {
   const w1 = t1.getBoundingClientRect().width, w2 = t2.getBoundingClientRect().width;
   if (w1 && w2) t1.style.setProperty('--t1-fs', fs * w2 / w1 + 'px');
 }
-document.fonts.ready.then(fitTitle);
-addEventListener('resize', fitTitle);
+// 시안처럼 'NO MORE' 는 'STRESS' 보다 작게 두어요 (양끝 맞춤을 다시 쓰려면 아래 두 줄의 주석을 푸세요)
+// document.fonts.ready.then(fitTitle);
+// addEventListener('resize', fitTitle);
 
 startIntro();

@@ -20,16 +20,16 @@ body[data-page="home"]{overflow:hidden}
 .sound .w{display:none}
 @keyframes soundPulse{50%{box-shadow:0 0 0 0.6rem rgba(190,240,95,.55)}}
 .skip:hover{color:var(--ink);background:rgba(255,255,255,.6)}
-.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 0 4rem}
+.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8.6rem 0 2rem}
 .t-head{display:flex;flex-direction:column;align-items:center;font-family:var(--ok);font-weight:700;text-align:center;color:var(--ink);line-height:.86}
 .t-head span{display:block;white-space:nowrap}
-.t-1{font-size:var(--t1-fs,8.4rem);letter-spacing:0.06em;margin-right:-0.06em}
-.t-2{font-size:14rem;letter-spacing:0.02em;margin-right:-0.02em;margin-top:1.4rem}
-.start{margin-top:4.4rem;min-width:18.8rem;height:6.6rem;padding:0 3.4rem;border-radius:0.8rem;background:var(--ink);color:var(--bg);font-size:3.2rem;font-weight:700;letter-spacing:.04em;transition:transform .3s var(--spring),background .2s}
+.t-1{font-size:7.4rem;letter-spacing:0.04em;margin-right:-0.04em}
+.t-2{font-size:11.4rem;letter-spacing:0.02em;margin-right:-0.02em;margin-top:.6rem}
+.start{margin-top:3.4rem;min-width:17.3rem;height:6.3rem;padding:0 3.4rem;border-radius:0.8rem;background:var(--ink);color:var(--bg);font-size:3.4rem;font-weight:700;letter-spacing:.04em;transition:transform .3s var(--spring),background .2s}
 .start:hover{transform:translateY(-0.3rem) scale(1.03);background:#2A2533}
-.t-art{position:relative;margin-top:4.8rem}
+.t-art{position:relative;margin-top:1.6rem}
 .t-art::after{content:"";position:absolute;left:12%;right:12%;bottom:-1.6rem;height:4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.18),rgba(57,51,68,0));z-index:-1}
-.t-chars{display:block;width:118rem;max-width:90vw;height:auto;max-height:calc(100vh - var(--nav-h) - 52rem);object-fit:contain}
+.t-chars{display:block;width:139rem;max-width:94vw;height:auto;max-height:calc(100vh - var(--nav-h) - 37rem);object-fit:contain}
 /* 타이틀 페이드 인 */
 .title>*{opacity:0;transform:translateY(2rem);transition:opacity .9s var(--ease),transform .9s var(--ease)}
 .title.show>*{opacity:1;transform:none}
@@ -40,8 +40,8 @@ body[data-page="home"]{overflow:hidden}
 @media (max-width:1000px){
   .skip{left:2.4rem;bottom:4rem}
   .sound{right:2.4rem;bottom:4rem}
-  .t-1{font-size:var(--t1-fs,6rem)}
-  .t-2{font-size:10rem;margin-top:1rem}
+  .t-1{font-size:5.6rem}
+  .t-2{font-size:8.6rem;margin-top:.6rem}
   .t-chars{max-width:96vw}
   .t-chars{max-height:calc(100vh - var(--nav-h) - 40rem)}
 }

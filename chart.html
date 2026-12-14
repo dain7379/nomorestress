@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261214b">
-<link rel="stylesheet" href="css/chart.css?v=20261214k">
+<link rel="stylesheet" href="css/chart.css?v=20261214m">
 </head>
 <body data-page="chart">
 
@@ -51,7 +51,6 @@
           <li><i class="lg-none">7</i>기록 없음</li>
         </ul>
         <div class="view-seg" role="tablist" aria-label="달력 보기">
-          <button type="button" role="tab" data-view="day">일간</button>
           <button type="button" role="tab" data-view="week">주간</button>
           <button type="button" role="tab" data-view="month">월간</button>
           <button type="button" role="tab" data-view="year">연간</button>
@@ -61,7 +60,6 @@
     </div>
     <div class="weekdays" aria-hidden="true"><span>SUN</span><span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span></div>
     <div class="days" id="days" role="grid" aria-label="날짜 선택"></div>
-    <div class="day-view" id="dayView" aria-label="일간 기록" hidden></div>
     <div class="week-view" id="weekView" aria-label="주간 기록" hidden></div>
     <div class="year-view" id="yearView" aria-label="연간 기록" hidden></div>
     <div class="toast" id="toast" role="status" aria-live="polite"><i></i><span>아직 기록이 없는 날입니다</span></div>
@@ -210,8 +208,8 @@
 <script src="js/nms-stress.js?v=20261214b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
 <script src="js/nms-chart-bridge.js?v=20261214b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261214b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
-<script src="js/chart.js?v=20261214i"></script>                <!-- 캘린더 · 날짜별 분석 -->
-<script type="module" src="js/characters3d.js?v=20261214b"></script>   <!-- 3D 캐릭터 -->
+<script src="js/chart.js?v=20261214m"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script type="module" src="js/characters3d.js?v=20261214m"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261214b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>

@@ -479,7 +479,7 @@ async function advance(i){
     if (!reduced()) await wait(120);
     if (token !== runToken) return;
     el.classList.remove("pending");
-    scrollCenter(centerOf(el));
+    snap.hold(1000); scroller.scrollTo({ top: scroller.scrollHeight - scroller.clientHeight, behavior: reduced() ? "auto" : "smooth" });
     return;
   }
   // 선이 끝나는 곳(다음 질문 머리)이 화면에 안 보이면 그만큼만 아래로 — 위로는 절대 움직이지 않아요
@@ -625,7 +625,8 @@ $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원
 /* --- 질문별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
 const snap = SoftSnap({
   el: scroller,
-  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
+  // 질문은 화면 가운데에, 마지막 '리셋 시작'은 페이지 맨 아래(제목 · 버튼 · 길 그림 · 푸터가 한 화면에)
+  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending") && !el.classList.contains("final")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
   busy: () => !!document.querySelector(".an-walker.walking")
 });
 { const orig = scrollCenter; scrollCenter = (y, behavior) => { snap.hold(1000); orig(y, behavior); }; }
@@ -651,6 +652,11 @@ relayout();
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(relayout, 120); });
 document.fonts?.ready.then(relayout);
 addEventListener("load", relayout);
-if (done) requestAnimationFrame(() => scrollCenter(centerOf(flow.lastElementChild), "auto"));
+if (done) requestAnimationFrame(() => {
+  const last = flow.lastElementChild;
+  if (last.classList.contains("final")) { snap.hold(600); scroller.scrollTo({ top: scroller.scrollHeight, behavior: "auto" }); }
+  else scrollCenter(centerOf(last), "auto");
+  requestAnimationFrame(snap.update);
+});
 applyResult();   // 이미 검사를 마쳤다면 그 결과를 저장해 둠 (SOLUTION 에서 보여 줌)
 }

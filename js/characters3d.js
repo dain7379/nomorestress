@@ -601,21 +601,55 @@ function createHero(canvas) {
   const insts = {};
   let active = null;
   const get = kind => { if (!insts[kind]) { insts[kind] = createInstance(kind); st.scene.add(insts[kind].frame); } return insts[kind]; };
+  // 기록 없는 날: 캐릭터 대신 흑백 스트레스 덩어리(구름) 3D
+  const cloudBox = new THREE.Group(); cloudBox.visible = false; st.scene.add(cloudBox);
+  let cloud = null, cloudWant = false, cloudIn = 0, loading = false;
+  const gaze = { x: 0, y: 0 };
+  async function ensureCloud() {
+    if (cloud || loading || !ASSETS.stressCloud) return;
+    loading = true;
+    try {
+      if (!CLOUD_SRC) CLOUD_SRC = await loadCloud();
+      cloud = CLOUD_SRC.clone(true);
+      const gray = m => { const c = m.clone(); grayable(c); c.userData.uGray.value = 1; return c; };   // 흑백 (원본 구름 색은 그대로 두고 복제해서)
+      cloud.traverse(o => { if (o.material) o.material = Array.isArray(o.material) ? o.material.map(gray) : gray(o.material); });
+      cloud.scale.multiplyScalar(2.35);
+      cloudBox.add(cloud);
+    } catch (err) { console.error('[3D] 스트레스 덩어리 GLB 를 불러오지 못했습니다:', err); }
+    loading = false;
+  }
   function apply(d) {
     const inst = get(d.kind);
-    Object.values(insts).forEach(i => i.frame.visible = i === inst);
+    cloudWant = !!d.empty;
+    if (cloudWant) { ensureCloud(); cloudIn = 0; }
+    Object.values(insts).forEach(i => i.frame.visible = !cloudWant && i === inst);
     if (active !== inst) { inst.appear = 0; active = inst; }
     setForm(inst, d.form);
-    inst.tintT = d.empty ? 1 : 0;
+    inst.tintT = 0;
   }
   apply(window.__CHAR || { kind: 'cozy', form: 'relax' });
-  if (active) { active.appear = 1; active.pop = 1; active.tint = active.tintT; active.mats.forEach(m => m.userData.uGray.value = active.tint); }
+  if (active) { active.appear = 1; active.pop = 1; active.tint = 0; active.mats.forEach(m => m.userData.uGray.value = 0); }
   window.addEventListener('character:state', e => apply(e.detail));
   runWhenVisible(st.box, (dt, t) => {
-    if (active) {
-      tickInstance(active, dt, t, canvas, 0.5);
-      const lift = Math.max(0, active.root.position.y);
-      shadow.scale.set(2.6 * (1 - lift * 0.6), 1.5 * (1 - lift * 0.6), 1);
+    if (cloudWant && cloud) {
+      cloudBox.visible = true;
+      cloudIn = Math.min(1, cloudIn + dt * 2);
+      const r = canvas.getBoundingClientRect();
+      const mx = Math.max(-1, Math.min(1, (pointer.x - (r.left + r.width / 2)) / (innerWidth * 0.5)));
+      const my = Math.max(-1, Math.min(1, (pointer.y - (r.top + r.height / 2)) / (innerHeight * 0.5)));
+      gaze.x = lerp(gaze.x, mx, damp(4, dt)); gaze.y = lerp(gaze.y, my, damp(4, dt));
+      const s = backOut(cloudIn), puff = 1 + Math.sin(t * 2.2) * 0.015;
+      cloudBox.position.set(Math.sin(t * 9) * 0.005, 0.12 + Math.sin(t * 1.3) * 0.06, 0);   // 둥실 · 부글부글
+      cloudBox.rotation.set(gaze.y * 0.18, gaze.x * 0.35, Math.sin(t * 0.9) * 0.05);
+      cloudBox.scale.set(s * puff, s / puff, s);
+      shadow.scale.set(2.4, 1.3, 1);
+    } else {
+      cloudBox.visible = false;
+      if (active && active.frame.visible) {
+        tickInstance(active, dt, t, canvas, 0.5);
+        const lift = Math.max(0, active.root.position.y);
+        shadow.scale.set(2.6 * (1 - lift * 0.6), 1.5 * (1 - lift * 0.6), 1);
+      }
     }
     st.renderer.render(st.scene, st.camera);
   });

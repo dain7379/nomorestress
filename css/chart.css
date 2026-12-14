@@ -336,7 +336,7 @@
 .view-seg button{height:3.2rem;padding:0 1.5rem;border-radius:99rem;font-size:1.5rem;font-weight:600;color:var(--muted);transition:background .2s,color .2s}
 .view-seg button:hover{color:var(--ink)}
 .view-seg button.is-active{background:var(--ink);color:var(--white)}
-.left[data-view="day"] .month-name,.left[data-view="week"] .month-name,.left[data-view="year"] .month-name{font-size:4rem}
+.left[data-view="week"] .month-name,.left[data-view="year"] .month-name{font-size:4rem}
 [hidden]{display:none!important}
 
 /* ---------- 주간 ---------- */
@@ -433,39 +433,3 @@
 @container (max-width:1000px){.legend{display:none}}
 @container (max-width:720px){.left .year-view{grid-template-columns:repeat(3,minmax(0,1fr))}}
 
-/* ---------- 일간 ---------- */
-.day-view{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:5.6rem}
-.dy-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,34rem) minmax(0,1fr);gap:5.6rem;align-items:start}
-.dy-circle{position:relative;width:100%;aspect-ratio:1;border-radius:50%;border:1px dashed #C9C5CF}
-.dy-circle[data-level]{border:1px solid var(--ink)}
-.dy-circle[data-level="high"]{background:var(--lav-d)}
-.dy-circle[data-level="mid"]{background:var(--lav-l)}
-.dy-circle[data-level="low"]{background:var(--lime)}
-.dy-circle .num{position:absolute;left:18%;top:14%;font-size:7.2rem;font-weight:700;line-height:1}
-.dy-circle .today-dot{position:absolute;left:18%;top:38%;font-family:var(--ok);font-size:1.3rem;letter-spacing:.06em;line-height:1;background:var(--ink);color:var(--bg);padding:.45rem .8rem .35rem;border-radius:99rem}
-.dy-score{position:absolute;right:16%;bottom:18%;font-size:1.8rem;font-weight:600}
-.dy-score b{font-family:var(--ok);font-size:6rem;line-height:1;margin-right:.3rem}
-.dy-circle:not([data-level]) .dy-score{font-size:1.6rem;color:var(--muted)}
-.dy-info{padding-top:1rem}
-.dy-lv{display:flex;align-items:center;gap:1rem;font-size:2rem;font-weight:700}
-.dy-lv i{width:1.6rem;height:1.6rem;border-radius:50%;border:1px solid var(--ink)}
-.dy-lv i[data-level="high"]{background:var(--lav-d)}.dy-lv i[data-level="mid"]{background:var(--lav-l)}.dy-lv i[data-level="low"]{background:var(--lime)}
-.dy-ba{display:flex;align-items:center;gap:1.4rem;margin-top:2.4rem;padding:1.8rem 2.2rem;border:var(--line);border-radius:1.4rem;background:var(--white);font-size:1.6rem;color:#5E5868;flex-wrap:wrap}
-.dy-ba b{font-family:var(--ok);font-size:2.6rem;color:var(--ink);margin-left:.4rem}
-.dy-ba svg{width:3.4rem;height:1.2rem;fill:none;stroke:var(--ink);stroke-width:1.6}
-.dy-ba em{margin-left:auto;font-style:normal;font-family:var(--ok);font-size:2rem;background:var(--lime);border:var(--line);border-radius:99rem;padding:.5rem 1.2rem .35rem}
-.dy-acts{list-style:none;margin-top:2.4rem;border-top:var(--line)}
-.dy-acts li{display:grid;grid-template-columns:7rem 1fr auto;align-items:center;gap:1.6rem;padding:1.5rem 0;border-bottom:1px dashed #CFCBD5;font-size:1.7rem;font-weight:600}
-.dy-acts time{font-family:var(--ok);font-size:1.6rem;color:var(--muted)}
-.dy-acts em{font-style:normal;font-family:var(--ok);font-size:1.8rem}
-.dy-empty{font-size:1.8rem;line-height:1.7;color:var(--muted)}
-.dy-strip{display:grid;grid-template-columns:repeat(7,1fr);gap:1.2rem;margin-top:3.6rem;padding-top:2.8rem;border-top:var(--dash)}
-.dy-mini{display:flex;flex-direction:column;align-items:center;gap:.6rem;padding:1.2rem 0 1.4rem;border-radius:1.6rem;border:1px solid transparent;transition:background .2s,border-color .2s}
-.dy-mini i{font-style:normal;font-size:1.3rem;color:var(--muted)}
-.dy-mini b{display:grid;place-items:center;width:4.8rem;height:4.8rem;border-radius:50%;border:1px dashed #C9C5CF;font-size:1.9rem;font-weight:700}
-.dy-mini[data-level] b{border:1px solid var(--ink)}
-.dy-mini[data-level="high"] b{background:var(--lav-d)}.dy-mini[data-level="mid"] b{background:var(--lav-l)}.dy-mini[data-level="low"] b{background:var(--lime)}
-.dy-mini:hover{background:var(--white)}
-.dy-mini.is-cur{border-color:var(--ink);background:var(--white)}
-@container (max-width:900px){.dy-main{grid-template-columns:1fr;gap:3.2rem}.dy-circle{max-width:30rem}}
-@media (max-width:1000px){.day-view{flex:none;margin-top:3rem}.dy-main{grid-template-columns:1fr;gap:3rem}.dy-circle{max-width:260px;margin:0 auto}.dy-circle .num{font-size:5rem}.dy-score b{font-size:4.4rem}.dy-acts li{font-size:14px}.dy-mini b{width:4rem;height:4rem;font-size:14px}}
