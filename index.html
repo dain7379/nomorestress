@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SUNPLEWE — NO MORE STRESS</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="css/common.css?v=20261214b">
+<link rel="stylesheet" href="css/home.css?v=20261214b">
+<script>
+/* 예전 주소(index.html#analyze · #solution · #chart)로 들어오면 새 파일로 보내 줘요 */
+(function () {
+  var to = { '#analyze': 'analyze.html', '#solution': 'solution.html', '#chart': 'chart.html', '#game': 'game.html' }[location.hash];
+  if (to) location.replace(to + location.search);
+})();
+</script>
+</head>
+<body data-page="home">
+
+<!-- ============ NAV (다섯 페이지 공통 · 현재 페이지에 aria-current="page") ============ -->
+<header class="nav">
+  <a class="logo" href="index.html" aria-label="SUNPLEWE 홈">SUNPLEWE</a>
+  <nav class="gnb" aria-label="주요 메뉴">
+    <a href="index.html" aria-current="page">HOME</a>
+    <a href="analyze.html">ANALYZE</a>
+    <a href="solution.html">SOLUTION</a>
+    <a href="game.html">GAME</a>
+    <a href="chart.html">CHART</a>
+  </nav>
+  <a class="login" href="#" onclick="return false">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="8.2" r="6.2" fill="#393344"/><path d="M2.5 27.5c0-6.4 5.1-10.6 11.5-10.6s11.5 4.2 11.5 10.6z" fill="#393344"/></svg>
+    LOGIN
+  </a>
+</header>
+
+<!-- ============ HOME : 인트로 영상 → 타이틀 ============ -->
+<section class="home" id="home" aria-label="홈">
+  <div class="title" id="title">
+    <h1 class="t-head"><span class="t-1">NO MORE</span><span class="t-2">STRESS</span></h1>
+    <button class="start" id="startBtn">START</button>
+    <div class="t-art"><img class="t-chars" alt="스트레스를 해소하고 편안해진 코지 · 몰리 · 도피 · 팡치" src="assets/images/title-characters.webp"></div>
+  </div>
+  <div class="intro" id="intro">
+    <video id="introVideo" playsinline preload="auto" aria-label="SUNPLEWE 인트로 영상"></video>
+    <button class="sound" id="soundBtn" aria-label="소리 켜기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg><span>소리 켜기</span></button>
+    <button class="skip" id="skipIntro">SKIP</button>
+  </div>
+</section>
+
+<script src="js/data.js?v=20261214b"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
+<script src="js/games-data.js?v=20261214b"></script>
+<script src="js/nms-stress.js?v=20261214b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
+<script src="js/nms-chart-bridge.js?v=20261214b"></script>    <!-- 게임 기록 → CHART 기록 (오늘의 캐릭터 계산용) -->
+<script src="js/site.js?v=20261214b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
+<script src="js/home.js?v=20261214b"></script>
+<script src="js/auth.js?v=20261214b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
+</body>
+</html>

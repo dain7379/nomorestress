@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SOLUTION — STRESS ANALYSIS RESULT</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="css/common.css?v=20261214b">
+<link rel="stylesheet" href="css/solution.css?v=20261214b">
+</head>
+<body data-page="solution">
+
+<!-- ============ NAV (다섯 페이지 공통 · 현재 페이지에 aria-current="page") ============ -->
+<header class="nav">
+  <a class="logo" href="index.html" aria-label="SUNPLEWE 홈">SUNPLEWE</a>
+  <nav class="gnb" aria-label="주요 메뉴">
+    <a href="index.html">HOME</a>
+    <a href="analyze.html">ANALYZE</a>
+    <a href="solution.html" aria-current="page">SOLUTION</a>
+    <a href="game.html">GAME</a>
+    <a href="chart.html">CHART</a>
+  </nav>
+  <a class="login" href="#" onclick="return false">
+    <svg viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="8.2" r="6.2" fill="#393344"/><path d="M2.5 27.5c0-6.4 5.1-10.6 11.5-10.6s11.5 4.2 11.5 10.6z" fill="#393344"/></svg>
+    LOGIN
+  </a>
+</header>
+
+<!-- ============ SOLUTION : 스트레스 분석 결과 · 추천 해소 유형 ============ -->
+<section class="solution" id="solution" aria-label="스트레스 분석 결과와 추천 해소 유형">
+  <section class="ar-hero">
+    <div class="ar-hero-char ar-reveal" id="arHeroChar">
+      <img id="arGif" alt="">
+      <div class="ar-hero-3d"><canvas id="arHeroCanvas" role="img" aria-label="결과 캐릭터"></canvas></div>
+    </div>
+    <div class="ar-hero-text">
+      <p class="ar-who ar-reveal" data-delay="120"><span id="arName">회원</span>님은</p>
+      <p class="ar-type-line ar-reveal" data-delay="220"><strong class="ar-type" id="arType">분노표출형</strong><span class="ar-ip">입니다</span></p>
+    </div>
+  </section>
+  <section class="ar-details">
+    <article class="ar-item ar-reveal" data-key="type"><h3><b>01</b>STRESS TYPE</h3><h4></h4><p></p></article>
+    <article class="ar-item ar-reveal" data-key="level" data-delay="120"><h3><b>02</b>STRESS LEVEL</h3><h4></h4><p></p></article>
+    <article class="ar-item ar-reveal" data-key="emotion"><h3><b>03</b>EMOTIONAL RESPONSE</h3><h4></h4><p></p></article>
+    <article class="ar-item ar-reveal" data-key="behavior" data-delay="120"><h3><b>04</b>BEHAVIOR PATTERN</h3><h4></h4><p></p></article>
+  </section>
+  <section class="ar-rec" id="arRec">
+    <div class="ar-char ar-l"><canvas id="arLeft" role="img" aria-label="해소 후 캐릭터"></canvas></div>
+    <div class="ar-char ar-r"><canvas id="arRight" role="img" aria-label="스트레스 상태 캐릭터"></canvas></div>
+    <div class="ar-bubble" id="arBubble"></div>
+    <div class="ar-rec-inner">
+      <p class="ar-rec-label ar-reveal">YOUR RECOMMENDED TYPE</p>
+      <h2 class="ar-rec-name ar-reveal" id="arRecName" data-delay="100">SMASH</h2>
+      <h4 class="ar-rec-title ar-reveal" id="arRecTitle" data-delay="200"></h4>
+      <p class="ar-rec-lead ar-reveal" id="arRecLead" data-delay="260"></p>
+      <p class="ar-rec-body ar-reveal" id="arRecBody" data-delay="340"></p>
+      <a class="ar-cta ar-reveal" id="arCta" data-delay="420" href="#"><span id="arCtaText">이제 스트레스를 풀 시간이에요</span><svg viewBox="0 0 34 14" aria-hidden="true"><path d="M0 7h31M25 1.5L31.5 7 25 12.5"/></svg></a>
+    </div>
+  </section>
+  <footer class="foot">© 2026 선플달기위원회. All rights reserved.<br>무단 배포 및 재가공을 금지합니다.</footer>
+</section>
+
+<script src="js/data.js?v=20261214b"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
+<script src="js/games-data.js?v=20261214b"></script>
+<script src="js/nms-stress.js?v=20261214b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
+<script src="js/nms-chart-bridge.js?v=20261214b"></script>    <!-- 게임 기록 → CHART 기록 -->
+<script src="js/site.js?v=20261214b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
+<script src="js/solution.js?v=20261214b"></script>             <!-- 결과 화면 -->
+<script type="module" src="js/characters3d.js?v=20261214b"></script>   <!-- 3D 캐릭터 -->
+<script src="js/auth.js?v=20261214b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
+</body>
+</html>
