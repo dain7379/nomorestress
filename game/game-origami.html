@@ -25,6 +25,8 @@
    8. 알림 (토스트)
    9. 모바일
    10. 차 마시기(다도)처럼 배치 — 위 가운데 단계 · 아래 가운데 카드 · 오른쪽 아래 배경 · 소리
+   11. 색종이 넘기기 · 손글씨 칸 · 유리병 놓는 곳
+   12. 캠 모드 — 카메라 준비 창 · 작은 카메라 · 손 커서
    모든 스타일은 .origami 안에서만 적용돼요. (공통 헤더에 영향 없음)
    게임 배경(하늘) 색은 게임 고유 색이고, 메뉴·버튼은 사이트 색 변수(--c-*)를 써요.
    ============================================================= */
@@ -299,7 +301,10 @@
 .origami__input:focus { outline: none; border-color: var(--or-point); }
 .origami__field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; }
 
-.origami__nav { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+.origami__nav {   /* 이전 · 다음 버튼은 목록이 길어도 패널 아래에 늘 보이게 */
+  display: flex; gap: 8px; margin-top: auto; padding: 10px 0 2px;
+  position: sticky; bottom: -22px; z-index: 2; background: inherit;
+}
 .origami__nav .origami__btn { flex: 1; }
 .origami__row { display: flex; gap: 8px; }
 .origami__row .origami__btn { flex: 1; }
@@ -503,6 +508,99 @@
   .origami__tools { top: calc(var(--header-h, 72px) + 52px); left: 10px; right: calc(var(--nms-reserve, 96px)); flex-direction: row; flex-wrap: wrap; align-items: center; }
   .origami__panel { left: 10px; right: 10px; width: auto; max-height: 47%; }
 }
+
+/* ---------- 11. 색종이 넘기기 · 손글씨 칸 · 유리병 놓는 곳 ---------- */
+.origami__pick { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 4px 0 12px; }
+.origami__arrow {
+  width: 44px; height: 44px; border-radius: 50%; border: 1.5px solid var(--or-ink);
+  background: var(--or-paper); color: var(--or-ink); font: inherit; font-size: 26px; line-height: 1; cursor: pointer;
+  transition: transform .15s, background .2s;
+}
+.origami__arrow:hover { background: var(--or-point); transform: scale(1.06); }
+.origami__pick-name { flex: 1; text-align: center; font-weight: 700; font-size: 15px; }
+.origami__pad {
+  display: block; width: min(100%, 300px); aspect-ratio: 5 / 3; margin: 0 auto 8px;   /* 아래 카드가 낮아서 칸을 작게 (종이에 쓰이는 비율 5:3 은 그대로) */
+  background: var(--or-paper); border: 1.5px dashed var(--or-point); border-radius: 12px;
+  touch-action: none; cursor: crosshair;
+}
+.origami__drop {
+  position: absolute; left: 24px; top: 50%; transform: translateY(-50%); z-index: 4;   /* 완성 카드가 아래 가운데라 왼쪽 가운데에 */
+  display: flex; align-items: center; gap: 12px; padding: 12px 20px;
+  border: 2px dashed var(--or-point); border-radius: 18px;
+  background: rgba(242, 240, 232, .14); color: var(--or-paper); font-size: 13px; line-height: 1.4;
+  pointer-events: none; transition: transform .2s, background .2s, border-color .2s, box-shadow .2s;
+}
+.origami__drop svg { width: 34px; height: 34px; flex: 0 0 auto; }
+.origami__drop.is-hot {
+  transform: translateY(-50%) scale(1.08); border-color: var(--or-accent); border-style: solid;
+  background: rgba(189, 241, 98, .18); box-shadow: 0 0 28px rgba(189, 241, 98, .45);
+}
+
+/* ---------- 12. 캠 모드 — 카메라 준비 창 · 작은 카메라 · 손 커서 ----------
+   (캠을 켤지 말지는 사이트 공통 시작 선택창에서 골라요 · css/game-common.css 4번 구역) */
+.origami__overlay {
+  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px;
+  background: rgba(58, 51, 69, .45); backdrop-filter: blur(3px);
+}
+.origami__card {
+  width: min(520px, 100%); max-height: calc(100dvh - 40px); overflow: auto;
+  padding: 26px 26px 22px; border-radius: 22px; background: var(--or-paper); color: var(--or-ink);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .25);
+}
+.origami__card .origami__title { margin-bottom: 16px; }
+.origami__status { min-height: 1.4em; margin: 10px 0; font-size: 13px; font-weight: 600; }
+.origami__card .origami__row { justify-content: flex-end; }
+
+/* 왼쪽 위 작은 카메라 (거울처럼 보여요 · 왼쪽 아래는 사이트 공통 '나의 분석 차트' 버튼 자리라 비워 둬요) */
+.origami__cam {
+  position: fixed; left: 16px; top: calc(var(--header-h, 72px) + 16px); z-index: 40; width: 180px;
+  border-radius: 14px; overflow: hidden; background: var(--or-ink); box-shadow: 0 8px 24px rgba(0, 0, 0, .3);
+}
+.origami__cam video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; transform: scaleX(-1); opacity: .9; }
+.origami__cam-st { margin: 0; padding: 6px 10px 2px; font-size: 11.5px; color: var(--or-paper); }
+.origami__cam-off {
+  margin: 4px 10px 8px; padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(242, 240, 232, .5);
+  background: transparent; color: var(--or-paper); font: inherit; font-size: 11px; cursor: pointer;
+}
+
+/* 손 커서 — 검지 위치. 바깥 고리는 엄지 · 검지가 가까워질수록 좁아지고, 머무르면 연두색으로 차올라요 */
+.origami__hand {
+  --gap: 1; --dw: 0;
+  position: fixed; left: 0; top: 0; z-index: 300; width: 0; height: 0;
+  pointer-events: none; opacity: 0; transition: opacity .2s;
+}
+.origami__hand.is-on { opacity: 1; }
+.origami__hand i, .origami__hand em { position: absolute; left: 0; top: 0; border-radius: 50%; transform: translate(-50%, -50%); }
+.origami__hand i {
+  width: 14px; height: 14px; background: var(--or-accent); border: 2px solid var(--or-ink);
+  transition: width .12s, height .12s;
+}
+.origami__hand em {
+  width: calc(30px + var(--gap) * 26px); height: calc(30px + var(--gap) * 26px);
+  border: 3px solid rgba(242, 240, 232, .9);
+  background: conic-gradient(rgba(189, 241, 98, .55) calc(var(--dw) * 360deg), transparent 0);
+  box-shadow: 0 0 0 2px rgba(58, 51, 69, .35);
+  transition: width .08s, height .08s;
+}
+.origami__hand.is-pinch i { width: 22px; height: 22px; }
+.origami__hand.is-pinch em { border-color: var(--or-accent); }
+.origami__hand.is-paused em { border-style: dashed; border-color: var(--or-point); }
+.origami__hand.is-paused i { background: var(--or-point); }
+.origami__hand.is-lost { opacity: .35; }
+.origami__hand.is-two em { border-color: var(--or-point); }
+.origami .is-hand-hover { outline: 3px solid var(--or-accent); outline-offset: 2px; }
+.origami .is-hand-press { transform: scale(.96); }
+@media (max-width: 1180px) {   /* 카드가 넓어지면: 작은 카메라는 배경 · 소리 버튼 아래 왼쪽으로 */
+  .origami__cam { width: 150px; top: calc(var(--header-h, 72px) + 190px); }
+  .origami__drop { left: auto; right: 24px; top: auto; bottom: calc(44% + 34px); transform: none; }   /* 왼쪽은 카메라 자리라 오른쪽으로 */
+  .origami__drop.is-hot { transform: scale(1.08); }
+}
+@media (max-width: 860px) {   /* 휴대폰: 작은 카메라는 오른쪽, 병 놓는 곳은 카드 바로 위 왼쪽 */
+  .origami__cam { width: 104px; left: auto; right: 10px; top: calc(var(--header-h, 72px) + 150px); }   /* 오른쪽 위 스트레스 게이지 아래 */
+  .origami__cam-st { font-size: 10px; }
+  .origami__drop { left: 10px; right: auto; bottom: calc(47% + 26px); padding: 8px 12px; font-size: 12px; }
+  .origami__drop svg { width: 26px; height: 26px; }
+}
   </style>
   <!-- 종이에 쓰는 글씨체 2가지 (손글씨 · 명조). 못 불러오면 기본 글씨체로 써져요 -->
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Nanum+Pen+Script&display=swap">
@@ -556,6 +654,12 @@
       <section class="origami__sec" data-sec="paper">
         <p class="origami__label">STEP 1</p>
         <h2 class="origami__title">색종이 고르기</h2>
+        <!-- 좌우 화살표로 색종이 한 장씩 넘겨 보기 (가운데 큰 종이가 미리 보기) -->
+        <div class="origami__pick">
+          <button type="button" class="origami__arrow" id="orPaperPrev" aria-label="이전 색종이">‹</button>
+          <span class="origami__pick-name" id="orPaperName"></span>
+          <button type="button" class="origami__arrow" id="orPaperNext" aria-label="다음 색종이">›</button>
+        </div>
         <div id="orPapers"></div>
         <h3 class="origami__sub">질감</h3>
         <div class="origami__chips" id="orTextures"></div>
@@ -567,6 +671,16 @@
         <h2 class="origami__title">문구 쓰기</h2>
         <textarea class="origami__input" id="orText" maxlength="40" rows="3" placeholder="오늘의 소원, 기분, 응원 한마디 (안 써도 괜찮아요)"></textarea>
         <p class="origami__count"><span id="orCount">0</span> / 40</p>
+        <h3 class="origami__sub">손글씨 <small>(칸 안을 끌어서 써요)</small></h3>
+        <canvas class="origami__pad" id="orPad" width="600" height="360" aria-label="손글씨 쓰는 칸"></canvas>
+        <div class="origami__row">
+          <button type="button" class="origami__btn" id="orPadUndo">한 획 지우기</button>
+          <button type="button" class="origami__btn" id="orPadClear">모두 지우기</button>
+        </div>
+        <h3 class="origami__sub">글씨 크기</h3>
+        <div class="origami__chips" id="orSizes"></div>
+        <h3 class="origami__sub">글씨 위치</h3>
+        <div class="origami__chips" id="orPlaces"></div>
         <h3 class="origami__sub">글씨체</h3>
         <div class="origami__chips" id="orFonts"></div>
         <h3 class="origami__sub">글씨 색</h3>
@@ -647,8 +761,55 @@
       <button type="button" class="origami__btn is-main is-wide" id="orNew">새 종이 접기</button>
     </aside>
 
+    <!-- 완성한 작품을 끌어다 놓는 곳 (유리병) -->
+    <div class="origami__drop" id="orDrop" hidden aria-hidden="true">
+      <svg viewBox="0 0 48 48"><path d="M16 6h16v6l4 6v20a6 6 0 0 1-6 6H18a6 6 0 0 1-6-6V18l4-6z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M16 12h16" stroke="currentColor" stroke-width="3"/></svg>
+      <span>종이를 끌어 여기에 놓으면<br>유리병에 쏙</span>
+    </div>
+
+    <!-- 캠 모드: 카메라 준비 창 (시작 선택창에서 "캠 켜고 하기"를 누르면 떠요 · 실패하면 이유와 다시 시도 버튼) -->
+    <div class="origami__overlay" id="orCamBox" hidden>
+      <div class="origami__card" role="dialog" aria-modal="true" aria-labelledby="orCamTitle">
+        <p class="origami__label">WEBCAM MODE · CAMERA CHECK</p>
+        <h2 class="origami__title" id="orCamTitle">카메라를 켜는 중이에요</h2>
+        <p class="origami__status" id="orCamMsg" role="status" aria-live="polite"></p>
+        <div class="origami__row">
+          <button type="button" class="origami__btn" id="orCamBack">캠 없이 하기</button>
+          <button type="button" class="origami__btn is-main" id="orCamAllow" hidden>다시 시도</button>
+        </div>
+      </div>
+    </div>
+    <!-- 캠 모드: 왼쪽 위 작은 카메라 · 손 커서 (손 모습은 화면에 합성하지 않아요) -->
+    <div class="origami__cam" id="orCam" hidden>
+      <video id="orCamVideo" playsinline muted></video>
+      <p class="origami__cam-st" id="orCamSt">CAMERA OFF</p>
+      <button type="button" class="origami__cam-off" id="orCamOff">캠 끄기</button>
+      <button type="button" id="orCamOn" hidden>캠 켜기</button>   <!-- 시작 선택창의 "캠 켜고 하기"가 대신 눌러요 -->
+    </div>
+    <div class="origami__hand" id="orHand" aria-hidden="true"><i></i><em></em></div>
+
     <p class="origami__toast" id="orToast" hidden></p>
   </main>
+  <!-- 게임 시작 선택창 (사이트 공통 · 동작은 js/game-common.js 3번 구역, 모양은 css/game-common.css 4번 구역)
+       "캠 켜고 하기" → #orCamOn 을 대신 눌러 카메라를 켜요 -->
+  <div class="game-start" id="gameStart" data-cam-click="#orCamOn">
+    <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
+      <p class="game-start__kick">ORIGAMI · CAM CHECK</p>
+      <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
+      <ul class="game-start__list">
+        <li><b>캠 없이</b> — 마우스 · 터치로 종이를 끌어서 접어요.</li>
+        <li><b>캠 켜고</b> — 검지 끝이 커서가 되고, <b>엄지와 검지를 붙이면(PINCH)</b> 눌러요. 버튼 위에 1초 머물러도 눌려요.</li>
+        <li>붙인 채로 움직이면 종이를 끌어 접고, 떼면 놓아요. <b>손바닥을 쫙 펴면</b> 잠깐 멈춰요.</li>
+        <li>다 접은 뒤 <b>두 손으로 집어 벌리면</b> 펼쳐지고, 종이를 집어 유리병 그림으로 옮기면 보관돼요.</li>
+      </ul>
+      <p class="game-start__privacy">캠을 켜면 카메라 권한을 요청해요. 영상은 이 브라우저 안에서 손 위치를 찾는 데만 쓰이고, 녹화하거나 어디에도 저장 · 전송하지 않아요. 손 인식 프로그램(MediaPipe Hands)은 처음 한 번 인터넷에서 불러와요.</p>
+      <div class="game-start__btns">
+        <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
+        <button class="game-start__ghost" type="button" data-mode="screen">캠 없이 하기</button>
+        <button class="game-start__go" type="button" data-mode="cam">캠 켜고 하기</button>
+      </div>
+    </div>
+  </div>
 
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- type="module" : three.js(3D 라이브러리)를 고정 버전 주소에서 불러오기 위해 필요해요 -->
@@ -743,6 +904,12 @@ const TEXTURES = [
 // 1-2-1. 뒷면 색 (앞면과 다른 색으로 양면 색종이를 만들 수 있어요)
 const BACKS = [['흰색', '#fbf8f1'], ['빨강', '#e0444e'], ['노랑', '#f5cf3d'], ['초록', '#4caf6d'], ['파랑', '#3f7fd6'], ['분홍', '#f07aa0'], ['보라', '#8b6cd6'],
   ['연분홍', '#f7c6d4'], ['레몬', '#f4e9a8'], ['민트', '#c4ead6'], ['하늘', '#c6dcf5']];
+// 1-2-2. 글씨 크기 · 위치 (문구와 손글씨 모두)
+const SIZES = [{ id: 's', name: '작게', k: 0.75 }, { id: 'm', name: '보통', k: 1 }, { id: 'l', name: '크게', k: 1.3 }];
+const PLACES = [{ id: 'top', name: '위', y: -0.22 }, { id: 'mid', name: '가운데', y: 0 }, { id: 'bottom', name: '아래', y: 0.22 }];
+const sizeK = d => (SIZES.find(x => x.id === d.tsize) || SIZES[1]).k;
+const placeY = d => (PLACES.find(x => x.id === d.tpos) || PLACES[1]).y;
+const strokeKey = d => (d.strokes || []).reduce((n, s) => n + s.length, 0) + ':' + (d.strokes || []).length;
 // 1-3. 글씨체 · 글씨 색
 const FONTS = [
   { id: 'basic', name: '기본', family: 'Pretendard, "Apple SD Gothic Neo", sans-serif', size: 74, weight: 600 },
@@ -788,7 +955,9 @@ if (!root) throw new Error('[origami] #origami 없음');
 
 const el = {
   stage: $('orStage'), steps: $('orSteps'), sound: $('orSound'), jarBtn: $('orJarBtn'), toast: $('orToast'),
-  setup: $('orSetup'), papers: $('orPapers'), textures: $('orTextures'), backs: $('orBacks'), text: $('orText'), count: $('orCount'),
+  setup: $('orSetup'), papers: $('orPapers'), textures: $('orTextures'), backs: $('orBacks'),
+  paperPrev: $('orPaperPrev'), paperNext: $('orPaperNext'), paperName: $('orPaperName'),
+  pad: $('orPad'), padUndo: $('orPadUndo'), padClear: $('orPadClear'), sizes: $('orSizes'), places: $('orPlaces'), drop: $('orDrop'), text: $('orText'), count: $('orCount'),
   fonts: $('orFonts'), inks: $('orInks'), moods: $('orMoods'), models: $('orModels'), prev: $('orPrev'), next: $('orNext'),
   guide: $('orGuide'), bar: $('orBar'), stepNo: $('orStepNo'), stepAll: $('orStepAll'), stepTitle: $('orStepTitle'), stepDesc: $('orStepDesc'),
   undo: $('orUndo'), help: $('orHelp'), restart: $('orRestart'),
@@ -821,6 +990,7 @@ function newDraft(prev) {
   return {
     paper: prev ? prev.paper : 'p-pink', texture: prev ? prev.texture : 'normal', back: prev ? prev.back || '' : '',
     text: '', font: prev ? prev.font : 'basic', ink: prev ? prev.ink : 'ink', mood: '',
+    tsize: prev ? prev.tsize || 'm' : 'm', tpos: prev ? prev.tpos || 'mid' : 'mid', strokes: [],
     custom: prev && prev.custom ? prev.custom : { c: '#f2b8c6', grad: '', pattern: '', ink: '#ffffff', img: '' },
     model: prev ? prev.model : 'crane', stage: 'setup', step: 0, startAt: 0, hints: 0, undos: 0, freeOps: []
   };
@@ -1717,11 +1887,12 @@ function drawCreases(c, size, creases) {
 }
 // 6-2. 문구 (줄바꿈 · 가운데 정렬)
 function drawMessage(c, size, d) {
+  drawHand(c, size, d);
   const txt = (d.text || '').trim();
   if (!txt) return;
   const font = FONTS.find(f => f.id === d.font) || FONTS[0];
   const ink = (INKS.find(i => i.id === d.ink) || INKS[0]).c;
-  const fs = font.size * size / 1024;
+  const fs = font.size * size / 1024 * sizeK(d);
   c.save();
   c.font = `${font.weight} ${fs}px ${font.family}`;
   c.fillStyle = ink; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -1737,10 +1908,28 @@ function drawMessage(c, size, d) {
   const show = lines.slice(0, 5), lh = fs * 1.32;
   c.globalAlpha = 0.92;
   // 손글씨처럼 살짝 기울여요
-  c.translate(size / 2, size / 2); c.rotate(-0.035);
+  c.translate(size / 2, size / 2 + placeY(d) * size); c.rotate(-0.035);
   show.forEach((ln, i) => c.fillText(ln, 0, (i - (show.length - 1) / 2) * lh));
   c.restore();
 }
+// 6-3. 손글씨 — 칸에 쓴 획(0~1 좌표)을 글씨 색으로 종이 가운데에 그려요 (크기 · 위치도 문구와 같게)
+function drawHand(c, size, d) {
+  const S0 = d.strokes || [];
+  if (!S0.length) return;
+  const ink = (INKS.find(i => i.id === d.ink) || INKS[0]).c;
+  const k = sizeK(d), w = size * 0.56 * k, h = w * 0.6;
+  const x0 = size / 2 - w / 2, y0 = size / 2 + placeY(d) * size - h / 2;
+  c.save();
+  c.strokeStyle = ink; c.lineWidth = Math.max(2, size * 0.011 * k); c.lineCap = 'round'; c.lineJoin = 'round'; c.globalAlpha = 0.9;
+  S0.forEach(st => {
+    c.beginPath();
+    for (let i = 0; i < st.length; i += 2) { const X = x0 + st[i] * w, Y = y0 + st[i + 1] * h; i ? c.lineTo(X, Y) : c.moveTo(X, Y); }
+    if (st.length === 2) c.lineTo(x0 + st[0] * w + 0.1, y0 + st[1] * h);
+    c.stroke();
+  });
+  c.restore();
+}
+// 6-4. 종이 앞뒤 그림 만들기
 function paperCanvases(d, size, withText, creases) {
   const p = paperOf(d);
   const hanji = d.texture === 'hanji';
@@ -1877,7 +2066,7 @@ let creases = [];
 let texKey = '';
 function refreshTexture(force) {
   const d = S.viewItem || D();
-  const key = [paperKey(d), d.texture, d.back || '', d.text, d.font, d.ink, creases.length, imgTick].join('|');
+  const key = [paperKey(d), d.texture, d.back || '', d.text, d.font, d.ink, d.tsize, d.tpos, strokeKey(d), creases.length, imgTick].join('|');
   if (!force && key === texKey) return;
   texKey = key;
   const cv = paperCanvases(d, TEX, true, creases);
@@ -2120,7 +2309,7 @@ function tFromPointer(cur, x, y) {
 const pointer = { down: false, id: null, x: 0, y: 0, lx: 0, ly: 0, moved: 0, vx: 0, pinch: null };
 function onDown(e) {
   SND.ensure();
-  el.stage.setPointerCapture(e.pointerId);
+  try { el.stage.setPointerCapture(e.pointerId); } catch (_) {}   // 손동작(가짜 포인터)일 때는 붙잡기가 안 돼도 괜찮아요
   if (pointer.down && e.pointerType === 'touch') { pointer.pinch = { d: 0 }; return; }
   pointer.down = true; pointer.id = e.pointerId; pointer.x = pointer.lx = e.clientX; pointer.y = pointer.ly = e.clientY; pointer.moved = 0;
   el.stage.classList.add('is-grabbing');
@@ -2128,6 +2317,7 @@ function onDown(e) {
   const cur = S.cur;
   if (S.stage === 'fold' && isFree() && (!cur || cur.mode === 'wait')) { freeDown(x, y); return; }
   pointer.jarItem = S.stage === 'jar' ? itemAt(x, y) : null;
+  pointer.carry = S.stage === 'done' && !S.busy && !S.flying && paperHit(x, y) ? { p0: paperGroup.position.clone() } : null;   // 종이를 잡으면 옮기기, 빈 곳을 잡으면 돌려 보기
   pointer.jarDrag = false;
   if (S.stage === 'fold' && cur && cur.mode === 'wait') {
     S.nudge = null;
@@ -2152,6 +2342,11 @@ function onMove(e) {
     cur.t += (t - cur.t) * 0.6; paperDirty = true;
     SND.rustle(Math.abs(cur.t - prev) * 30);
     if (cur.t >= CFG.AUTO_DONE) { completeDrag(0.15); pointer.down = false; }
+  } else if (S.stage === 'done' && pointer.carry) {
+    carryTo(x, y);
+    const hot = overDrop(e.clientX, e.clientY);
+    el.drop.classList.toggle('is-hot', hot);
+    paperGroup.scale.setScalar(hot ? 0.6 : 0.85);
   } else if (S.stage === 'done' || S.stage === 'view') {
     view.yaw += dx * 0.008; view.pitch = Math.max(-1, Math.min(1, view.pitch + dy * 0.006));
   } else if (S.stage === 'jar' && pointer.jarItem && (pointer.jarDrag || pointer.moved > 6)) {
@@ -2180,6 +2375,14 @@ function onUp(e) {
         cur.mode = 'wait'; S.idle = 0;
       });
       if (from > 0.08) toast('조금 더 끝까지 끌어 주세요');
+    }
+  } else if (S.stage === 'done' && pointer.carry) {
+    el.drop.classList.remove('is-hot');
+    const c = pointer.carry; pointer.carry = null;
+    if (overDrop(e.clientX, e.clientY) && !S.flying && !S.busy) { SND.whoosh(); putInJar(); }
+    else {   // 병 밖에 놓으면 제자리로 돌아와요
+      const from = paperGroup.position.clone(), s0 = paperGroup.scale.x;
+      tween(0.35, k => { paperGroup.position.copy(from).lerp(c.p0, easeOut(k)); paperGroup.scale.setScalar(s0 + (1 - s0) * easeOut(k)); });
     }
   } else if (S.stage === 'jar' && pointer.jarDrag) {
     pointer.jarDrag = false; save(); SND.clink(0.35); JAR.wobV += 0.6;
@@ -2480,7 +2683,7 @@ function finishFold(instant) {
   view.yaw = 0; view.pitch = 0; view.zoom = 1;
   refreshPaper();
   setStage('done');
-  fillDone({ name: D().name || modelName(D().model), text: D().text, mood: D().mood, date: Date.now() });
+  fillDone({ name: D().name || modelName(D().model), text: D().text, strokes: D().strokes, mood: D().mood, date: Date.now() });
   el.bar.style.width = '100%';
   const c = view.center.clone();
   tween(instant ? 0.01 : 1.3, k => { paperOffset.position.copy(c).multiplyScalar(-ease(k)); S.displayK = ease(k); });
@@ -2489,8 +2692,8 @@ function finishFold(instant) {
 const modelName = id => id === 'free' ? '나만의 작품' : (MODELS.find(m => m.id === id) || MODELS[0]).name;
 function fillDone(it) {
   el.name.value = it.name || '';
-  const has = !!(it.text || '').trim();
-  el.doneText.textContent = has ? it.text : '문구 없이 접었어요';
+  const has = !!(it.text || '').trim(), hand = !!(it.strokes && it.strokes.length);
+  el.doneText.textContent = has ? it.text + (hand ? ' (+ 손글씨)' : '') : hand ? '손글씨로 적었어요' : '문구 없이 접었어요';
   el.doneText.classList.toggle('is-empty', !has);
   el.doneMood.hidden = !it.mood; el.doneMood.textContent = it.mood || '';
   el.doneDate.textContent = today(it.date);
@@ -2683,7 +2886,7 @@ function itemGeometry(it) {
   return (itemGeoCache[key] = geo);
 }
 function itemMaterials(it) {
-  const key = paperKey(it) + '|' + it.texture + '|' + (it.back || '') + '|' + imgTick;
+  const key = [paperKey(it), it.texture, it.back || '', it.tsize, it.tpos, strokeKey(it), imgTick].join('|');
   if (!itemTexCache[key]) {
     const cv = paperCanvases(it, 128, false, null);
     const tf = new THREE.CanvasTexture(cv.front), tb = new THREE.CanvasTexture(cv.back);
@@ -2873,6 +3076,7 @@ async function putInJar() {
   const isNew = S.stage === 'done';
   const it = isNew ? {
     id: uid(), model: D().model, paper: D().paper, texture: D().texture, back: D().back || '', text: D().text, font: D().font, ink: D().ink,
+    tsize: D().tsize || 'm', tpos: D().tpos || 'mid', strokes: (D().strokes || []).map(st => st.slice()),
     custom: D().paper === 'custom' ? JSON.parse(JSON.stringify(D().custom)) : null,
     folds: D().model === 'free' ? D().freeOps.slice() : null,
     mood: D().mood, name: (el.name.value || '').trim() || modelName(D().model), date: new Date().toISOString()
@@ -2917,7 +3121,7 @@ async function putInJar() {
   if (isNew) {
     onGameResult({
       model: it.model, steps: it.model === 'free' ? (it.folds || []).length : steps().length, playSec: Math.round((Date.now() - (D().startAt || Date.now())) / 1000),
-      hints: D().hints || 0, undos: D().undos || 0, mood: it.mood || '', hasText: !!(it.text || '').trim()
+      hints: D().hints || 0, undos: D().undos || 0, mood: it.mood || '', hasText: !!(it.text || '').trim() || !!(it.strokes && it.strokes.length)
     });
     DATA.draft = newDraft(D());
   }
@@ -2946,7 +3150,7 @@ async function takeOut(unfoldNow) {
   const from = CFG.JAR_POS.clone().add(V3(0, 1.5, 0));
   S.camJar = false;
   setStage('view');
-  fillDone({ name: it.name, text: it.text, mood: it.mood, date: it.date });
+  fillDone({ name: it.name, text: it.text, strokes: it.strokes, mood: it.mood, date: it.date });
   SND.whoosh();
   S.flying = true;
   await play(0.9, k => {
@@ -3094,6 +3298,7 @@ function renderSetup() {
     el.papers.append(h, wrap);
   });
   renderCustomPaper(d);
+  el.paperName.textContent = d.paper === 'custom' ? '나만의 종이' : (paperOf(d).name || '');
   el.textures.textContent = '';
   TEXTURES.forEach(t => {
     const b = makeBtn('origami__chip', t.name, d.texture === t.id, () => { d.texture = t.id; save(); renderSetup(); refreshTexture(); });
@@ -3128,6 +3333,11 @@ function renderSetup() {
     b.style.background = i.c;
     el.inks.appendChild(b);
   });
+  el.sizes.textContent = '';
+  SIZES.forEach(z => el.sizes.appendChild(makeBtn('origami__chip', z.name, (d.tsize || 'm') === z.id, () => { d.tsize = z.id; save(); renderSetup(); refreshTexture(); })));
+  el.places.textContent = '';
+  PLACES.forEach(z => el.places.appendChild(makeBtn('origami__chip', z.name, (d.tpos || 'mid') === z.id, () => { d.tpos = z.id; save(); renderSetup(); refreshTexture(); })));
+  drawPad();
   el.moods.textContent = '';
   MOODS.forEach(m => el.moods.appendChild(makeBtn('origami__chip', m, d.mood === m, () => { d.mood = d.mood === m ? '' : m; save(); renderSetup(); })));
   // 13-3. 도안
@@ -3273,6 +3483,63 @@ el.text.addEventListener('input', () => {
 });
 
 
+// 13-6. 색종이 좌우로 넘기기 (‹ ›) — 목록 순서대로 한 장씩
+const PAPER_LIST = PAPERS.flatMap(g => g.items.map(p => p.id));
+function stepPaper(dir) {
+  const d = D(), i = PAPER_LIST.indexOf(d.paper);
+  d.paper = PAPER_LIST[((i < 0 ? 0 : i + dir) + PAPER_LIST.length) % PAPER_LIST.length];
+  save(); renderSetup(); refreshTexture(); SND.rustle(0.6);
+}
+el.paperPrev.addEventListener('click', () => stepPaper(-1));
+el.paperNext.addEventListener('click', () => stepPaper(1));
+// 13-7. 손글씨 칸 — 끌어서 쓰면 획이 0~1 좌표로 저장되고, 종이에 글씨 색으로 그려져요 (마우스 · 터치 · 손동작 모두)
+const pad = { cx: el.pad.getContext('2d'), st: null, last: 0 };
+function drawPad() {
+  const c = pad.cx, W2 = el.pad.width, H2 = el.pad.height, d = D();
+  c.clearRect(0, 0, W2, H2);
+  c.strokeStyle = 'rgba(58,51,69,.18)'; c.setLineDash([6, 8]); c.lineWidth = 2;
+  c.beginPath(); c.moveTo(20, H2 * 0.72); c.lineTo(W2 - 20, H2 * 0.72); c.stroke(); c.setLineDash([]);
+  c.strokeStyle = (INKS.find(i => i.id === d.ink) || INKS[0]).c; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
+  (d.strokes || []).forEach(st => { c.beginPath(); for (let i = 0; i < st.length; i += 2) { const X = st[i] * W2, Y = st[i + 1] * H2; i ? c.lineTo(X, Y) : c.moveTo(X, Y); } if (st.length === 2) c.lineTo(st[0] * W2 + 0.5, st[1] * H2); c.stroke(); });
+}
+function padPt(e) { const r = el.pad.getBoundingClientRect(); return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))]; }
+el.pad.addEventListener('pointerdown', e => {
+  e.preventDefault(); try { el.pad.setPointerCapture(e.pointerId); } catch (_) {}
+  const d = D(); d.strokes = d.strokes || [];
+  if (d.strokes.reduce((n, s) => n + s.length, 0) > 3000) { toast('손글씨 칸이 꽉 찼어요. 조금 지우고 써 주세요'); return; }
+  const [x, y] = padPt(e); pad.st = [+x.toFixed(3), +y.toFixed(3)]; d.strokes.push(pad.st); drawPad();
+});
+el.pad.addEventListener('pointermove', e => {
+  if (!pad.st) return;
+  const [x, y] = padPt(e), n = pad.st.length;
+  if (Math.hypot(x - pad.st[n - 2], y - pad.st[n - 1]) < 0.006) return;
+  pad.st.push(+x.toFixed(3), +y.toFixed(3)); drawPad();
+  const now = performance.now(); if (now - pad.last > 120) { pad.last = now; refreshTexture(); }
+});
+const padEnd = () => { if (!pad.st) return; pad.st = null; save(); refreshTexture(); };
+el.pad.addEventListener('pointerup', padEnd); el.pad.addEventListener('pointercancel', padEnd);
+el.padUndo.addEventListener('click', () => { const d = D(); if (d.strokes && d.strokes.length) { d.strokes.pop(); save(); drawPad(); refreshTexture(); } });
+el.padClear.addEventListener('click', () => { const d = D(); d.strokes = []; save(); drawPad(); refreshTexture(); });
+// 13-8. 완성한 작품 끌어서 유리병에 넣기 — 다 접은 직후(완성 화면)에만 아래 가운데에 병이 보여요
+//   종이를 잡으면 손(커서)을 따라 움직이고, 병 위로 가면 병이 빛나요. 거기서 놓으면 병에 쏙 들어가요
+const _cPlane = new THREE.Plane(), _cHit = V3(0, 0, 0);
+function paperHit(x, y) {
+  ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / H) * 2 + 1), camera);
+  return ray.intersectObjects([meshFront, meshBack], false).length > 0;
+}
+function carryTo(x, y) {
+  ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, -(y / H) * 2 + 1), camera);
+  if (!pointer.carry.off) {   // 처음 잡은 점과 종이 중심 사이 거리 유지
+    _cPlane.setFromNormalAndCoplanarPoint(camera.getWorldDirection(V3(0, 0, 0)).negate(), paperGroup.getWorldPosition(V3(0, 0, 0)));
+    if (!ray.ray.intersectPlane(_cPlane, _cHit)) return;
+    pointer.carry.off = paperGroup.position.clone().sub(_cHit);
+    return;
+  }
+  if (!ray.ray.intersectPlane(_cPlane, _cHit)) return;
+  paperGroup.position.copy(_cHit).add(pointer.carry.off);
+}
+const overDrop = (x, y) => { if (el.drop.hidden) return false; const r = el.drop.getBoundingClientRect(); return x > r.left - 20 && x < r.right + 20 && y > r.top - 20 && y < r.bottom + 20; };
+
 /* ---------- 14. 화면 전환 · 버튼 ---------- */
 const SECS = ['paper', 'text', 'model'];
 function showSec(sec) {
@@ -3296,6 +3563,7 @@ function setStage(stage) {
   el.jar.hidden = stage !== 'jar';
   el.toJar.hidden = stage !== 'done';
   el.backJar.hidden = stage !== 'view';
+  el.drop.hidden = stage !== 'done';
   el.doneLabel.textContent = stage === 'view' ? 'FROM MY JAR' : 'COMPLETE';
   el.doneTitle.textContent = stage === 'view' ? '꺼내 본 작품' : modelName(D().model) + ' 완성!';
   el.unfoldBtn.textContent = S.unfolded ? '다시 접기' : '펼쳐 보기';
@@ -3470,6 +3738,297 @@ window.addEventListener('resize', resize);
   setRunning(!document.hidden);
   root.classList.add('is-ready');
 })();
+
+/* ---------- 16. 손동작 모드 (WEBCAM MODE) ----------
+   시작할 때 NORMAL / WEBCAM 을 골라요. WEBCAM 이면 카메라 + MediaPipe Hands 로 손을 찾아서
+   검지 끝 = 커서, 엄지 · 검지 붙이기(PINCH) = 누르기, 붙인 채 이동 = 끌기, 떼기 = 놓기, 손바닥 펴기 = 잠깐 멈춤.
+   손 움직임은 "가짜 마우스(PointerEvent)"로 바꿔 기존 버튼 · 3D 작업 공간에 그대로 보내요 → 마우스로 하던 모든 기능이 손으로 돼요.
+   · 버튼 위에 1초 머무르면 눌려요 (PINCH 를 안 해도 돼요) · 커서는 가까운 버튼에 자석처럼 살짝 붙어요
+   · 손 영상은 화면에 합성하지 않고, 왼쪽 위 작은 카메라 화면에만 보여요. 녹화 · 저장 · 전송하지 않아요
+   16-1 필터 · 16-2 카메라와 손 인식 · 16-3 손 모양 읽기 · 16-4 가짜 포인터 · 16-5 매 프레임 · 16-6 모드 고르기 */
+(() => {
+  // 16-1. 1€ 필터 — 느린 움직임은 떨림 없이, 빠른 움직임은 늦지 않게
+  class OneEuro {
+    constructor(minCut = 1.2, beta = 0.015, dCut = 1.2) { this.minCut = minCut; this.beta = beta; this.dCut = dCut; this.x = null; this.dx = 0; }
+    reset() { this.x = null; this.dx = 0; }
+    a(cut, dt) { const tau = 1 / (2 * Math.PI * cut); return 1 / (1 + tau / dt); }
+    filter(v, dt) { if (this.x === null) { this.x = v; return v; } const dx = (v - this.x) / dt; this.dx += this.a(this.dCut, dt) * (dx - this.dx); this.x += this.a(this.minCut + this.beta * Math.abs(this.dx), dt) * (v - this.x); return this.x; }
+  }
+  const camEl = $('orCam'), video = $('orCamVideo'), stEl = $('orCamSt'), cur = $('orHand');
+  const camBox = $('orCamBox'), camMsg = $('orCamMsg'), camAllow = $('orCamAllow');
+
+  // 16-2. 카메라 + MediaPipe Hands (다른 게임과 같은 버전, 고정 주소에서 처음 한 번 불러와요)
+  const Tracker = (() => {
+    const VER = '0.4.1675469240', BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/hands@${VER}/`;
+    let stream = null, hands = null, loading = null, busy = false, lastSend = 0, onRes = null;
+    const loadScript = src => new Promise((res, rej) => { if (window.Hands) return res(); const sc = document.createElement('script'); sc.src = src; sc.crossOrigin = 'anonymous'; sc.onload = res; sc.onerror = () => rej(Object.assign(new Error('load'), { name: 'LibLoadError' })); document.head.appendChild(sc); });
+    async function load() {
+      if (hands) return; if (loading) return loading;
+      loading = (async () => {
+        await loadScript(BASE + 'hands.js');
+        const h = new window.Hands({ locateFile: f => BASE + f });
+        h.setOptions({ maxNumHands: 2, modelComplexity: 1, minDetectionConfidence: 0.6, minTrackingConfidence: 0.55, selfieMode: false });
+        h.onResults(r => onRes && onRes(r));
+        await Promise.race([h.initialize(), new Promise((_, rej) => setTimeout(() => rej(Object.assign(new Error('timeout'), { name: 'LibLoadError' })), 25000))]);
+        hands = h;
+      })().catch(e => { loading = null; throw e.name ? e : Object.assign(e, { name: 'LibLoadError' }); });
+      return loading;
+    }
+    return {
+      get on() { return !!stream; }, get ready() { return !!hands; },
+      async startCamera() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw Object.assign(new Error('unsupported'), { name: 'NotSupportedError' });
+        if (!stream) stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 640 }, height: { ideal: 480 } }, audio: false });
+        stream.getVideoTracks().forEach(t => t.addEventListener('ended', () => Hand.lostCamera()));
+        video.srcObject = stream; video.muted = true; video.playsInline = true;
+        await video.play().catch(() => {});
+        await new Promise(r => (video.readyState >= 2 ? r() : video.addEventListener('loadeddata', r, { once: true })));
+      },
+      load, onResults(fn) { onRes = fn; },
+      tick(now) {   // 약 30번/초 손 인식에 화면을 보내요 (3D 그리기와 따로 돌아가요)
+        if (!stream || !hands || busy || video.readyState < 2 || now - lastSend < 33) return;
+        busy = true; lastSend = now;
+        hands.send({ image: video }).catch(() => {}).finally(() => { busy = false; });
+      },
+      stopCamera() { if (stream) { stream.getTracks().forEach(t => t.stop()); stream = null; } video.pause(); video.srcObject = null; busy = false; },
+      close() { this.stopCamera(); if (hands) { try { hands.close(); } catch (e) {} hands = null; } loading = null; },
+      explain(e) {
+        const n = e && e.name;
+        if (n === 'NotAllowedError' || n === 'SecurityError') return '카메라 권한이 거부되었어요. 주소창 왼쪽의 자물쇠(또는 카메라) 아이콘에서 카메라를 ‘허용’으로 바꾼 뒤 다시 시도해 주세요.';
+        if (n === 'NotFoundError' || n === 'OverconstrainedError') return '연결된 카메라를 찾지 못했어요. 웹캠이 연결되어 있는지 확인해 주세요.';
+        if (n === 'NotReadableError') return '다른 앱이 카메라를 사용하고 있어요. 화상회의 앱 등을 닫고 다시 시도해 주세요.';
+        if (n === 'NotSupportedError') return '이 브라우저에서는 카메라를 쓸 수 없어요. 최신 Chrome · Edge · Safari에서 열어 주세요.';
+        if (n === 'LibLoadError') return '손 인식 프로그램(MediaPipe Hands)을 불러오지 못했어요. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+        return '카메라를 켜지 못했어요. 다시 시도해 주세요.';
+      }
+    };
+  })();
+
+  // 16-3. 손 모양 읽기 — 손 크기에 맞춘 거리로 판단 (멀리 있어도 똑같이), 켜짐 · 꺼짐 기준을 다르게 해서 깜빡이지 않게
+  const PINCH_ON = 0.32, PINCH_OFF = 0.48;   // 엄지 끝-검지 끝 거리 / 손 크기
+  const HOLD_FR = 2;                          // 이만큼 연속으로 보여야 상태가 바뀌어요 (떨림 · 순간 오인식 무시)
+  const LOST_FREEZE = 0.25, LOST_CANCEL = 1.6; // 손이 안 보이면: 잠깐은 멈춤, 오래면 하던 동작을 안전하게 취소
+  const DWELL = 1.0, MAGNET = 34;
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function readHand(lm) {
+    const size = Math.max(dist(lm[0], lm[9]), dist(lm[5], lm[17]) * 1.25, 1e-4);
+    const ratio = dist(lm[4], lm[8]) / size;
+    // 손바닥 펴기: 네 손가락 끝이 모두 마디보다 손목에서 멀고, 엄지 · 검지가 벌어져 있으면
+    const ext = [[8, 6], [12, 10], [16, 14], [20, 18]].every(([t, p]) => dist(lm[t], lm[0]) > dist(lm[p], lm[0]) * 1.12);
+    const spread = dist(lm[4], lm[17]) / size > 0.9;
+    return { ratio, palm: ext && spread && ratio > 0.7, tip: lm[8], mid: { x: (lm[4].x + lm[8].x) / 2, y: (lm[4].y + lm[8].y) / 2 }, wrist: lm[0] };
+  }
+  // 카메라 좌표(0~1) → 화면 좌표. 거울처럼 좌우를 뒤집고, 가장자리까지 쉽게 닿도록 가운데 76%를 화면 전체로 넓혀요
+  const toView = p => {
+    const m = 0.12, x = (1 - p.x - m) / (1 - 2 * m), y = (p.y - m) / (1 - 2 * m);
+    return [Math.max(0, Math.min(1, x)) * innerWidth, Math.max(0, Math.min(1, y)) * innerHeight];
+  };
+
+  const H = {
+    active: false, raw: null, seen: 0, lastSeen: 0, x: innerWidth / 2, y: innerHeight / 2, fx: new OneEuro(), fy: new OneEuro(),
+    pinch: false, onCnt: 0, offCnt: 0, palm: false, palmCnt: 0, lost: 9, ratio: 1, two: null,
+    drag: null,          // 끌고 있는 대상 { el, x0, y0, kind: 'stage'|'pad'|'press'|'scroll' }
+    hover: null, dwell: 0, dwellDone: null, dwellAt: 0, paused: false, palmEnd: 0, wristRef: null
+  };
+  function onResults(r) {
+    if (!H.active) return;
+    const all = r.multiHandLandmarks || [];
+    if (!all.length) { H.raw = null; return; }
+    // 두 손이 보이면 직전에 쓰던 손을 커서로 (손이 바뀌어 커서가 튀지 않게)
+    let lm = all[0];
+    if (all.length > 1 && H.wristRef) { let bd = 1e9; for (const l of all) { const d = Math.hypot(l[0].x - H.wristRef.x, l[0].y - H.wristRef.y); if (d < bd) { bd = d; lm = l; } } }
+    H.wristRef = lm[0];
+    H.raw = readHand(lm);
+    H.other = all.length > 1 ? readHand(all.find(l => l !== lm)) : null;
+    H.lastSeen = performance.now();
+  }
+  Tracker.onResults(onResults);
+
+  // 16-4. 가짜 포인터 — 마우스와 같은 이벤트를 만들어 보내요 (기존 접기 · 버튼 코드를 그대로 써요)
+  const PID = 731;
+  const fire = (target, type, x, y) => target.dispatchEvent(new PointerEvent(type, {
+    bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y, pointerId: PID, pointerType: 'mouse', isPrimary: true,
+    button: 0, buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1
+  }));
+  const CLICK = 'button:not([disabled]), a[href], label, [role="button"], input:not([type="hidden"]), textarea, .origami__swatch, .origami__model';
+  const isStage = t => t === el.stage;
+  const elAt = (x, y) => document.elementFromPoint(x, y);   // 커서는 pointer-events: none 이라 아래 요소가 잡혀요
+  const clickableOf = t => (t && t.closest ? t.closest(CLICK) : null);
+  const scrollerOf = t => { for (let n = t; n && n !== document.body; n = n.parentElement) { const cs = getComputedStyle(n); if (/(auto|scroll)/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 4) return n; } return null; };
+  // 자석: 가까운 버튼 가장자리 안쪽으로 살짝 끌어당겨요 (작은 버튼도 쉽게)
+  let magCache = [], magT = 0;
+  function magnet(x, y, now) {
+    if (now - magT > 350) {
+      magT = now;
+      magCache = [...document.querySelectorAll(CLICK)].filter(n => n.offsetParent !== null && !n.closest('[hidden]') && n !== el.pad).map(n => n.getBoundingClientRect()).filter(r => r.width && r.height && r.bottom > 0 && r.top < innerHeight);
+    }
+    let best = null, bd = MAGNET;
+    for (const r of magCache) {
+      const cx = Math.max(r.left, Math.min(r.right, x)), cy = Math.max(r.top, Math.min(r.bottom, y)), d = Math.hypot(cx - x, cy - y);
+      if (d === 0) return [x, y];
+      if (d < bd) { bd = d; best = r; }
+    }
+    if (!best) return [x, y];
+    const ins = Math.min(8, best.width / 3, best.height / 3);
+    return [Math.max(best.left + ins, Math.min(best.right - ins, x)), Math.max(best.top + ins, Math.min(best.bottom - ins, y))];
+  }
+  function setHover(t) {
+    if (H.hover === t) return;
+    if (H.hover) H.hover.classList.remove('is-hand-hover');
+    H.hover = t; H.dwell = 0;
+    if (t) t.classList.add('is-hand-hover');
+    if (t !== H.dwellDone) H.dwellDone = null;
+  }
+  function press(x, y) {
+    const t = elAt(x, y);
+    if (isStage(t)) { H.drag = { kind: 'stage', el: el.stage, x0: x, y0: y }; fire(el.stage, 'pointerdown', x, y); return; }
+    if (t === el.pad) { H.drag = { kind: 'pad', el: el.pad, x0: x, y0: y }; fire(el.pad, 'pointerdown', x, y); return; }
+    const c = clickableOf(t);
+    // 방금(1.2초 안) 머무르기로 눌린 버튼을 이어서 집으면 한 번 더 눌리지 않게 해요 (두 번 눌림 방지)
+    const again = c && c === H.dwellDone && performance.now() - H.dwellAt < 1200;
+    if (c) { H.drag = { kind: 'press', el: c, x0: x, y0: y, sc: scrollerOf(c), skip: again }; c.classList.add('is-hand-press'); return; }
+    const sc = scrollerOf(t);
+    if (sc) { H.drag = { kind: 'scroll', el: sc, x0: x, y0: y, top: sc.scrollTop }; return; }
+    H.drag = { kind: 'none' };
+  }
+  function drag(x, y) {
+    const g = H.drag; if (!g) return;
+    if (g.kind === 'stage' || g.kind === 'pad') fire(g.el, 'pointermove', x, y);
+    else if (g.kind === 'press' && g.sc && Math.abs(y - g.y0) > 18) {   // 버튼을 집은 채 위아래로 끌면 목록 스크롤
+      g.el.classList.remove('is-hand-press'); Object.assign(g, { kind: 'scroll', el: g.sc, top: g.sc.scrollTop });
+    }
+    if (g.kind === 'scroll') g.el.scrollTop = g.top - (y - g.y0) * 1.4;
+  }
+  function release(x, y, cancel) {
+    const g = H.drag; H.drag = null; if (!g) return;
+    if (g.kind === 'stage' || g.kind === 'pad') {
+      if (cancel && g.kind === 'stage') fire(g.el, 'pointermove', g.x0, g.y0);   // 손이 사라지면 처음 자리로 돌려놓고 놓기 → 접히다 만 종이는 원래대로
+      fire(g.el, 'pointerup', cancel ? g.x0 : x, cancel ? g.y0 : y);
+    } else if (g.kind === 'press') {
+      g.el.classList.remove('is-hand-press');
+      if (!cancel && !g.skip && clickableOf(elAt(x, y)) === g.el) { activate(g.el); H.dwellDone = g.el; }
+    }
+  }
+  function activate(c) {
+    SND.ensure();
+    if (c.matches('input[type="color"]')) { toast('색 고르기 창은 마우스로 열어 주세요. 손으로는 아래 색 버튼을 골라요'); return; }
+    if (c.matches('input, textarea')) { c.focus({ preventScroll: true }); toast('글자는 키보드로 쓰거나, 아래 손글씨 칸에 손으로 써 보세요'); return; }
+    c.click();
+  }
+
+  // 16-5. 매 프레임 — 손 인식 결과를 부드럽게 다듬고 상태를 바꿔요 (3D 그리기와 따로 도는 고리)
+  let last = performance.now();
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(0.1, Math.max(0.001, (now - last) / 1000)); last = now;
+    if (!H.active) return;
+    Tracker.tick(now);
+    const fresh = H.raw && now - H.lastSeen < 220;
+    if (fresh) {
+      if (H.lost > 0.6) { H.fx.reset(); H.fy.reset(); }
+      H.lost = 0;
+      const R = H.raw;
+      H.ratio = R.ratio;
+      // 집기 (히스테리시스 + 연속 프레임)
+      if (!H.pinch) { H.onCnt = R.ratio < PINCH_ON ? H.onCnt + 1 : 0; if (H.onCnt >= HOLD_FR) { H.pinch = true; H.onCnt = 0; } }
+      else { H.offCnt = R.ratio > PINCH_OFF ? H.offCnt + 1 : 0; if (H.offCnt >= HOLD_FR) { H.pinch = false; H.offCnt = 0; } }
+      H.offFor = H.pinch ? 0 : (H.offFor || 0) + dt;   // 손가락을 뗀 지 얼마나 됐는지
+      // 손바닥 (조금 더 길게 확인)
+      if (!H.palm) { H.palmCnt = R.palm ? H.palmCnt + 1 : 0; if (H.palmCnt >= 4) { H.palm = true; H.palmCnt = 0; } }
+      else { H.palmCnt = !R.palm ? H.palmCnt + 1 : 0; if (H.palmCnt >= 4) { H.palm = false; H.palmCnt = 0; H.palmEnd = now; } }
+      // 커서: 펴진 검지 끝 (집는 중에는 엄지 · 검지 사이 — 집는 순간 커서가 튀지 않게)
+      const [vx, vy] = toView(H.pinch || H.drag ? R.mid : R.tip);
+      H.x = H.fx.filter(vx, dt); H.y = H.fy.filter(vy, dt);
+    } else H.lost += dt;
+
+    // 손바닥을 펴면 멈춤 — 끌던 것은 그 자리에 그대로 둬요 (다시 집으면 이어서)
+    H.paused = H.palm && H.lost < LOST_FREEZE;
+    let x = H.x, y = H.y;
+    if (!H.drag && !H.paused) [x, y] = magnet(x, y, now);
+    // 손이 안 보이면: 잠깐은 그대로, 오래 안 보이면 하던 동작 취소
+    if (H.lost > LOST_CANCEL && H.drag) release(x, y, true);
+    const live = H.lost < LOST_FREEZE && !H.paused;
+
+    // 두 손으로 집어 벌리기 → 다 접은 종이 펼치기 / 다시 접기
+    const two = live && H.pinch && H.other && H.other.ratio < PINCH_ON && (S.stage === 'done' || S.stage === 'view');
+    if (two) {
+      const d = Math.hypot(H.raw.mid.x - H.other.mid.x, H.raw.mid.y - H.other.mid.y);
+      if (!H.two) { H.two = { d0: d, done: false }; if (H.drag) release(x, y, true); }
+      else if (!H.two.done && d > H.two.d0 * 1.35 && !S.unfolded) { H.two.done = true; el.unfoldBtn.click(); }
+      else if (!H.two.done && d < H.two.d0 * 0.7 && S.unfolded) { H.two.done = true; el.unfoldBtn.click(); }
+    } else if (H.two && !(H.other && H.other.ratio < PINCH_OFF)) H.two = null;
+
+    // 손가락을 떼는 순간에는 엄지 · 검지 사이 위치가 흔들려요 → 확실히 집고 있을 때의 위치만 써요
+    const firm = H.raw && H.raw.ratio < (PINCH_ON + PINCH_OFF) / 2;
+    if (firm || !H.drag) { H.px = x; H.py = y; }
+    if (live && !H.two) {
+      if (H.pinch && !H.drag) press(x, y);
+      else if (H.pinch && H.drag) { if (firm) drag(x, y); }
+      // 떼기: 잠깐(0.15초) 떨어져 있어야 놓아요. 손바닥을 펴는 중(손가락이 벌어지는 중)이면 놓지 않고 멈춤으로 봐요
+      else if (!H.pinch && H.drag && H.offFor > 0.15 && !(H.raw && H.raw.palm) && now - H.palmEnd > 350) release(H.px, H.py, false);
+      else if (!H.pinch && !H.drag) {
+        // 마우스를 올린 것처럼: 버튼 강조 · 1초 머무르면 누르기
+        const t = elAt(x, y), c = isStage(t) || t === el.pad ? null : clickableOf(t);
+        setHover(c);
+        if (isStage(t)) fire(el.stage, 'pointermove', x, y);
+        if (c && c !== H.dwellDone && !c.matches('input, textarea') && (root.contains(c) || c.closest('.nms-modal'))) {   // 머무르기는 게임 화면 안 + 사이트 공통 팝업(여기까지 할까요?)에서만 (사이트 메뉴는 집어서 눌러요)
+          H.dwell += dt;
+          if (H.dwell >= DWELL) { activate(c); H.dwellDone = c; H.dwellAt = performance.now(); H.dwell = 0; magT = 0; }
+        } else H.dwell = 0;
+      }
+    } else setHover(null);
+
+    // 커서 모양
+    cur.classList.toggle('is-on', H.lost < 0.6);
+    cur.classList.toggle('is-lost', H.lost > LOST_FREEZE);
+    cur.classList.toggle('is-pinch', !!H.drag && !H.paused);
+    cur.classList.toggle('is-paused', H.paused);
+    cur.classList.toggle('is-two', !!H.two);
+    cur.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    cur.style.setProperty('--dw', (H.hover && !H.drag ? Math.min(1, H.dwell / DWELL) : 0).toFixed(3));
+    cur.style.setProperty('--gap', Math.max(0, Math.min(1, (H.ratio - PINCH_ON) / (PINCH_OFF * 1.6 - PINCH_ON))).toFixed(3));
+    const st = !Tracker.on ? 'CAMERA OFF' : !Tracker.ready ? '손 인식 준비 중…' : H.paused ? '손바닥 — 잠깐 멈춤' : H.lost > LOST_FREEZE ? '손을 보여 주세요' : H.two ? '두 손으로 벌리는 중' : H.drag ? '집는 중' : '검지로 가리키기 · 집어서 누르기';
+    if (stEl.textContent !== st) stEl.textContent = st;
+  }
+  requestAnimationFrame(frame);
+
+  const Hand = {
+    start() {
+      Object.assign(H, { active: true, raw: null, lost: 9, pinch: false, palm: false, drag: null, two: null, onCnt: 0, offCnt: 0, palmCnt: 0 });
+      H.fx.reset(); H.fy.reset();
+      camEl.hidden = false; cur.hidden = false; root.classList.add('is-hand');
+      toast('검지로 가리키고, 엄지와 검지를 붙여서 눌러 보세요');
+    },
+    stop() {
+      if (H.drag) release(H.x, H.y, true);
+      setHover(null); H.active = false; camEl.hidden = true; root.classList.remove('is-hand'); cur.className = 'origami__hand';
+    },
+    lostCamera() { if (!H.active) return; Hand.stop(); Tracker.stopCamera(); toast('카메라 연결이 끊어져서 마우스 · 터치로 바꿨어요'); },
+    feed: onResults, get state() { return H; }
+  };
+
+  // 16-6. 시작 선택창(사이트 공통 · js/game-common.js 3번 구역)에서 "캠 켜고 하기" → 숨은 #orCamOn 버튼이 눌려요
+  //       → 카메라 권한 → 손 인식 불러오기 → 시작.  "캠 없이 하기"는 지금처럼 마우스 · 터치로 해요
+  let busy = false;
+  async function go() {
+    if (busy) return; busy = true; SND.ensure();
+    camBox.hidden = false; camAllow.hidden = true;
+    camMsg.textContent = '카메라 권한을 요청하는 중… 브라우저 창에서 ‘허용’을 눌러 주세요.';
+    try { await Tracker.startCamera(); } catch (e) { Tracker.stopCamera(); return fail(e); }
+    camMsg.textContent = '카메라 연결 완료! 손 인식 프로그램을 불러오는 중… (처음 한 번은 몇 초 걸려요)';
+    try { await Tracker.load(); } catch (e) { Tracker.stopCamera(); return fail(e); }
+    busy = false; camBox.hidden = true; Hand.start();
+  }
+  function fail(e) { busy = false; camAllow.hidden = false; camMsg.textContent = Tracker.explain(e); }
+  $('orCamOn').addEventListener('click', go);
+  camAllow.addEventListener('click', go);
+  $('orCamBack').addEventListener('click', () => { camBox.hidden = true; Tracker.close(); toast('캠 없이 마우스 · 터치로 접어요'); });
+  $('orCamOff').addEventListener('click', () => { Hand.stop(); Tracker.close(); toast('캠을 끄고 마우스 · 터치로 바꿨어요'); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden && H.drag) release(H.x, H.y, true); });
+  window.addEventListener('pagehide', () => Tracker.close());
+  if (window.__or) window.__or.hand = { Hand, Tracker, H, start: () => { camEl.hidden = false; Hand.start(); } };
+})();
+
   </script>
 </body>
 </html>
