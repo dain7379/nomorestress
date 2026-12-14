@@ -1,0 +1,79 @@
+/* =========================================================
+   SUNPLEWE — 공통 스타일 (index · analyze · solution · chart 네 페이지가 같이 써요)
+   글꼴 · 색 토큰 · 기본값 · 상단바 · 푸터. 페이지 전용 스타일은 home.css · analyze.css · solution.css · chart.css
+   ========================================================= */
+
+/* 옥단단 — 한글 11,172자 전체 포함 (assets/fonts) */
+@font-face{
+  font-family:'OkDanDan';
+  src:url('../assets/fonts/OkDanDan.woff2') format('woff2');
+  font-weight:100 900; font-style:normal; font-display:block;
+}
+
+/* =========================================================
+   DESIGN TOKENS
+   ========================================================= */
+:root{
+  --bg:#F3F1E9;      /* 상단 바 · 서브바 (크림) */
+  --panel:#F5F5F5;   /* 콘텐츠 영역 (라이트 그레이) */
+  --ink:#393344;
+  --lav:#B4A5D3;
+  --lav-d:#A99ECF;   /* 캘린더 · 스트레스 높음 */
+  --lav-l:#C9C0DA;   /* 캘린더 · 스트레스 보통 */
+  --lime:#BEF05F;
+  --gray:#DAD9D9;
+  --muted:#8B8693;
+  --white:#FFFFFF;
+  --lv-low:#BEF05F;
+  --lv-mod:#CFC5E3;
+  --lv-high:#9C8CCB;
+  --lv-vhigh:#393344;
+  --nav-h:8rem;
+  --pad-l:4.8rem;     /* 오른쪽 콘텐츠 좌측 여백 */
+  --pad-r:6rem;       /* 오른쪽 콘텐츠 우측 여백 */
+  --line:1px solid var(--ink);
+  --dash:1px dashed var(--ink);   /* 같은 섹션 안의 구분선 */
+  --ok:'OkDanDan','Pretendard Variable',Pretendard,sans-serif;
+  --pre:'Pretendard Variable',Pretendard,-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',sans-serif;
+  --ease:cubic-bezier(.22,.8,.24,1);
+  --spring:cubic-bezier(.34,1.45,.64,1);
+}
+/* 1920px 기준 1rem = 10px. 화면 너비에 비례해 전체 밀도를 유지 */
+html{font-size:clamp(6px, calc(100vw / 192), 12px);-webkit-text-size-adjust:100%}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--panel);color:var(--ink);font-family:var(--pre);font-size:1.7rem;line-height:1.6;overflow:hidden;-webkit-font-smoothing:antialiased;word-break:keep-all}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+b,strong{font-weight:700}
+.ok{font-family:var(--ok);font-weight:700}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+/* =========================================================
+   NAV
+   ========================================================= */
+.nav{position:fixed;inset:0 0 auto 0;height:var(--nav-h);z-index:50;background:var(--bg);border-bottom:var(--line);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 6rem}
+.logo{justify-self:start;display:flex;align-items:center;height:4.4rem;font-family:var(--ok);font-size:2.2rem;line-height:1;letter-spacing:0.08em;color:var(--ink);text-decoration:none;padding-top:0.2rem}
+.gnb{display:flex;align-items:center;gap:1.2rem}
+.gnb a{display:flex;align-items:center;justify-content:center;width:15.6rem;height:4.4rem;font-size:2rem;font-weight:500;line-height:1;letter-spacing:0.01em;color:var(--ink);text-decoration:none;border-radius:99rem;transition:background .2s,color .2s}
+.gnb a:hover{background:rgba(57,51,68,.08)}
+.gnb a[aria-current="page"]{background:var(--ink);color:var(--bg)}
+.login{justify-self:end;display:flex;align-items:center;gap:1.2rem;height:4.4rem;font-size:2rem;font-weight:500;line-height:1;padding:0 1.4rem;margin-right:-1.4rem;border-radius:99rem;transition:background .2s;text-decoration:none;color:var(--ink)}
+.login svg{width:2.6rem;height:2.6rem;flex:none}
+.login:hover{background:var(--lime)}
+
+/* 페이지 맨 아래 푸터 (SOLUTION · CHART) */
+.foot{margin-top:auto;background:var(--ink);color:var(--bg);padding:3rem var(--pad-r) 3.2rem var(--pad-l);text-align:right;font-size:1.3rem;line-height:1.6}
+
+/* ---------- RESPONSIVE (공통) ---------- */
+@media (max-width:1000px){
+  html{font-size:clamp(7px, calc(100vw / 54), 10px)}
+  body{overflow:auto}
+  .nav{padding:0 2.4rem;grid-template-columns:auto 1fr auto;gap:1rem}
+  .gnb{justify-content:center;gap:0.2rem}
+  .gnb a{width:auto;height:3.6rem;font-size:1.4rem;padding:0 1rem}
+  .login{font-size:0;gap:0}
+  .logo{font-size:1.5rem}
+  :root{--pad-l:2.4rem;--pad-r:2.4rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01s!important;animation:none!important}
+}

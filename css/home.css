@@ -1,0 +1,47 @@
+/* =========================================================
+   HOME (index.html) — 인트로 영상 → NO MORE STRESS 타이틀
+   common.css 다음에 불러와요
+   ========================================================= */
+
+/* =========================================================
+   HOME : 인트로 영상 → 타이틀
+   ========================================================= */
+.home{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:45;background:var(--bg);overflow:hidden}
+body[data-page="home"]{overflow:hidden}
+.intro{position:absolute;inset:0;z-index:2;background:#F4ECEB;transition:opacity .9s var(--ease)}
+.intro video{display:block;width:100%;height:100%;object-fit:cover}
+.intro.done{opacity:0;pointer-events:none}
+.skip{position:absolute;left:6rem;bottom:8rem;font-size:1.9rem;font-weight:500;letter-spacing:.02em;color:#8B8693;padding:0.6rem 1rem;margin-left:-1rem;border-radius:99rem;transition:color .2s,background .2s}
+.sound{position:absolute;right:6rem;bottom:8rem;display:flex;align-items:center;gap:0.8rem;font-size:1.7rem;font-weight:600;color:var(--ink);background:rgba(255,255,255,.75);border:var(--line);border-radius:99rem;padding:0.9rem 1.8rem 0.9rem 1.4rem;transition:background .2s;animation:soundPulse 1.8s ease-in-out infinite}
+.sound:hover{background:var(--lime)}
+.sound svg{width:2.4rem;height:2.4rem}
+.sound svg path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sound svg path:first-child{fill:var(--ink)}
+.sound .w{display:none}
+@keyframes soundPulse{50%{box-shadow:0 0 0 0.6rem rgba(190,240,95,.55)}}
+.skip:hover{color:var(--ink);background:rgba(255,255,255,.6)}
+.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem 0 4rem}
+.t-head{display:flex;flex-direction:column;align-items:center;font-family:var(--ok);font-weight:700;text-align:center;color:var(--ink);line-height:.86}
+.t-head span{display:block;white-space:nowrap}
+.t-1{font-size:var(--t1-fs,8.4rem);letter-spacing:0.06em;margin-right:-0.06em}
+.t-2{font-size:14rem;letter-spacing:0.02em;margin-right:-0.02em;margin-top:1.4rem}
+.start{margin-top:4.4rem;min-width:18.8rem;height:6.6rem;padding:0 3.4rem;border-radius:0.8rem;background:var(--ink);color:var(--bg);font-size:3.2rem;font-weight:700;letter-spacing:.04em;transition:transform .3s var(--spring),background .2s}
+.start:hover{transform:translateY(-0.3rem) scale(1.03);background:#2A2533}
+.t-art{position:relative;margin-top:4.8rem}
+.t-art::after{content:"";position:absolute;left:12%;right:12%;bottom:-1.6rem;height:4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.18),rgba(57,51,68,0));z-index:-1}
+.t-chars{display:block;width:118rem;max-width:90vw;height:auto;max-height:calc(100vh - var(--nav-h) - 52rem);object-fit:contain}
+/* 타이틀 페이드 인 */
+.title>*{opacity:0;transform:translateY(2rem);transition:opacity .9s var(--ease),transform .9s var(--ease)}
+.title.show>*{opacity:1;transform:none}
+.title.show>:nth-child(2){transition-delay:.2s}
+.title.show>:nth-child(3){transition-delay:.4s}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:1000px){
+  .skip{left:2.4rem;bottom:4rem}
+  .sound{right:2.4rem;bottom:4rem}
+  .t-1{font-size:var(--t1-fs,6rem)}
+  .t-2{font-size:10rem;margin-top:1rem}
+  .t-chars{max-width:96vw}
+  .t-chars{max-height:calc(100vh - var(--nav-h) - 40rem)}
+}

@@ -1,0 +1,76 @@
+/* =========================================================
+   SOLUTION (solution.html) — 스트레스 분석 결과 · 추천 해소 유형
+   유형별로 내용 · 캐릭터가 바뀌어요. common.css 다음에 불러와요
+   ========================================================= */
+
+/* =========================================================
+   ANALYZE : 스트레스 분석 결과 (유형별로 내용 · 캐릭터가 바뀜)
+   ========================================================= */
+.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--panel);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
+body[data-page="solution"]{overflow:hidden}
+.ar-hero{position:relative;height:44.1rem;border-bottom:var(--line)}
+.ar-hero-char{position:absolute;left:40rem;top:3.5rem;width:64rem;height:36rem}
+.ar-hero-char img{display:block;width:100%;height:100%;object-fit:contain}
+.ar-hero-3d{position:absolute;inset:-2rem 0 -1rem;display:none}
+.ar-hero-3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.ar-hero-char.no-gif img{display:none}
+.ar-hero-char.no-gif .ar-hero-3d{display:block}
+.ar-hero-text{position:absolute;left:97rem;top:15rem}
+.ar-who{font-family:var(--ok);font-weight:700;font-size:5.2rem;line-height:1.1;color:var(--ink);letter-spacing:.01em}
+.ar-type-line{display:flex;align-items:flex-end;gap:3.2rem;margin-top:1.8rem}
+.ar-type{font-family:var(--ok);font-weight:700;font-size:10.8rem;line-height:1;color:var(--ink);letter-spacing:-.01em;text-shadow:-0.4rem 0.6rem 0 var(--lime)}
+.ar-ip{font-family:var(--ok);font-weight:700;font-size:5.2rem;line-height:1;color:var(--ink);padding-bottom:0.8rem}
+.ar-details{display:grid;grid-template-columns:85.5rem 1fr;row-gap:8.8rem;padding:8rem 12rem 9rem 18.7rem;border-bottom:var(--line)}
+.ar-item h3{display:flex;align-items:center;gap:1.7rem;font-family:var(--ok);font-weight:700;font-size:2.7rem;line-height:1;letter-spacing:.05em;color:var(--ink)}
+.ar-item h3 b{flex:none;width:5.4rem;height:5.4rem;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:2rem;letter-spacing:.02em;padding-top:0.2rem}
+.ar-item h4{margin:2.2rem 0 0 7.1rem;font-size:max(16px,2.3rem);font-weight:700;line-height:1.4;color:var(--ink);letter-spacing:-.01em}
+.ar-item p{margin:1.2rem 0 0 7.1rem;max-width:66rem;font-size:max(14px,1.85rem);line-height:1.55;color:#5A5660;white-space:pre-line}
+.ar-rec{position:relative;overflow:hidden;min-height:65.1rem;padding:6.8rem 0 7.2rem}
+.ar-rec-inner{position:relative;z-index:2;text-align:center;width:82rem;margin:0 auto}
+.ar-rec-label{font-family:var(--ok);font-weight:700;font-size:2.1rem;letter-spacing:.06em;color:var(--ink)}
+.ar-rec-name{margin-top:3.4rem;font-family:var(--ok);font-weight:700;font-size:11.6rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.4rem 0.7rem 0 var(--lime)}
+.ar-rec-title{margin-top:5.8rem;font-size:max(17px,2.5rem);font-weight:700;color:var(--ink)}
+.ar-rec-lead{margin-top:1.2rem;font-size:max(15px,2.1rem);color:var(--ink)}
+.ar-rec-body{margin-top:4rem;font-size:max(14px,1.75rem);line-height:1.5;color:#5A5660;white-space:pre-line}
+.ar-cta{display:inline-flex;align-items:center;justify-content:center;gap:1.8rem;margin-top:5.6rem;width:46.2rem;height:8.6rem;border-radius:2.2rem;background:var(--lime);border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--ok);font-weight:700;font-size:2.1rem;letter-spacing:.02em;transition:filter .2s,transform .2s}
+.ar-cta svg{width:3.2rem;height:1.4rem;transition:transform .2s}
+.ar-cta svg path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ar-cta:hover{filter:brightness(1.05);transform:translateY(-2px)}
+.ar-cta:hover svg{transform:translateX(4px)}
+.ar-char{position:absolute;z-index:1;pointer-events:none;width:56rem;height:60rem}
+.ar-char canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+.ar-char.ar-l{left:-15rem;top:7rem}
+.ar-char.ar-r{right:-14rem;top:20.5rem}
+.ar-bubble{position:absolute;z-index:2;left:141rem;top:16rem;width:27rem;height:20rem;display:grid;place-items:center}
+.ar-bubble img{display:block;width:100%;height:100%;object-fit:contain}
+.ar-bubble:empty{display:none}
+.ar-reveal{opacity:0;transform:translateY(2.4rem);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+.ar-reveal.in{opacity:1;transform:none}
+.ar-char{opacity:0;transform:translateY(9rem);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.9,.25,1)}
+.ar-char.ar-r{transition-delay:.15s}
+.ar-char.in{opacity:1;transform:none}
+.ar-bubble{opacity:0;transform:scale(.6);transition:opacity .5s ease .7s,transform .6s cubic-bezier(.3,1.5,.5,1) .7s}
+.ar-bubble.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){.ar-reveal,.ar-char,.ar-bubble{transition:none;opacity:1;transform:none}}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:1000px){
+  .ar-hero{height:auto;padding:2.4rem 2rem 3.6rem;display:flex;flex-direction:column;align-items:center}
+  .ar-hero-char{position:relative;left:auto;top:auto;width:min(92vw,520px);height:calc(min(92vw,520px) * .5625)}
+  .ar-hero-text{position:relative;left:auto;top:auto;text-align:center}
+  .ar-who{font-size:3rem}
+  .ar-type-line{justify-content:center;gap:1.2rem;margin-top:1rem}
+  .ar-type{font-size:clamp(48px,13vw,72px);text-shadow:-3px 4px 0 var(--lime)}
+  .ar-ip{font-size:3rem;padding-bottom:0.4rem}
+  .ar-details{grid-template-columns:1fr;row-gap:4.4rem;padding:4.4rem 2.2rem 5.2rem}
+  .ar-item h3{font-size:2rem;gap:1.2rem}.ar-item h3 b{width:4.2rem;height:4.2rem;font-size:1.6rem}
+  .ar-item h4{margin:1.6rem 0 0 5.4rem}.ar-item p{margin:1rem 0 0 5.4rem;max-width:none}
+  .ar-rec{padding:4.8rem 0 min(62vw,300px)}
+  .ar-rec-inner{width:auto;padding:0 2.2rem}
+  .ar-rec-name{font-size:clamp(56px,16vw,84px);margin-top:2rem;text-shadow:-3px 5px 0 var(--lime)}
+  .ar-rec-title{margin-top:3.4rem}.ar-rec-body{margin-top:2.6rem}
+  .ar-cta{width:min(100%,380px);height:64px;border-radius:18px;font-size:16px;margin-top:3.6rem;gap:1.2rem}
+  .ar-char{top:auto!important;bottom:-6vw;width:min(52vw,280px);height:min(56vw,300px)}
+  .ar-char.ar-l{left:-14vw}.ar-char.ar-r{right:-12vw;bottom:-14vw}
+  .ar-bubble{display:none}
+}

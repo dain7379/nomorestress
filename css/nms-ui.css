@@ -1,0 +1,96 @@
+/* =============================================================
+   NO MORE STRESS — 게임 오른쪽 아래 MENU 디자인 (감각 게임 공통)
+   -------------------------------------------------------------
+   목차
+   1. 공통 MENU (오른쪽 아래 MENU 탭 · 위로 펼쳐지는 설정 패널)
+   ※ 물건 부수기 등 SMASH 게임에 들어 있는 MENU 와 같은 디자인이에요.
+   ※ 게임마다 다른 조정은 css/game-이름.css 맨 아래 'MENU' 구역에 있어요.
+   ============================================================= */
+
+/* ---------- 1. 공통 MENU ---------- */
+/* ==========================================================================
+   NO MORE STRESS — 공통 게임 UI (모든 게임 페이지 동일)
+   ① 오른쪽 상단: 캐릭터 아이콘 예정 영역 — 지금은 완전히 비워 둔 안전 영역(Safe Area)
+   ② 오른쪽 하단: 화면 아래 가장자리에 붙은 MENU 탭 → 탭과 이어진 설정 패널이 위로 펼쳐짐
+   ========================================================================== */
+:root{
+  --nmsm-ink:#3A3345; --nmsm-bg:#F2F0E8; --nmsm-lime:#BDF162; --nmsm-lav:#ACA0CC; --nmsm-line:#D9D5DE;
+  --nmsm-top:60px;            /* 헤더 아래 시작 위치 (JS가 실제 헤더 높이로 갱신) */
+  --nmsm-gap:16px;            /* 화면 가장자리 여백 */
+  /* 오른쪽 상단 안전 영역 (추후 캐릭터 아이콘 자리) */
+  --nmsm-av:56px;                                                     /* 아이콘 예정 크기 */
+  --nmsm-safe-w:var(--nms-reserve,calc(var(--nmsm-av) + var(--nmsm-gap) * 2));   /* 스트레스 게이지 크기만큼 */
+  --nmsm-safe-h:var(--nms-reserve-h,calc(var(--nmsm-av) + 44px));                           /* 아이콘 + 아래 여유 */
+  --nmsm-safe-bottom:calc(var(--nmsm-top) + var(--nmsm-safe-h));        /* 안전 영역이 끝나는 y */
+  --nmsm-dock-space:var(--nmsm-safe-w);                                /* 게임 HUD가 피해야 하는 오른쪽 폭 */
+  /* 하단 MENU 탭 */
+  --nmsm-tab-h:50px;
+  --nmsm-cz-w:min(400px,calc(100vw - var(--nmsm-gap) * 2));
+  /* 메뉴 최대 높이 = 화면 높이 − (헤더 + 상단 안전 영역) − 하단 버튼 높이 − 여백 */
+  --nmsm-cz-max:calc(100vh - var(--nmsm-safe-bottom) - var(--nmsm-tab-h) - 14px);
+  --nmsm-font:var(--font-display,"OkDanDan"),sans-serif;
+  --nmsm-body:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;
+}
+@supports (height:100dvh){ :root{ --nmsm-cz-max:calc(100dvh - var(--nmsm-safe-bottom) - var(--nmsm-tab-h) - 14px) } }
+@media (max-width:700px){ :root{ --nmsm-av:46px; --nmsm-gap:12px; --nmsm-tab-h:46px } }
+
+.nms-gui{position:fixed;inset:0;z-index:9990;pointer-events:none;font-family:var(--nmsm-body);color:var(--nmsm-ink)}
+.nms-gui :where(*):not(.nms-sec-b *){box-sizing:border-box}
+.nms-gui :where(.nms-cz-btn,.nms-proxy){font:inherit;color:inherit;cursor:pointer}
+.nms-gui :focus-visible{outline:3px solid var(--nmsm-lav);outline-offset:2px}
+
+/* ---------- ① 오른쪽 상단 안전 영역: 아무것도 그리지 않음 (자리만 확보) ---------- */
+.nms-safe{position:absolute;top:var(--nmsm-top);right:0;width:var(--nmsm-safe-w);height:var(--nmsm-safe-h);pointer-events:none;visibility:hidden}
+
+/* ---------- ② 하단 MENU: 탭 + 위로 펼쳐지는 패널 = 하나의 서랍 ---------- */
+.nms-cz{position:absolute;right:var(--nmsm-gap);bottom:0;pointer-events:auto;
+  width:170px;display:flex;flex-direction:column;
+  background:var(--nmsm-bg);border:2px solid var(--nmsm-ink);border-bottom:0;border-radius:18px 18px 0 0;
+  box-shadow:0 -6px 22px rgba(58,51,69,.10);overflow:hidden;
+  transition:width .32s cubic-bezier(.2,.8,.2,1),border-radius .32s}
+.nms-gui[data-open="cz"] .nms-cz{width:var(--nmsm-cz-w);border-radius:22px 22px 0 0}
+
+/* 펼쳐지는 부분: 높이 0 → 내용 높이(최대 --nmsm-cz-max) */
+.nms-cz-panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .34s cubic-bezier(.2,.8,.2,1)}
+.nms-gui[data-open="cz"] .nms-cz-panel{grid-template-rows:1fr}
+.nms-cz-in{min-height:0;overflow:hidden;display:flex;flex-direction:column;max-height:var(--nmsm-cz-max);
+  opacity:0;transition:opacity .2s ease}
+.nms-gui[data-open="cz"] .nms-cz-in{opacity:1;transition:opacity .25s ease .08s}
+.nms-cz-h{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 16px 10px}
+.nms-cz-h b{font-family:var(--nmsm-font);font-weight:400;font-size:15px;letter-spacing:.08em;line-height:1}
+.nms-cz-h small{font-size:11.5px;color:#6F6977}
+.nms-cz-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:0 6px 6px}
+
+/* 탭(버튼): 화면 아래에 붙어 있음 */
+.nms-cz-btn{flex:none;height:var(--nmsm-tab-h);width:100%;padding:0 16px;border:0;background:var(--nmsm-bg);
+  display:flex;align-items:center;gap:10px;font-family:var(--nmsm-font)!important;font-size:13px;letter-spacing:.12em;
+  transition:background .2s}
+.nms-cz-btn .ic{width:28px;height:28px;flex:none;border-radius:50%;background:var(--nmsm-lime);border:1.5px solid var(--nmsm-ink);display:grid;place-items:center}
+.nms-cz-btn .ic svg{width:15px;height:15px}
+.nms-cz-btn .lb{flex:1;text-align:left}
+.nms-cz-btn .chev{width:14px;height:14px;transition:transform .3s}
+.nms-cz-btn:hover{background:#ebe8de}
+.nms-gui[data-open="cz"] .nms-cz-btn{border-top:1.5px solid var(--nmsm-ink);background:var(--nmsm-lime)}
+.nms-gui[data-open="cz"] .nms-cz-btn .ic{background:var(--nmsm-bg)}
+.nms-gui[data-open="cz"] .nms-cz-btn .chev{transform:rotate(180deg)}
+
+/* 설정 섹션 */
+.nms-sec{margin:0 0 6px;padding:12px 12px 13px;border-radius:14px;background:#fff;border:1.5px solid var(--nmsm-line)}
+.nms-sec[hidden]{display:none}
+.nms-sec-h{margin:0 0 9px;display:flex;align-items:center;gap:7px;font-family:var(--nmsm-font);font-weight:400;font-size:12px;letter-spacing:.12em;color:#6F6977}
+.nms-sec-h::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--nmsm-lav)}
+.nms-sec-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* 원래 화면 위에 떠 있던 설정 요소를 메뉴 안에서는 일반 흐름으로 */
+.nms-sec-b > *{position:static!important;inset:auto!important;transform:none!important;margin:0!important;max-width:100%}
+.nms-empty{margin:0 0 6px;padding:18px 14px;font-size:13px;color:#8b8592;text-align:center}
+.nms-proxy{height:36px;padding:0 14px;border-radius:99px;border:1.5px solid var(--nmsm-ink);background:#fff;font-family:var(--nmsm-font)!important;font-size:12px;letter-spacing:.1em}
+.nms-proxy[aria-pressed="true"]{background:var(--nmsm-lime)}
+/* 타이틀 화면: 탭을 아래로 내려 숨김 */
+.nms-cz{transition:width .32s cubic-bezier(.2,.8,.2,1),border-radius .32s,transform .35s cubic-bezier(.2,.8,.2,1),opacity .25s,visibility 0s}
+.nms-gui.nms-hide .nms-cz{transform:translateY(110%);opacity:0;visibility:hidden;pointer-events:none;
+  transition:transform .3s ease,opacity .2s,visibility 0s linear .3s}
+@media (max-width:700px){
+  .nms-cz{width:150px}
+  .nms-cz-btn{padding:0 12px;font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){.nms-cz,.nms-cz-panel,.nms-cz-in,.nms-cz-btn .chev{transition:none!important}}
