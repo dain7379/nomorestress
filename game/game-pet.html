@@ -405,6 +405,7 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
 .game-pet .nms-camdock.is-folded { height: auto !important; aspect-ratio: auto !important; overflow: visible !important; }
 @media (max-width: 860px) { .game-pet .nms-camfold { padding: 5px 8px; font-size: 10px; } }
 .game-pet #btnCamView { display: none !important; }   /* 예전 '미리보기 숨기기' 버튼은 접기 버튼이 대신해요 */
+.game-pet .pt__hand { visibility: hidden; }   /* 예전 동그라미 커서는 3D 손 커서가 대신해요 (위치 계산은 그대로) */
   </style>
 </head>
 <body>
@@ -580,6 +581,7 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
     </div>
   </main>
 
+  <script src="../js/nms-hand.js"></script>   <!-- 3D 손 커서 (웹캠 모드 공통) — 게임 스크립트보다 먼저 -->
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- 3D 프로그램 (Three.js r158) — 다른 3D 게임과 같은 버전 · 파일 지문 확인 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
@@ -2772,6 +2774,7 @@ function loseHand() {
   setTouch(false); hover.on = false;
   stroke.zone = null;                 // 마지막 손 위치로 계속 쓰다듬어지지 않게
   handEl.classList.add('is-lost');
+  if (window.NMSHand) NMSHand.hide(0);
   if (CAM.on) showModeText();
 }
 function setTouch(on) {
@@ -2865,6 +2868,13 @@ function camFrame(dt) {
   handEl.classList.toggle('is-fist', h.mode === 'fist');
   handEl.style.setProperty('--r', Math.round(h.r) + 'px');
   handEl.style.transform = `translate(${h.dx.toFixed(1)}px, ${h.dy.toFixed(1)}px)`;
+  // 3D 손 커서 (js/nms-hand.js): 실제로 쓰다듬고 집는 좌표(h.x, h.y)에 손 그림의 기준점을 맞춰요
+  //   검지 = 기본(닿으면 누르기) · 손바닥 = 쓰다듬기 · 집기 = 집기(간식 · 똥을 들고 있으면 잡고 이동) · 주먹 = 잡기 · 펴서 놓으면 놓기
+  if (window.NMSHand) {
+    const sr = stageEl.getBoundingClientRect();
+    NMSHand.update(0, { x: sr.left + h.x, y: sr.top + h.y, anchor: h.mode === 'palm' ? 'palm' : 'tip',
+      pose: h.mode === 'pinch' ? (CAM.holding ? 'grab' : 'pinch') : h.mode === 'palm' ? 'pet' : h.mode === 'fist' ? 'grab' : h.touch ? 'press' : 'point' });
+  }
   // 동물이 손 쪽을 봐요 (9번 구역의 pointer 를 손 위치로)
   const W = stageEl.clientWidth, H = stageEl.clientHeight;
   pointer.ndc.set(h.dx / W * 2 - 1, -(h.dy / H) * 2 + 1);

@@ -807,6 +807,7 @@ body.nmsm-on .slime .slime__layout{grid-template-columns:minmax(0,1fr)}   /* 꾸
     </div>
   </main>
 
+  <script src="../js/nms-hand.js"></script>   <!-- 3D 손 커서 (웹캠 모드 공통) — 게임 스크립트보다 먼저 -->
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- 3D 그림 라이브러리 Three.js (버전 0.149.0 고정 + 파일 지문 확인) -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js" integrity="sha384-RRHfJ6w1mTlKUBMYT/hvnRiOzEB/vyRV3DrQOseb6oYfvaZSfdd0byS4bHps0k2R" crossorigin="anonymous"></script>
@@ -3970,6 +3971,7 @@ function arStop() {
   if (arEl.video) arEl.video.srcObject = null;
   arApplyMode(false);
   arSync();
+  if (window.NMSHand) NMSHand.hideAll();   // 3D 손 커서도 숨겨요
 }
 // 캠을 켜고 끌 때: 게임 화면은 그대로, 아래 안내만 손 / 마우스용으로 바꿔요
 function arApplyMode(on) {
@@ -4217,6 +4219,7 @@ function arDrawLayer(now) {
     ARCFG.FINGERS.forEach(ti => {
       const t = h.tips[ti];
       if (!t || !t.p || !t.ext) return;
+      if (ti === 8 && window.NMSHand) return;   // 검지 끝은 3D 손 커서가 보여요 (다른 손가락 끝은 작은 동그라미)
       const p = { x: t.p.x + ox, y: t.p.y + oy };
       const c = AR.contacts.get(h.id + ':' + ti);
       if (c) arDot(ctx, p, 7, 1, true);            // 닿아 있어요
@@ -4242,6 +4245,23 @@ function arDrawPip(now) {
     const touching = [...AR.contacts.values()].some(c => c.hand === hd);
     g.strokeStyle = touching ? COLOR_ACCENT : COLOR_BG;
     g.beginPath(); AR_LINKS.forEach(([a, b]) => { g.moveTo(P[a].x, P[a].y); g.lineTo(P[b].x, P[b].y); }); g.stroke();
+  });
+}
+// 3D 손 커서 (js/nms-hand.js): 손마다 하나씩, 검지 끝 좌표에 손 그림의 기준점을 맞춰요 (양손이면 왼쪽 손은 좌우를 뒤집어요)
+//   검지 = 기본 · 손가락이 닿으면 누르기 · 닿은 채 끌면(늘리기 · 이동) 잡고 이동 · 손을 펴면 쓰다듬기 · 주먹 = 잡기 · 떼면 놓기
+function arHandCursor(now) {
+  if (!window.NMSHand) return;
+  if (!AR.on) { NMSHand.hideAll(); return; }
+  const r = renderer.domElement.getBoundingClientRect();
+  const live = AR.hands.filter(h => now - h.seenT <= ARCFG.LOST_MS && h.tips[8] && h.tips[8].p);
+  [0, 1].forEach(i => {
+    const h = live[i];
+    if (!h) { NMSHand.hide(i); return; }
+    const t = h.tips[8], cs = [...AR.contacts.values()].filter(c => c.hand === h);
+    const ext = ARCFG.FINGERS.filter(ti => h.tips[ti] && h.tips[ti].ext).length;
+    const pose = cs.some(c => c.mode !== 'press') ? 'grab' : cs.length ? 'press' : ext >= 3 ? 'pet' : !t.ext && ext === 0 ? 'grab' : 'point';
+    NMSHand.update(i, { x: r.left + t.p.x, y: r.top + t.p.y, pose, anchor: 'tip',
+      flip: live.length > 1 && h.pts[0].x < live[1 - i].pts[0].x });
   });
 }
 function arDot(ctx, p, r, a, fill) {
@@ -4306,6 +4326,7 @@ function arFrame(now) {
   if (!AR.on) return;
   arDetect(now);
   arDrawLayer(now);
+  arHandCursor(now);   // 3D 손 커서
   arDrawPip(now);
   // 손 인식이 아예 멈췄을 때(영상이 끊김 등)도 닿아 있던 손가락을 부드럽게 놓아요
   AR.hands.forEach(h => { if (now - h.seenT > ARCFG.LOST_MS * 3) arReleaseHand(h, true); });

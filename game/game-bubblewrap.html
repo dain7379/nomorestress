@@ -556,6 +556,7 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
     </div>
   </main>
 
+  <script src="../js/nms-hand.js"></script>   <!-- 3D 손 커서 (웹캠 모드 공통) — 게임 스크립트보다 먼저 -->
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- 3D 프로그램 (Three.js r158) — 버전 고정 + 파일 지문 확인 -->
   <script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js" integrity="sha384-5UGTcMIxVUKFeJH0zOS3lqMAZNBG+fCXJbi3UglUq6ABO4MQJu6rxNa+MPP+qtwq" crossorigin="anonymous"></script>
@@ -1823,6 +1824,26 @@ function onGameResult(result) {
     if (camEl.toast.hidden === !!tip) camEl.toast.hidden = !tip;
   }
 
+  /* 11-9-0 3D 손 커서 (js/nms-hand.js) — 손 인식 좌표(검지 끝 · 쓸 때는 손바닥)에 손 그림의 기준점을 맞춰요
+     검지 = 기본 · 콕 누르기 = 누르기 · 주먹 = 잡기 · 손바닥 쓸기 / 편 손 = 쓰다듬기 · 주먹을 펴면 놓기 */
+  function camHandCursor(now) {
+    if (!window.NMSHand) return;
+    if (mode !== 'webcam' || !CAM.playing) { NMSHand.hideAll(); return; }
+    const r = play.getBoundingClientRect();
+    const live = CAM.hands.filter(h => h.tip && now - h.seenT <= CAMCFG.LOST_MS);
+    [0, 1].forEach(i => {
+      const h = live[i];
+      if (!h) { NMSHand.hide(i); return; }
+      const open = !h.fist && (h.swiping || h.pose === 'open');
+      const p = open ? h.palm : h.tip;
+      NMSHand.update(i, {
+        x: r.left + p.x, y: r.top + p.y,
+        flip: live.length > 1 && h.wrist.x < live[1 - i].wrist.x,
+        pose: h.fist ? 'grab' : open ? 'pet' : h.pulse > 0.5 ? 'press' : 'point'
+      });
+    });
+  }
+
   /* 11-9 그리기 */
   const darkBg = () => S.bg === 'black' || S.bg === 'image';
   const trailColor = a => darkBg() ? 'rgba(255,255,255,' + a + ')' : 'rgba(172,160,204,' + a + ')';
@@ -1850,19 +1871,16 @@ function onGameResult(result) {
         c.fillStyle = 'rgba(189,241,98,' + (0.12 * k) + ')';
         c.beginPath(); c.arc(h.palm.x, h.palm.y, R, 0, Math.PI * 2); c.fill(); c.stroke();
         c.setLineDash([]);
-        drawBall(c, h.palm.x, h.palm.y, Math.max(7, G.r * 0.3) * (1 - 0.15 * k));
+        // 가운데 구슬 대신 3D 손 커서(잡기 모양)가 보여요
       } else {
         // 검지 커서: 작은 3D 구슬 + 링 (누르면 링이 좁아지며 반짝)
         const rr = Math.min(11, Math.max(7, G.r * 0.28));
         if (h.swiping) { c.strokeStyle = trailColor(0.6); c.lineWidth = 2; c.beginPath(); c.arc(h.palm.x, h.palm.y, Math.max(G.r * 1.15, h.size * 0.5), 0, Math.PI * 2); c.stroke(); }
-        c.strokeStyle = darkBg() ? 'rgba(255,255,255,0.85)' : 'rgba(58,51,69,0.7)';
-        c.lineWidth = 1.5;
-        c.beginPath(); c.arc(h.disp.x, h.disp.y, rr * (2.2 - 0.9 * h.pulse), 0, Math.PI * 2); c.stroke();
+        // 검지 커서(구슬 · 고리)는 3D 손 커서가 대신해요. 누를 때 퍼지는 연두색 고리만 그려요
         if (h.pulse > 0) {
           c.strokeStyle = 'rgba(189,241,98,' + h.pulse + ')'; c.lineWidth = 3;
           c.beginPath(); c.arc(h.disp.x, h.disp.y, rr * (2.2 + 2.5 * (1 - h.pulse)), 0, Math.PI * 2); c.stroke();
         }
-        drawBall(c, h.disp.x, h.disp.y, rr);
       }
       if (h.cool > 0) { c.globalAlpha = h.cool * h.alpha; c.fillStyle = darkBg() ? '#fff' : '#3A3345'; c.font = '600 11px Pretendard, sans-serif'; c.textAlign = 'center'; c.fillText('잠깐 쉬는 중', h.palm.x, h.palm.y - fistRadius(h) - 8); }
       c.globalAlpha = 1;
@@ -2061,6 +2079,7 @@ function onGameResult(result) {
     // 손 인식 · 손동작
     camTick(now);
     camFrame(dt, now);
+    camHandCursor(now);                  // 3D 손 커서
     updateExt(dt);
     // AUTO REFILL
     if (S.autoRefill && !paused) {

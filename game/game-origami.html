@@ -617,6 +617,7 @@
 .origami .nms-camdock.is-folded > :not(.nms-camfold) { display: none !important; }   /* 접으면 버튼만 남아요 */
 .origami .nms-camdock.is-folded { height: auto !important; aspect-ratio: auto !important; overflow: visible !important; }
 @media (max-width: 860px) { .origami .nms-camfold { padding: 5px 8px; font-size: 10px; } }
+.origami .origami__hand i { display: none; }   /* 가운데 점은 3D 손 커서가 대신해요 (바깥 고리 · 머무르기 표시는 그대로) */
   </style>
 </head>
 <body>
@@ -825,6 +826,7 @@
     </div>
   </div>
 
+  <script src="../js/nms-hand.js"></script>   <!-- 3D 손 커서 (웹캠 모드 공통) — 게임 스크립트보다 먼저 -->
   <script src="../js/game-common.js"></script>   <!-- 게임 공통 스크립트 (헤더 · 시작 선택창) — 게임 스크립트보다 먼저 -->
   <!-- type="module" : three.js(3D 라이브러리)를 고정 버전 주소에서 불러오기 위해 필요해요 -->
   <!-- ===== 이 게임 전용 동작 (예전 js/game-origami.js) ===== -->
@@ -4023,6 +4025,12 @@ window.addEventListener('resize', resize);
     cur.classList.toggle('is-paused', H.paused);
     cur.classList.toggle('is-two', !!H.two);
     cur.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+    // 3D 손 커서 (js/nms-hand.js): 커서 좌표(x, y)에 손 그림의 기준점을 맞추고, 지금 동작에 맞는 손 모양을 보여 줘요
+    if (window.NMSHand) {
+      if (H.lost < 0.6) NMSHand.update(0, { x, y, anchor: 'tip',
+        pose: H.paused ? 'pet' : H.drag ? (H.drag.kind === 'press' ? 'press' : 'grab') : (H.pinch || H.two) ? 'pinch' : 'point' });
+      else NMSHand.hide(0);
+    }
     cur.style.setProperty('--dw', (H.hover && !H.drag ? Math.min(1, H.dwell / DWELL) : 0).toFixed(3));
     cur.style.setProperty('--gap', Math.max(0, Math.min(1, (H.ratio - PINCH_ON) / (PINCH_OFF * 1.6 - PINCH_ON))).toFixed(3));
     const st = !Tracker.on ? 'CAMERA OFF' : !Tracker.ready ? '손 인식 준비 중…' : H.paused ? '손바닥 — 잠깐 멈춤' : H.lost > LOST_FREEZE ? (Tracker.dark ? '조금 더 밝은 곳에서 해 주세요' : '손을 화면 안에 보여 주세요') : !H.drag && H.raw && H.raw.size < 0.07 ? '손이 너무 멀어요 — 조금 가까이' : !H.drag && H.raw && H.raw.size > 0.38 ? '손이 너무 가까워요 — 조금 멀리' : H.two ? '두 손으로 벌리는 중' : H.drag ? '집는 중' : '엄지 · 검지 사이로 가리키고, 집어서 누르기';
@@ -4040,6 +4048,7 @@ window.addEventListener('resize', resize);
     stop() {
       if (H.drag) release(H.x, H.y, true);
       setHover(null); H.active = false; camEl.hidden = true; root.classList.remove('is-hand'); cur.className = 'origami__hand';
+      if (window.NMSHand) NMSHand.hideAll();   // 캠을 끄면 3D 손 커서도 숨겨요
     },
     lostCamera() { if (!H.active) return; Hand.stop(); Tracker.stopCamera(); toast('카메라 연결이 끊어져서 마우스 · 터치로 바꿨어요'); },
     feed: onResults, get state() { return H; }
