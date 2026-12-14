@@ -519,7 +519,12 @@
 
   /* 첫 점수 (하루에 한 번 · 설문 점수 또는 5점) */
   function surveyLevel() {
-    try { var a = JSON.parse(localStorage.getItem('nms-survey-v1')); if (a && a.level != null) return Math.max(0, Math.min(10, Math.round(+a.level))); } catch (e) {}
+    try {
+      var a = JSON.parse(localStorage.getItem('nms-survey-v1'));
+      var d = a && (a.day || (a.doneAt ? new Date(a.doneAt) : null));
+      if (d && typeof d !== 'string') d = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      if (a && a.level != null && d === today()) return Math.max(0, Math.min(10, Math.round(+a.level)));   // 오늘 한 검사만
+    } catch (e) {}
     return null;
   }
   /* 점수를 묻는 창 없이 바로 시작해요: 오늘 설문 점수가 있으면 그 점수, 없으면 5점 */

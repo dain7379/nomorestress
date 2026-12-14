@@ -12,6 +12,8 @@
    5. 상단바 LOGIN 버튼 찾기 · 글자 바꾸기
    6. 로그인 · 닉네임 · 로그아웃
    7. 실행
+   8. 날짜별 기록 모으기 (이 브라우저 — 로그인하지 않아도)
+   9. 서버에 저장 · 불러오기 (로그인했을 때만 · Supabase 표 daily_records)
 
    ※ 불러오는 곳
      - index · analyze · solution · chart · game.html, game 폴더의 메인 모양 상단바 게임 6개: HTML 맨 아래 <script src=".../js/auth.js">
@@ -246,6 +248,8 @@
       window.supabaseClient.auth.onAuthStateChange(function (event, session) {
         currentUser = session ? session.user : null;
         updateHeader();
+        // 기록 저장 · 불러오기 (9번 구역) — 이 안에서 바로 서버를 부르면 멈출 수 있어서 한 박자 뒤에 해요
+        setTimeout(function () { if (currentUser) onLogin(currentUser); else onLogout(); }, 0);   // 로그인 정보가 없어졌으면(로그아웃 · 만료) 비워요
         if (!currentUser) return;
         closePopup(loginBox);
         if (!window.getNickname() && !askedNickname) {   // 처음 로그인: 닉네임 정하기
@@ -298,6 +302,170 @@
       closePopup(accountBox);
     });
   }
+
+
+  /* ---------- 8. 날짜별 기록 모으기 (이 브라우저) ----------
+     로그인하지 않아도 이 브라우저에 날짜별로 모아 둬요.
+       'nms-daily-v1'  : 그날의 게임 · 스트레스 게이지 기록 (js/nms-stress.js 가 저장)
+       'nms-reports'   : 그날의 분석 결과 (CHART 가 그려요)
+       'nms-surveys'   : 날짜별 검사 결과 ← 여기서 모아요 (검사를 마치면 그날 칸에 저장)
+     기록이 바뀐 날짜는 'nms-sync-dirty' 에 표시해 두고, 로그인하면 서버에 올려요 (9번 구역). */
+  var K = {
+    daily: 'nms-daily-v1', reports: 'nms-reports', surveys: 'nms-surveys', survey: 'nms-survey-v1', result: 'nms-survey-result',
+    latest: 'nms-report-latest', todayChar: 'nms-today-char', dirty: 'nms-sync-dirty', owner: 'nms-data-owner'
+  };
+  var pad2 = function (n) { return (n < 10 ? '0' : '') + n; };
+  var dayOf = function (d) { d = new Date(d); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); };
+  var today = function () { return dayOf(Date.now()); };
+  var isGamePage = /\/game\/game-[^/]+\.html$/.test(location.pathname);
+
+  var rawSet = Storage.prototype.setItem;   // 원래의 저장 함수 (아래에서 '저장할 때 알려 주기'를 덧붙여요)
+  function read(key, fallback) { try { var v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+  function write(key, value) { try { rawSet.call(localStorage, key, JSON.stringify(value)); } catch (e) {} }
+  function markDirty(day) { var d = read(K.dirty, {}); d[day] = Date.now(); write(K.dirty, d); schedulePush(); }
+
+  // 오늘 마친 검사를 'nms-surveys' 의 그날 칸에 넣어요 (SOLUTION 에 보여 줄 결과도 함께)
+  function recordSurvey() {
+    var a = read(K.survey, null);
+    if (!a || !a.doneAt || a.level == null) return;
+    var day = a.day || dayOf(a.doneAt);
+    var res = read(K.result, null);
+    var entry = Object.assign({}, a, { day: day });
+    if (res && res.type && res.surveyAt && dayOf(res.surveyAt) === day) { entry.type = res.type; entry.result = res; }
+    var all = read(K.surveys, {});
+    if (JSON.stringify(all[day]) === JSON.stringify(entry)) return;
+    all[day] = entry; write(K.surveys, all); markDirty(day);
+  }
+
+  // 다른 파일이 기록을 저장할 때마다 알아채요 (그 파일은 고치지 않아도 돼요)
+  Storage.prototype.setItem = function (key, value) {
+    rawSet.call(this, key, value);
+    if (this !== window.localStorage) return;
+    if (key === K.daily || key === K.reports) markDirty(today());
+    else if (key === K.survey || key === K.result) recordSurvey();
+  };
+  recordSurvey();
+
+  function clearLocal() {
+    [K.daily, K.reports, K.surveys, K.survey, K.result, K.latest, K.todayChar, K.dirty].forEach(function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+  }
+
+
+  /* ---------- 9. 서버에 저장 · 불러오기 (로그인했을 때만) ----------
+     Supabase 표 'daily_records' : 한 사람의 하루 = 한 줄 (user_id + day)
+       session (게임 · 게이지) · report (분석 결과) · survey (검사 결과) · updated_at
+     - RLS 로 "자기 기록만 읽고 쓰기" 가 켜져 있어야 해요. (표를 만드는 SQL 은 따로 드렸어요)
+     - 처음 로그인: 이 브라우저에 있던 기록을 내 계정으로 옮겨요.
+     - 다른 계정으로 로그인 / 로그아웃: 이 브라우저의 기록을 비워요. (내 기록은 서버에 남아 있어요)
+     - 서버에서 새 기록을 받아 오면 페이지를 한 번 새로 고쳐서 CHART 에 바로 보여요. (게임 화면은 새로 고치지 않아요) */
+  var TABLE = 'daily_records';
+  var pushTimer = null, pushing = false, syncedUser = null;
+
+  function schedulePush() {
+    if (!syncedUser) return;
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(push, isGamePage ? 15000 : 1500);   // 게임 중에는 15초에 한 번만
+  }
+
+  function push() {
+    var user = syncedUser;
+    if (!user || !window.supabaseClient) return Promise.resolve();
+    if (pushing) { schedulePush(); return Promise.resolve(); }
+    var dirty = read(K.dirty, {}), days = Object.keys(dirty);
+    if (!days.length) return Promise.resolve();
+    var daily = read(K.daily, {}), reports = read(K.reports, {}), surveys = read(K.surveys, {});
+    var rows = days.map(function (day) {
+      return {
+        user_id: user.id, day: day,
+        session: (daily.days && daily.days[day]) || null,
+        report: reports[day] || null,
+        survey: surveys[day] || null,
+        updated_at: new Date().toISOString()
+      };
+    }).filter(function (r) { return r.session || r.report || r.survey; });
+    if (!rows.length) { write(K.dirty, {}); return Promise.resolve(); }
+    pushing = true;
+    return window.supabaseClient.from(TABLE).upsert(rows, { onConflict: 'user_id,day' }).then(function (res) {
+      pushing = false;
+      if (res.error) { console.warn('[기록 저장 실패]', res.error.message); return; }
+      var now = read(K.dirty, {});
+      days.forEach(function (d) { if (now[d] === dirty[d]) delete now[d]; });   // 올리는 동안 또 바뀐 날짜는 다음에 다시 올려요
+      write(K.dirty, now);
+    }, function () { pushing = false; });
+  }
+
+  function pull() {
+    var user = syncedUser;
+    if (!user || !window.supabaseClient) return Promise.resolve(false);
+    return window.supabaseClient.from(TABLE).select('day, session, report, survey, updated_at').eq('user_id', user.id).then(function (res) {
+      if (res.error || !res.data) { if (res.error) console.warn('[기록 불러오기 실패]', res.error.message); return false; }
+      var dirty = read(K.dirty, {}), daily = read(K.daily, { version: 1, days: {} }), reports = read(K.reports, {}), surveys = read(K.surveys, {});
+      if (!daily.days) daily.days = {};
+      var changed = { daily: false, reports: false, surveys: false, survey: false };
+      var same = function (a, b) { return JSON.stringify(a) === JSON.stringify(b); };
+      res.data.forEach(function (row) {
+        var day = String(row.day).slice(0, 10);
+        if (dirty[day]) return;   // 이 브라우저에 아직 안 올린 새 기록이 있으면 그걸 써요
+        if (row.session && !isGamePage && !same(daily.days[day], row.session) &&
+            (!daily.days[day] || (row.session.updatedAt || 0) >= (daily.days[day].updatedAt || 0))) { daily.days[day] = row.session; changed.daily = true; }
+        if (row.report && !same(reports[day], row.report)) { reports[day] = row.report; changed.reports = true; }
+        if (row.survey && !same(surveys[day], row.survey)) { surveys[day] = row.survey; changed.surveys = true; }
+        // 오늘 검사를 다른 기기에서 했다면: 이 브라우저의 ANALYZE · SOLUTION · 게이지도 그 결과로
+        if (day === today() && row.survey) {
+          var cur = read(K.survey, null);
+          if (!cur || !cur.doneAt) {
+            var a = Object.assign({}, row.survey); delete a.type; delete a.result;
+            write(K.survey, a); if (row.survey.result) write(K.result, row.survey.result);
+            changed.survey = true;
+          }
+        }
+      });
+      if (changed.daily) write(K.daily, daily);
+      if (changed.reports) write(K.reports, reports);
+      if (changed.surveys) write(K.surveys, surveys);
+      return changed.daily || changed.reports || changed.surveys || changed.survey;
+    }, function () { return false; });
+  }
+
+  // 새 기록을 받아 왔을 때 한 번만 새로 고침 (계속 반복되지 않게 30초 안에는 다시 하지 않아요)
+  function refreshOnce() {
+    if (isGamePage) return;
+    try {
+      var last = +sessionStorage.getItem('nms-sync-reload') || 0;
+      if (Date.now() - last < 30000) return;
+      sessionStorage.setItem('nms-sync-reload', String(Date.now()));
+    } catch (e) { return; }
+    location.reload();
+  }
+
+  function onLogin(user) {
+    if (syncedUser && syncedUser.id === user.id) return;
+    syncedUser = user;
+    var owner = null; try { owner = localStorage.getItem(K.owner); } catch (e) {}
+    if (owner && owner !== user.id) clearLocal();          // 다른 계정의 기록이 남아 있으면 비워요
+    if (!owner) {                                            // 처음 로그인: 이 브라우저의 기록을 내 계정으로 옮겨요
+      var d = read(K.dirty, {}), daily = read(K.daily, {}), reports = read(K.reports, {}), surveys = read(K.surveys, {});
+      Object.keys(daily.days || {}).concat(Object.keys(reports), Object.keys(surveys)).forEach(function (day) { d[day] = d[day] || Date.now(); });
+      write(K.dirty, d);
+    }
+    try { rawSet.call(localStorage, K.owner, user.id); } catch (e) {}
+    push().then(pull).then(function (changed) { if (changed) refreshOnce(); });
+  }
+
+  function onLogout() {
+    var had = false; try { had = !!localStorage.getItem(K.owner); } catch (e) {}
+    syncedUser = null;
+    if (!had) return;
+    clearLocal();
+    try { localStorage.removeItem(K.owner); } catch (e) {}
+    location.reload();   // 로그아웃하면 빈 상태로 보여요
+  }
+
+  // 페이지를 떠나거나 다른 탭으로 갈 때 남은 기록을 바로 올려요
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') push(); });
+  window.addEventListener('pagehide', function () { push(); });
 
 
   /* ---------- 7. 실행 ---------- */

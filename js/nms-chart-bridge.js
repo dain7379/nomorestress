@@ -5,6 +5,9 @@
    CHART 화면이 쓰는 기록 모양으로 바꿔서 DataService 에 넣어요.
    그러면 캘린더 · BEFORE/AFTER · 해소 방식 · 해소 기록에 오늘 플레이한 게임 결과가 그대로 나와요.
    index · analyze · solution · chart.html 에서 js/data.js 다음, js/site.js 앞에 불러와요.
+   - 검사만 한 날도 기록이 돼요 (검사 점수 · 유형 · 스트레스 영역). 날짜별 검사 결과는 localStorage 'nms-surveys'
+     (js/auth.js 8번 구역이 저장 · 로그인하면 서버에도 저장)
+   - 예시 기록은 없어요. 검사도 게임도 하지 않은 날은 비어 있어요.
    ============================================================= */
 (function () {
   'use strict';
@@ -18,8 +21,18 @@
       Object.keys(days).forEach(function (d) { var r = NMS.buildReport(days[d]); if (r) reports[d] = r; });
     }
   } catch (e) {}
-  var survey = null;
-  try { survey = JSON.parse(localStorage.getItem('nms-survey-v1')); } catch (e) {}
+  // 날짜별 검사 결과 { '2026-12-14': { level, stressZones, type, doneAt, ... } }
+  var surveys = {};
+  try { surveys = JSON.parse(localStorage.getItem('nms-surveys') || '{}') || {}; } catch (e) {}
+  try {   // 오늘 마친 검사는 바로 반영 (아직 'nms-surveys' 에 안 들어갔어도)
+    var cur = JSON.parse(localStorage.getItem('nms-survey-v1')), res = JSON.parse(localStorage.getItem('nms-survey-result'));
+    if (cur && cur.doneAt && cur.level != null) {
+      var cd = new Date(cur.doneAt), ck = cd.getFullYear() + '-' + pad2(cd.getMonth() + 1) + '-' + pad2(cd.getDate());
+      surveys[ck] = Object.assign({}, surveys[ck], cur, res && res.type ? { type: res.type } : {});
+    }
+  } catch (e) {}
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  var survey = null;   // 지금 계산 중인 날짜의 검사 결과
   var todayChar = null;
   try { todayChar = JSON.parse(localStorage.getItem('nms-today-char')); } catch (e) {}
 
@@ -50,6 +63,7 @@
 
   Object.keys(reports).forEach(function (date) {
     var r = reports[date];
+    survey = surveys[date] || null;
     if (!r || !r.games || !r.games.length || !r.stress) return;
     var per = r.reliefPerPoint || 150;
     var games = r.games.filter(function (g) { return g.played || g.relief > 0; });
@@ -79,7 +93,7 @@
 
     // 스트레스 유형: 오늘 배정받은 유형 → 기존 기록 → 최근 분석 결과(SOLUTION) → 가장 많이 푼 카테고리
     var recType = null; try { recType = CAT_STYPE[localStorage.getItem('nms-rec-type')]; } catch (e) {}
-    var stype = (todayChar && todayChar.date === date && todayChar.type) || (old && old.stype) || recType;
+    var stype = (todayChar && todayChar.date === date && todayChar.type) || (survey && survey.type) || (old && old.stype) || recType;
     if (!STRESS_TYPES[stype]) {
       var top = Object.keys(byCat).sort(function (a, b) { return byCat[b] - byCat[a]; })[0];
       stype = CAT_STYPE[top] || 'smash';
@@ -89,6 +103,20 @@
       date: date, score: before, state: st[0], mood: st[1], stype: stype,
       types: typesFromSurvey(old), before: before, after: after, methods: methods, activities: activities,
       fromGames: true, games: r      // 원본 게임 분석 데이터 (나중에 차트를 더 그릴 때 사용)
+    });
+  });
+
+  // 검사만 하고 게임은 하지 않은 날: 검사 점수 · 유형 · 스트레스 영역만 보여요 (해소 기록은 비어 있어요)
+  Object.keys(surveys).forEach(function (date) {
+    survey = surveys[date];
+    if (!survey || survey.level == null || DataService.getRecord(date)) return;
+    var score = round1(+survey.level), st = stateOf(score, 0);
+    var type = RESULT_ALIAS && RESULT_ALIAS[survey.type] || survey.type;
+    var methods = {}; METHOD_ORDER.forEach(function (m) { methods[m] = 0; });
+    DataService.put({
+      date: date, score: score, state: st[0], mood: st[1], stype: STRESS_TYPES[type] ? type : 'smash',
+      types: typesFromSurvey(null), before: score, after: score, methods: methods, activities: [],
+      fromSurvey: true
     });
   });
 })();

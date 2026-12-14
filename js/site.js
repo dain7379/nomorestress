@@ -36,6 +36,27 @@ const avg = arr => arr.length ? arr.reduce((s, r) => s + r.score, 0) / arr.lengt
      ② 저장된 설문 결과
      ③ CHART 의 가장 최근 기록                         */
 const SURVEY_RESULT_KEY = 'nms-survey-result';
+/* 검사 결과는 검사한 날에만 보여요. 날짜가 바뀌면 검사 답변과 결과를 지워서 처음 상태로 돌아가요.
+   (지난 날의 결과는 CHART 에 그대로 남아 있어요) */
+const surveyDay = a => a && (a.day || (a.doneAt ? toKey(new Date(a.doneAt)) : null));
+(function resetOldSurvey() {
+  try {
+    const a = JSON.parse(localStorage.getItem('nms-survey-v1'));
+    const r = JSON.parse(localStorage.getItem(SURVEY_RESULT_KEY));
+    if (a && surveyDay(a) !== TODAY_KEY) {
+      // 지우기 전에, 마친 검사라면 그날 기록(CHART 용 'nms-surveys')에 남겨 둬요
+      if (a.doneAt && a.level != null) {
+        const day = surveyDay(a), all = JSON.parse(localStorage.getItem('nms-surveys') || '{}') || {};
+        if (!all[day]) {
+          all[day] = Object.assign({}, a, { day }, r && r.type && r.surveyAt && toKey(new Date(r.surveyAt)) === day ? { type: r.type, result: r } : {});
+          localStorage.setItem('nms-surveys', JSON.stringify(all));
+        }
+      }
+      localStorage.removeItem('nms-survey-v1');
+    }
+    if (r && (!r.surveyAt || toKey(new Date(r.surveyAt)) !== TODAY_KEY)) localStorage.removeItem(SURVEY_RESULT_KEY);
+  } catch (e) {}
+})();
 const SiteResult = {
   save(r) { try { localStorage.setItem(SURVEY_RESULT_KEY, JSON.stringify(r)); } catch (e) {} },
   load() { try { return JSON.parse(localStorage.getItem(SURVEY_RESULT_KEY)); } catch (e) { return null; } },
@@ -49,7 +70,7 @@ const SiteResult = {
     };
     const saved = this.load();
     if (saved && saved.type) return { type: saved.type, name: saved.name || USER.name, score: saved.score, assign: true, surveyAt: saved.surveyAt || null };
-    const latestKey = DataService.latestUntil(TODAY_KEY);
+    const latestKey = DataService.latestUntil(TODAY_KEY) === TODAY_KEY ? TODAY_KEY : null;   // 오늘 기록만 (지난 날 결과는 보여 주지 않아요)
     const latest = DataService.getRecord(latestKey || '');
     return {
       type: latest ? latest.stype : 'smash', name: USER.name, score: latest ? latest.score : null,

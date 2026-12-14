@@ -225,8 +225,17 @@ const levelInfo = n => LEVELS.find(l => n <= l.max);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* --- persistence --- */
-const save = () => { try{ localStorage.setItem(KEY, JSON.stringify(answers)); }catch(e){} };
-const load = () => { try{ return JSON.parse(localStorage.getItem(KEY)) || {}; }catch(e){ return {}; } };
+const save = () => { answers.day = TODAY_KEY; try{ localStorage.setItem(KEY, JSON.stringify(answers)); }catch(e){} };   // day: 검사한 날짜
+// 오늘 한 답변만 불러와요. 날짜가 바뀌었으면 처음부터 다시 시작해요 (지난 결과는 CHART 에 남아 있어요)
+const load = () => {
+  try{
+    const a = JSON.parse(localStorage.getItem(KEY)) || {};
+    const day = a.day || (a.doneAt ? toKey(new Date(a.doneAt)) : null);
+    if (day === TODAY_KEY) return a;
+    localStorage.removeItem(KEY); SiteResult.clear();
+  }catch(e){}
+  return {};
+};
 
 /* --- 카드 만들기 --- */
 function ctxBefore(i){ const c = {}; for (let j=0;j<i;j++) c[STEPS[j].key] = answers[STEPS[j].key]; return c; }
@@ -479,7 +488,7 @@ async function advance(i){
     if (!reduced()) await wait(120);
     if (token !== runToken) return;
     el.classList.remove("pending");
-    snap.hold(1000); scroller.scrollTo({ top: scroller.scrollHeight - scroller.clientHeight, behavior: reduced() ? "auto" : "smooth" });
+    scrollCenter(centerOf(el));
     return;
   }
   // 선이 끝나는 곳(다음 질문 머리)이 화면에 안 보이면 그만큼만 아래로 — 위로는 절대 움직이지 않아요
@@ -625,8 +634,7 @@ $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원
 /* --- 질문별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
 const snap = SoftSnap({
   el: scroller,
-  // 질문은 화면 가운데에, 마지막 '리셋 시작'은 페이지 맨 아래(제목 · 버튼 · 길 그림 · 푸터가 한 화면에)
-  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending") && !el.classList.contains("final")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
+  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
   busy: () => !!document.querySelector(".an-walker.walking")
 });
 { const orig = scrollCenter; scrollCenter = (y, behavior) => { snap.hold(1000); orig(y, behavior); }; }
@@ -652,11 +660,8 @@ relayout();
 let rz; addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(relayout, 120); });
 document.fonts?.ready.then(relayout);
 addEventListener("load", relayout);
-if (done) requestAnimationFrame(() => {
-  const last = flow.lastElementChild;
-  if (last.classList.contains("final")) { snap.hold(600); scroller.scrollTo({ top: scroller.scrollHeight, behavior: "auto" }); }
-  else scrollCenter(centerOf(last), "auto");
-  requestAnimationFrame(snap.update);
-});
+// 검사를 마친 뒤 다시 와도 항상 맨 위에서 시작해요 (답한 내용은 그대로 남아 있어요)
+if ("scrollRestoration" in history) history.scrollRestoration = "manual";
+requestAnimationFrame(() => scroller.scrollTo({ top: 0, behavior: "auto" }));
 applyResult();   // 이미 검사를 마쳤다면 그 결과를 저장해 둠 (SOLUTION 에서 보여 줌)
 }

@@ -310,7 +310,8 @@ function buildRecord([date, score, state, mood, stype, types, before, after, met
 
 /* ---------- 데이터 서비스 (백엔드 연결 시 이 객체만 교체) ---------- */
 const DataService = (() => {
-  const store = new Map(RAW_RECORDS.map(r => [r[0], buildRecord(r)]));
+  // 예시 기록(RAW_RECORDS)은 쓰지 않아요. 실제로 검사 · 게임을 한 날의 기록만 들어가요 (js/nms-chart-bridge.js)
+  const store = new Map();
   return {
     getRecord: key => store.get(key) || null,
     put: rec => store.set(rec.date, rec),   // 게임 기록을 넣을 때 (js/nms-chart-bridge.js)
