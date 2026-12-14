@@ -75,8 +75,9 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   $('#arName').textContent = name;
   $('#arType').textContent = S.ko;
   $('#arTypeDesc').textContent = fill(T.details.type.body);
+  // 히어로 캐릭터 = 유형별 GIF(움직이는 webp) · 없으면 점수 단계 이미지
   const hero = $('#arHeroImg');
-  hero.src = stageImg(kind, stage); hero.alt = `${S.ko} ${charName}`;
+  hero.src = ASSETS.resultGif[type] || stageImg(kind, stage); hero.alt = `${S.ko} ${charName}`;
   $('#arBubbleText').textContent = T.rec.bubble || '';
   $('#arBubble').hidden = !T.rec.bubble;
 
@@ -112,48 +113,73 @@ $('#arCta').addEventListener('click', e => {
 });
 window.SUNPLEWE_RESULT = { render: renderResult, TYPES: RESULT_TYPES };
 
-/* ---------- 상세 분석 : 가로 스크롤 카드 ---------- */
+/* ---------- 상세 분석 : 무한으로 도는 카드 3장 ----------
+   가운데 카드 + 양옆 카드가 살짝 보여요. 03 다음은 다시 01 (복제 없이 3장이 자리만 바꿔요)
+   넘기기: 끌기(마우스 · 터치) · 점 · 옆 카드 클릭 · ← → · 5초마다 자동 (마우스를 올리거나 조작하면 멈춤) */
 (() => {
-  const track = $('#arTrack'), slides = [...track.children], dots = [...$('#arDots').children];
-  let cur = 0;
-  const go = i => { const s = slides[i]; track.scrollTo({ left: s.offsetLeft - (track.clientWidth - s.offsetWidth) / 2, behavior: 'smooth' }); };
-  const sync = () => {
-    const mid = track.scrollLeft + track.clientWidth / 2;
-    let best = 0, bd = Infinity;
-    slides.forEach((s, i) => { const d = Math.abs(s.offsetLeft + s.offsetWidth / 2 - mid); if (d < bd) { bd = d; best = i; } });
-    if (best === cur && dots[cur].getAttribute('aria-selected') === 'true') return;
-    cur = best;
+  const box = $('.ar-details'), track = $('#arTrack'), slides = [...track.children], dots = [...$('#arDots').children];
+  const N = slides.length, AUTO = 5000;
+  let cur = 0, drag = null, timer = 0, hover = false, seen = false;
+  const rel = i => { let d = (i - cur) % N; if (d < 0) d += N; return d > N / 2 ? d - N : d; };   // -1 · 0 · +1
+  const step = () => slides[0].offsetWidth + parseFloat(getComputedStyle(track).columnGap || 0);
+  function layout(dx = 0) {
+    slides.forEach((s, i) => {
+      const p = rel(i), prev = +(s.dataset.pos ?? p);
+      if (Math.abs(p - prev) > 1) {   // 반대쪽 끝으로 넘어가는 카드: 순간 이동 후 서서히 나타나기
+        s.classList.add('is-wrap');
+        requestAnimationFrame(() => requestAnimationFrame(() => s.classList.remove('is-wrap')));
+      }
+      s.dataset.pos = p;
+      s.style.transform = `translateX(calc(-50% + ${p * step() + dx}px))`;
+      s.classList.toggle('is-active', p === 0);
+      s.setAttribute('aria-hidden', p !== 0);
+    });
     dots.forEach((d, i) => d.setAttribute('aria-selected', i === cur));
-    slides.forEach((s, i) => s.classList.toggle('is-active', i === cur));
-  };
+    track.style.height = Math.max(...slides.map(s => s.offsetHeight)) + 'px';
+  }
+  const go = i => { cur = ((i % N) + N) % N; layout(); restart(); };
+  function restart() {
+    clearTimeout(timer);
+    if (!seen || hover || drag || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    timer = setTimeout(() => go(cur + 1), AUTO);
+  }
   dots.forEach((d, i) => d.addEventListener('click', () => go(i)));
-  track.addEventListener('scroll', () => requestAnimationFrame(sync), { passive: true });
-  addEventListener('resize', () => go(cur));
-  // 옆 카드를 누르면 그 카드로
-  slides.forEach((s, i) => s.addEventListener('click', e => { if (i !== cur && !moved) { e.preventDefault(); go(i); } }));
-  // 키보드 ← →
+  slides.forEach((s, i) => s.addEventListener('click', e => { if (moved) return; if (i !== cur) { e.preventDefault(); go(i); } }));
   track.tabIndex = 0;
   track.addEventListener('keydown', e => {
-    if (e.key === 'ArrowRight') { e.preventDefault(); go(Math.min(slides.length - 1, cur + 1)); }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); go(Math.max(0, cur - 1)); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(cur + 1); }
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(cur - 1); }
   });
-  // 마우스로 끌어서 넘기기 (터치는 기본 스크롤 사용)
-  let down = null, moved = false;
-  track.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') return; down = { x: e.clientX, left: track.scrollLeft, from: cur }; moved = false; });
+  box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hover = true; restart(); } });
+  box.addEventListener('pointerleave', () => { hover = false; restart(); });
+  // 끌어서 넘기기
+  let moved = false;
+  track.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, lock: null }; moved = false; clearTimeout(timer);
+  });
   addEventListener('pointermove', e => {
-    if (!down) return;
-    const dx = e.clientX - down.x;
-    if (Math.abs(dx) > 4) { moved = true; track.classList.add('is-drag'); }
-    if (moved) track.scrollLeft = down.left - dx;
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (drag.lock === null && Math.hypot(dx, dy) > 6) drag.lock = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+    if (drag.lock !== 'x') return;
+    moved = true; track.classList.add('is-drag'); layout(dx);
   });
-  addEventListener('pointerup', e => {
-    if (!down) return;
-    const dx = e.clientX - down.x, from = down.from; down = null;
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, was = drag.lock === 'x'; drag = null;
     track.classList.remove('is-drag');
-    if (moved) go(Math.max(0, Math.min(slides.length - 1, from + (dx < -60 ? 1 : dx > 60 ? -1 : 0))));
+    if (was) go(cur + (dx < -60 ? 1 : dx > 60 ? -1 : 0)); else restart();
     setTimeout(() => { moved = false; }, 0);
-  });
-  sync(); dots[0].setAttribute('aria-selected', 'true'); slides[0].classList.add('is-active');
+  };
+  addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  track.addEventListener('dragstart', e => e.preventDefault());
+  addEventListener('resize', () => layout());
+  // 화면에 보일 때만 자동으로 넘겨요
+  new IntersectionObserver(([en]) => { seen = en.isIntersecting; restart(); }, { threshold: 0.35 }).observe(box);
+  document.addEventListener('visibilitychange', () => document.hidden ? clearTimeout(timer) : restart());
+  window.addEventListener('load', () => layout());
+  track.classList.add('is-ready'); layout();
 })();
 
 /* ---------- 스크롤 등장 ---------- */

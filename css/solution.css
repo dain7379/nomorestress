@@ -23,12 +23,16 @@ body[data-page="solution"]{overflow:hidden}
    HERO
    ========================================================= */
 .ar-hero{position:relative;height:107rem}
-.ar-hero-char{position:absolute;left:28rem;top:13rem;width:62rem;height:65rem}
-.ar-hero-char img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2.4rem 2.4rem rgba(57,51,68,.10))}
-.ar-bubble{position:absolute;left:-18.4rem;top:0;width:23.6rem;height:17.4rem;display:grid;place-items:center;padding:0 2.4rem;border:1.5px solid var(--ink);border-radius:50%;background:rgba(255,255,255,.28);text-align:center;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1.55;color:var(--ink);white-space:pre-line;z-index:2}
+/* 캐릭터(GIF) 상자: 오른쪽 끝을 고정하고, 말풍선은 캐릭터 왼쪽 위에 붙어요 */
+.ar-hero-char{position:absolute;left:14rem;top:14rem;width:76rem;height:62rem;display:flex;justify-content:center;align-items:flex-end}
+.ar-hero-fig{position:relative;height:54rem;max-width:62rem}
+.ar-hero-fig img{position:relative;z-index:1;display:block;height:100%;width:auto;max-width:62rem;object-fit:contain;object-position:center bottom}
+.ar-hero-fig::after{content:"";position:absolute;left:12%;right:12%;bottom:-1.6rem;height:4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.16),rgba(57,51,68,0))}
+.ar-bubble{position:absolute;right:calc(100% - 7rem);top:-4rem;width:24rem;height:20rem;z-index:2}
 .ar-bubble[hidden]{display:none}
-.ar-bubble-tail{position:absolute;right:2.2rem;bottom:-2.9rem;width:3.6rem;height:3.1rem;overflow:visible}
-.ar-bubble-tail path{fill:var(--ar-base);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.ar-bubble-shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ar-bubble-shape path{fill:rgba(255,255,255,.35);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ar-bubble span{position:absolute;left:0;right:0;top:0;height:88%;display:flex;align-items:center;justify-content:center;padding:0 2.6rem;text-align:center;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1.55;color:var(--ink);white-space:pre-line;word-break:keep-all}
 .ar-hero-text{position:absolute;left:94.4rem;top:24rem;right:4rem}
 .ar-who{font-family:var(--ok);font-weight:700;font-size:8.6rem;line-height:1.1;color:var(--ink);letter-spacing:.01em}
 .ar-type-line{display:flex;align-items:flex-end;gap:5rem;margin-top:2rem}
@@ -40,12 +44,16 @@ body[data-page="solution"]{overflow:hidden}
    상세 분석 : 가로 스크롤 카드 (가운데 카드 + 양옆 살짝 보이기)
    ========================================================= */
 .ar-details{position:relative;height:78rem}
-.ar-track{display:flex;gap:5rem;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 calc(50% - 74.5rem);scrollbar-width:none;cursor:grab;outline:none;overscroll-behavior-x:contain}
-.ar-track::-webkit-scrollbar{display:none}
-.ar-track.is-drag{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto;user-select:none}
+/* 카드 3장이 겹쳐 있고 solution.js 가 위치(-1 · 0 · +1)만 바꿔요. column-gap = 카드 사이 간격 */
+.ar-track{position:relative;height:68.4rem;column-gap:5rem;outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.ar-track.is-drag{cursor:grabbing}
 .ar-track:focus-visible .ar-slide.is-active .ar-card{outline:2px solid var(--ink);outline-offset:4px}
-.ar-slide{flex:none;width:149rem;scroll-snap-align:center}
+.ar-slide{position:absolute;top:0;left:50%;width:149rem;transform:translateX(-50%);transition:transform .75s var(--ease),opacity .45s ease}
+.ar-track:not(.is-ready) .ar-slide:not(:first-child){visibility:hidden}
+.ar-track.is-drag .ar-slide{transition:none}
+.ar-slide.is-wrap{transition:none;opacity:0}
 .ar-slide:not(.is-active){cursor:pointer}
+.ar-slide img{-webkit-user-drag:none}
 .ar-slide-label{display:flex;align-items:center;gap:1.7rem;height:5.4rem;font-family:var(--ok);font-weight:700;font-size:2.4rem;line-height:1;letter-spacing:.05em;color:var(--ink)}
 .ar-slide-label b{flex:none;width:5.4rem;height:5.4rem;border-radius:50%;background:var(--ink);color:var(--white);display:grid;place-items:center;font-size:1.8rem;letter-spacing:.02em;padding-top:0.2rem}
 .ar-card{position:relative;height:63rem;margin-top:1.4rem;background:var(--white);border:1px solid var(--ink);border-radius:2.4rem;overflow:hidden}
@@ -88,7 +96,7 @@ body[data-page="solution"]{overflow:hidden}
 /* ---------- 등장 ---------- */
 .ar-reveal{opacity:0;transform:translateY(2.4rem);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
 .ar-reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.ar-reveal{transition:none;opacity:1;transform:none}.ar-track{scroll-behavior:auto}}
+@media (prefers-reduced-motion:reduce){.ar-reveal{transition:none;opacity:1;transform:none}.ar-slide{transition:none}}
 
 /* =========================================================
    RESPONSIVE
@@ -98,9 +106,13 @@ body[data-page="solution"]{overflow:hidden}
   .ar-page{min-height:0;background:none;isolation:isolate}
   .ar-page::before{content:"";position:absolute;left:0;right:0;bottom:0;height:179.2vw;z-index:-1;background:var(--ar-bg, none) center bottom / 100% auto no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 30%);mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 30%)}
   .ar-hero{height:auto;padding:6rem 2.2rem 4rem;display:flex;flex-direction:column;align-items:center}
-  .ar-hero-char{position:relative;left:auto;top:auto;width:min(70vw,360px);height:min(74vw,380px);margin-top:8rem}
-  .ar-bubble{left:-4vw;top:-9rem;width:19rem;height:14rem;font-size:1.5rem;padding:0 1.6rem}
-  .ar-bubble-tail{width:3rem;height:2.6rem;bottom:-2.4rem}
+  .ar-hero-char{position:relative;left:auto;top:auto;width:100%;height:auto;margin-top:12rem}
+  .ar-hero-fig{height:min(66vw,320px);max-width:80vw}
+  .ar-hero-fig::after{left:28%;right:28%}
+  .ar-hero-fig img{max-width:80vw}
+  .ar-hero-fig{position:static}   /* 모바일: 말풍선은 화면 왼쪽 안쪽에 */
+  .ar-bubble{left:3vw;right:auto;top:-10rem;width:18rem;height:15rem}
+  .ar-bubble span{font-size:1.5rem;padding:0 1.8rem}
   .ar-hero-text{position:relative;left:auto;top:auto;right:auto;text-align:center;margin-top:3rem}
   .ar-who{font-size:3.4rem}
   .ar-type-line{justify-content:center;gap:1.4rem;margin-top:1.2rem}
@@ -108,7 +120,7 @@ body[data-page="solution"]{overflow:hidden}
   .ar-ip{font-size:3.2rem;padding-bottom:0.4rem}
   .ar-type-desc{margin:3rem auto 0;font-size:15px;max-width:52rem}
   .ar-details{height:auto;padding:2rem 0 6rem}
-  .ar-track{gap:1.6rem;padding:0 6vw}
+  .ar-track{column-gap:1.6rem}
   .ar-slide{width:88vw}
   .ar-slide-label{font-size:1.8rem;gap:1.2rem;height:4.2rem}
   .ar-slide-label b{width:4.2rem;height:4.2rem;font-size:1.5rem}
