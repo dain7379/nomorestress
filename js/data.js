@@ -348,6 +348,22 @@ const ASSETS = {
     smash: 'assets/images/bubbles/smash.png', sensory: 'assets/images/bubbles/sensory.png',
     enjoy: 'assets/images/bubbles/enjoy.png', restore: 'assets/images/bubbles/restore.png'
   },
+  // SOLUTION 단계별 캐릭터 이미지 (1 = 스트레스 가장 높음 … 6 = 스트레스 없음) — 히어로 · STRESS LEVEL 게이지
+  charStages: {
+    punchy: 'assets/images/char/punchy/{n}.webp',   // 팡치
+    cozy:   'assets/images/char/cozy/{n}.webp',     // 코지
+    dopi:   'assets/images/char/dopi/{n}.webp',     // 도피
+    holly:  'assets/images/char/molly/{n}.webp'     // 몰리
+  },
+  // SOLUTION 페이지 배경 (상단바 ~ 푸터 위까지 한 장)
+  resultBg: {
+    smash:   'assets/images/result/bg-smash.webp',     // 체육관
+    sensory: 'assets/images/result/bg-sensory.webp',   // 침실
+    enjoy:   'assets/images/result/bg-enjoy.webp',     // 옷가게
+    restore: 'assets/images/result/bg-restore.webp'    // 음악방
+  },
+  // SOLUTION BEHAVIOR PATTERN 카드의 스트레스 구름 (3D)
+  stressCloud: 'assets/models/stress-cloud.glb',
   // 3D 캐릭터 (stress = 100% / relax = 0%)
   models: {
     punchy: { stress: 'assets/models/punchy-stress.glb', relax: 'assets/models/punchy-relax.glb' },

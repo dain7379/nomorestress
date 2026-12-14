@@ -685,7 +685,56 @@ function createResultView(canvas, { form, rot = [0, 0, 0], cam, shadow = false, 
   });
 }
 
-/* 페이지마다 있는 캔버스만 그려요 (chart.html: charCanvas · morphCanvas / solution.html: arHeroCanvas · arLeft · arRight) */
+/* ---------- SOLUTION : BEHAVIOR PATTERN — 스트레스 구름 + 스트레스 상태 캐릭터 ---------- */
+let CLOUD_SRC = null;
+async function loadCloud() {
+  if (!ASSETS.stressCloud) return null;
+  const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+  const sc = (await new GLTFLoader().loadAsync(ASSETS.stressCloud)).scene;
+  const box = new THREE.Box3().setFromObject(sc), c = box.getCenter(V3(0, 0, 0)), z = box.getSize(V3(0, 0, 0));
+  sc.position.set(-c.x, -c.y, -c.z);
+  sc.traverse(o => { if (o.isMesh) { o.material.roughness = Math.max(0.7, o.material.roughness ?? 0.7); o.material.metalness = 0; } });
+  const g = new THREE.Group(); g.add(sc); g.scale.setScalar(1 / Math.max(z.x, z.y)); return g;
+}
+function createBehaviorView(canvas) {
+  const st = makeStage(canvas, { fov: 26, pos: [0, 0.2, 7.6], look: [0, 0.05, 0] });
+  // 캐릭터 (오른쪽 아래)
+  const holder = new THREE.Group(); holder.position.set(0.95, -0.42, 0.2); holder.scale.setScalar(0.74); holder.rotation.y = -0.28; st.scene.add(holder);
+  const sh = shadowBlob(); sh.position.y = -1.04; holder.add(sh);
+  const insts = {}; let active = null;
+  function apply(d) {
+    if (!insts[d.kind]) { const i = createInstance(d.kind); setForm(i, 'stress'); holder.add(i.frame); insts[d.kind] = i; }
+    const inst = insts[d.kind];
+    Object.values(insts).forEach(i => i.frame.visible = i === inst);
+    if (active !== inst) { inst.appear = 0; active = inst; }
+  }
+  apply(window.__RESULT || { kind: 'punchy' });
+  if (active) active.appear = 1;
+  window.addEventListener('result:type', e => apply(e.detail));
+  // 구름 (왼쪽 위)
+  const cloudBox = new THREE.Group(); cloudBox.position.set(-0.78, 0.5, -0.2); st.scene.add(cloudBox);
+  let cloud = null, cloudIn = 0;
+  if (CLOUD_SRC) { cloud = CLOUD_SRC.clone(true); cloud.scale.multiplyScalar(2.05); cloudBox.add(cloud); }
+  const gaze = { x: 0, y: 0 };
+  runWhenVisible(st.box, (dt, t) => {
+    if (active) tickInstance(active, dt, t, canvas, 0.72);
+    if (cloud) {
+      cloudIn = Math.min(1, cloudIn + dt * 1.8);
+      const r = canvas.getBoundingClientRect();
+      const mx = Math.max(-1, Math.min(1, (pointer.x - (r.left + r.width * 0.3)) / (innerWidth * 0.5)));
+      const my = Math.max(-1, Math.min(1, (pointer.y - (r.top + r.height * 0.35)) / (innerHeight * 0.5)));
+      gaze.x = lerp(gaze.x, mx, damp(4, dt)); gaze.y = lerp(gaze.y, my, damp(4, dt));
+      cloudBox.position.y = 0.5 + Math.sin(t * 1.3) * 0.06;            // 둥실둥실
+      cloudBox.position.x = -0.78 + Math.sin(t * 9) * 0.006;           // 부글부글 떨림
+      cloudBox.rotation.set(gaze.y * 0.18, 0.22 + gaze.x * 0.35, Math.sin(t * 0.9) * 0.05);
+      const s = backOut(cloudIn), puff = 1 + Math.sin(t * 2.2) * 0.015;
+      cloudBox.scale.set(s * puff, s / puff, s);
+    }
+    st.renderer.render(st.scene, st.camera);
+  });
+}
+
+/* 페이지마다 있는 캔버스만 그려요 (chart.html: charCanvas · morphCanvas / solution.html: arEmotionCanvas · arBehaviorCanvas) */
 try {
   const on = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
   on('charCanvas', el => createHero(el));
@@ -693,6 +742,13 @@ try {
   on('arHeroCanvas', el => createResultView(el, { form: 'stress', shadow: true, cam: { fov: 27, pos: [0, 0.35, 7.2], look: [0, 0.05, 0] } }));
   on('arLeft', el => createResultView(el, { form: 'relax', rot: [0, 0.42, -0.2], phase: 0, cam: { fov: 26, pos: [0, 0.3, 7.0], look: [0, 0.25, 0] } }));
   on('arRight', el => createResultView(el, { form: 'stress', rot: [0, -0.38, 0.1], phase: 1.7, cam: { fov: 26, pos: [0, 0.3, 7.0], look: [0, 0.25, 0] } }));
+  // SOLUTION 02 EMOTIONAL RESPONSE : 스트레스가 풀린 모습 (relax = 0%)
+  on('arEmotionCanvas', el => createResultView(el, { form: 'relax', shadow: true, cam: { fov: 26, pos: [0, 0.3, 6.5], look: [0, 0.02, 0] } }));
+  // SOLUTION 03 BEHAVIOR PATTERN : 스트레스 상태(stress = 100%) + 스트레스 구름
+  if (document.getElementById('arBehaviorCanvas')) {
+    try { CLOUD_SRC = await loadCloud(); } catch (err) { console.error('[3D] 스트레스 구름 GLB 를 불러오지 못했습니다:', err); }
+    on('arBehaviorCanvas', el => createBehaviorView(el));
+  }
   window.__3D_READY = true;
 } catch (err) {
   console.error(err);

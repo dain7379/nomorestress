@@ -1,76 +1,130 @@
 /* =========================================================
    SOLUTION (solution.html) — 스트레스 분석 결과 · 추천 해소 유형
-   유형별로 내용 · 캐릭터가 바뀌어요. common.css 다음에 불러와요
+   유형별로 배경 · 캐릭터 · 색이 바뀌어요. common.css 다음에 불러와요
+   1920px 기준 1rem = 10px (common.css)
    ========================================================= */
+
+/* ---------- 유형별 테마 ----------
+   --ar-base   : 배경 이미지가 닿지 않는 곳의 바탕색
+   --ar-shadow : 유형 이름 뒤 그림자 색
+   배경 이미지 경로는 js/data.js 의 ASSETS.resultBg */
+.solution{--ar-base:#FDEFEA;--ar-shadow:#F2B1A5}
+.solution[data-type="smash"]  {--ar-base:#FDEFEA;--ar-shadow:#F2B1A5}   /* 팡치 · 피치 */
+.solution[data-type="sensory"]{--ar-base:#F3F0FB;--ar-shadow:#C2B5E5}   /* 코지 · 라벤더 */
+.solution[data-type="enjoy"]  {--ar-base:#FBFCEB;--ar-shadow:var(--lime)} /* 도피 · 연두 */
+.solution[data-type="restore"]{--ar-base:#F3F4FC;--ar-shadow:#C2B5E5}   /* 몰리 · 연보라 */
+
+.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--ar-base);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;transition:background-color .4s}
+body[data-page="solution"]{overflow:hidden}
+/* 배경 한 장이 상단바 아래 ~ 푸터 위를 채워요 (이미지 맨 위 8rem 은 상단바 자리) */
+.ar-page{position:relative;min-height:326rem;background:var(--ar-bg, none) center calc(-1 * var(--nav-h)) / 100% auto no-repeat}   /* --ar-bg 는 solution.js 가 넣어요 */
 
 /* =========================================================
-   ANALYZE : 스트레스 분석 결과 (유형별로 내용 · 캐릭터가 바뀜)
+   HERO
    ========================================================= */
-.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--panel);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent}
-body[data-page="solution"]{overflow:hidden}
-.ar-hero{position:relative;height:44.1rem;border-bottom:var(--line)}
-.ar-hero-char{position:absolute;left:40rem;top:3.5rem;width:64rem;height:36rem}
-.ar-hero-char img{display:block;width:100%;height:100%;object-fit:contain}
-.ar-hero-3d{position:absolute;inset:-2rem 0 -1rem;display:none}
-.ar-hero-3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-.ar-hero-char.no-gif img{display:none}
-.ar-hero-char.no-gif .ar-hero-3d{display:block}
-.ar-hero-text{position:absolute;left:97rem;top:15rem}
-.ar-who{font-family:var(--ok);font-weight:700;font-size:5.2rem;line-height:1.1;color:var(--ink);letter-spacing:.01em}
-.ar-type-line{display:flex;align-items:flex-end;gap:3.2rem;margin-top:1.8rem}
-.ar-type{font-family:var(--ok);font-weight:700;font-size:10.8rem;line-height:1;color:var(--ink);letter-spacing:-.01em;text-shadow:-0.4rem 0.6rem 0 var(--lime)}
-.ar-ip{font-family:var(--ok);font-weight:700;font-size:5.2rem;line-height:1;color:var(--ink);padding-bottom:0.8rem}
-.ar-details{display:grid;grid-template-columns:85.5rem 1fr;row-gap:8.8rem;padding:8rem 12rem 9rem 18.7rem;border-bottom:var(--line)}
-.ar-item h3{display:flex;align-items:center;gap:1.7rem;font-family:var(--ok);font-weight:700;font-size:2.7rem;line-height:1;letter-spacing:.05em;color:var(--ink)}
-.ar-item h3 b{flex:none;width:5.4rem;height:5.4rem;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-size:2rem;letter-spacing:.02em;padding-top:0.2rem}
-.ar-item h4{margin:2.2rem 0 0 7.1rem;font-size:max(16px,2.3rem);font-weight:700;line-height:1.4;color:var(--ink);letter-spacing:-.01em}
-.ar-item p{margin:1.2rem 0 0 7.1rem;max-width:66rem;font-size:max(14px,1.85rem);line-height:1.55;color:#5A5660;white-space:pre-line}
-.ar-rec{position:relative;overflow:hidden;min-height:65.1rem;padding:6.8rem 0 7.2rem}
-.ar-rec-inner{position:relative;z-index:2;text-align:center;width:82rem;margin:0 auto}
+.ar-hero{position:relative;height:107rem}
+.ar-hero-char{position:absolute;left:28rem;top:13rem;width:62rem;height:65rem}
+.ar-hero-char img{display:block;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:drop-shadow(0 2.4rem 2.4rem rgba(57,51,68,.10))}
+.ar-bubble{position:absolute;left:-18.4rem;top:0;width:23.6rem;height:17.4rem;display:grid;place-items:center;padding:0 2.4rem;border:1.5px solid var(--ink);border-radius:50%;background:rgba(255,255,255,.28);text-align:center;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1.55;color:var(--ink);white-space:pre-line;z-index:2}
+.ar-bubble[hidden]{display:none}
+.ar-bubble-tail{position:absolute;right:2.2rem;bottom:-2.9rem;width:3.6rem;height:3.1rem;overflow:visible}
+.ar-bubble-tail path{fill:var(--ar-base);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round}
+.ar-hero-text{position:absolute;left:94.4rem;top:24rem;right:4rem}
+.ar-who{font-family:var(--ok);font-weight:700;font-size:8.6rem;line-height:1.1;color:var(--ink);letter-spacing:.01em}
+.ar-type-line{display:flex;align-items:flex-end;gap:5rem;margin-top:2rem}
+.ar-type{font-family:var(--ok);font-weight:700;font-size:16rem;line-height:1;color:var(--ink);letter-spacing:-.01em;text-shadow:-0.6rem 1rem 0 var(--ar-shadow)}
+.ar-ip{font-family:var(--ok);font-weight:700;font-size:7.2rem;line-height:1;color:var(--ink);padding-bottom:1rem}
+.ar-type-desc{margin-top:6.4rem;max-width:79rem;font-size:max(14px,2.35rem);line-height:1.5;color:var(--ink);letter-spacing:-.01em}
+
+/* =========================================================
+   상세 분석 : 가로 스크롤 카드 (가운데 카드 + 양옆 살짝 보이기)
+   ========================================================= */
+.ar-details{position:relative;height:78rem}
+.ar-track{display:flex;gap:5rem;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-behavior:smooth;padding:0 calc(50% - 74.5rem);scrollbar-width:none;cursor:grab;outline:none;overscroll-behavior-x:contain}
+.ar-track::-webkit-scrollbar{display:none}
+.ar-track.is-drag{cursor:grabbing;scroll-snap-type:none;scroll-behavior:auto;user-select:none}
+.ar-track:focus-visible .ar-slide.is-active .ar-card{outline:2px solid var(--ink);outline-offset:4px}
+.ar-slide{flex:none;width:149rem;scroll-snap-align:center}
+.ar-slide:not(.is-active){cursor:pointer}
+.ar-slide-label{display:flex;align-items:center;gap:1.7rem;height:5.4rem;font-family:var(--ok);font-weight:700;font-size:2.4rem;line-height:1;letter-spacing:.05em;color:var(--ink)}
+.ar-slide-label b{flex:none;width:5.4rem;height:5.4rem;border-radius:50%;background:var(--ink);color:var(--white);display:grid;place-items:center;font-size:1.8rem;letter-spacing:.02em;padding-top:0.2rem}
+.ar-card{position:relative;height:63rem;margin-top:1.4rem;background:var(--white);border:1px solid var(--ink);border-radius:2.4rem;overflow:hidden}
+.ar-card-text{position:absolute;left:9.3rem;top:9rem;width:78rem;z-index:1}
+.ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:2.8rem;line-height:1.2;color:var(--ink);letter-spacing:.02em}
+.ar-card-title{margin-top:3.6rem;font-family:var(--ok);font-weight:700;font-size:11.4rem;line-height:1.02;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
+.ar-card-body{margin-top:6.4rem;max-width:70rem;font-size:max(14px,2.3rem);line-height:1.52;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
+.ar-card-art{position:absolute;right:6rem;top:1.5rem;width:60rem;height:60rem}
+.ar-card-art-wide{width:68rem;right:4rem}
+.ar-card-art canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
+/* 3D 를 쓸 수 없으면 단계 이미지로 대체 (--fallback 은 solution.js 가 넣어요) */
+.no-3d .ar-card-art canvas{display:none}
+.no-3d .ar-card-art:not(.ar-gauge){background:var(--fallback, none) center/contain no-repeat}
+/* STRESS LEVEL 게이지 */
+.ar-gauge{right:10rem;top:5.5rem;width:51rem;height:51rem}
+.ar-gauge-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ar-gauge-ring .g-free{fill:var(--lime)}
+.ar-gauge-ring .g-load{fill:#ABA0CE}
+.ar-gauge-ring .g-dot{fill:var(--white)}
+.ar-gauge-char{position:absolute;left:50%;top:51%;width:58%;height:58%;object-fit:contain;transform:translate(-50%,-50%)}
+/* 점 */
+.ar-dots{display:flex;justify-content:center;gap:1rem;margin-top:3.8rem}
+.ar-dots button{width:1.5rem;height:1.5rem;border-radius:50%;background:var(--ink);border:1.5px solid var(--ink);transition:background .2s,transform .2s}
+.ar-dots button[aria-selected="true"]{background:var(--white)}
+.ar-dots button:hover{transform:scale(1.2)}
+
+/* =========================================================
+   추천 해소 유형
+   ========================================================= */
+.ar-rec{position:relative;padding:29rem 0 30rem}
+.ar-rec-inner{position:relative;z-index:2;text-align:center;width:110rem;margin:0 auto}
 .ar-rec-label{font-family:var(--ok);font-weight:700;font-size:2.1rem;letter-spacing:.06em;color:var(--ink)}
-.ar-rec-name{margin-top:3.4rem;font-family:var(--ok);font-weight:700;font-size:11.6rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.4rem 0.7rem 0 var(--lime)}
-.ar-rec-title{margin-top:5.8rem;font-size:max(17px,2.5rem);font-weight:700;color:var(--ink)}
-.ar-rec-lead{margin-top:1.2rem;font-size:max(15px,2.1rem);color:var(--ink)}
-.ar-rec-body{margin-top:4rem;font-size:max(14px,1.75rem);line-height:1.5;color:#5A5660;white-space:pre-line}
-.ar-cta{display:inline-flex;align-items:center;justify-content:center;gap:1.8rem;margin-top:5.6rem;width:46.2rem;height:8.6rem;border-radius:2.2rem;background:var(--lime);border:2px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--ok);font-weight:700;font-size:2.1rem;letter-spacing:.02em;transition:filter .2s,transform .2s}
-.ar-cta svg{width:3.2rem;height:1.4rem;transition:transform .2s}
-.ar-cta svg path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.ar-cta:hover{filter:brightness(1.05);transform:translateY(-2px)}
-.ar-cta:hover svg{transform:translateX(4px)}
-.ar-char{position:absolute;z-index:1;pointer-events:none;width:56rem;height:60rem}
-.ar-char canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
-.ar-char.ar-l{left:-15rem;top:7rem}
-.ar-char.ar-r{right:-14rem;top:20.5rem}
-.ar-bubble{position:absolute;z-index:2;left:141rem;top:16rem;width:27rem;height:20rem;display:grid;place-items:center}
-.ar-bubble img{display:block;width:100%;height:100%;object-fit:contain}
-.ar-bubble:empty{display:none}
+.ar-rec-name{margin-top:3.2rem;font-family:var(--ok);font-weight:700;font-size:21rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.8rem 1.2rem 0 var(--lime)}
+.ar-rec-title{margin-top:4rem;font-size:max(17px,2.5rem);font-weight:700;color:var(--ink)}
+.ar-rec-lead{margin-top:5.6rem;font-family:var(--ok);font-weight:700;font-size:4.2rem;line-height:1.24;color:var(--ink);white-space:pre-line;letter-spacing:.01em}
+.ar-rec-body{margin-top:6.6rem;font-size:max(14px,2.2rem);line-height:1.6;color:var(--ink);white-space:pre-line}
+.ar-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:5.8rem;width:71rem;height:13.3rem;border-radius:2rem;background:var(--lime);border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--ok);font-weight:700;font-size:4.2rem;letter-spacing:.02em;transition:filter .2s,transform .2s}
+.ar-cta:hover{filter:brightness(1.04);transform:translateY(-3px)}
+
+/* ---------- 등장 ---------- */
 .ar-reveal{opacity:0;transform:translateY(2.4rem);transition:opacity .8s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
 .ar-reveal.in{opacity:1;transform:none}
-.ar-char{opacity:0;transform:translateY(9rem);transition:opacity .9s ease,transform 1.1s cubic-bezier(.2,.9,.25,1)}
-.ar-char.ar-r{transition-delay:.15s}
-.ar-char.in{opacity:1;transform:none}
-.ar-bubble{opacity:0;transform:scale(.6);transition:opacity .5s ease .7s,transform .6s cubic-bezier(.3,1.5,.5,1) .7s}
-.ar-bubble.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.ar-reveal,.ar-char,.ar-bubble{transition:none;opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ar-reveal{transition:none;opacity:1;transform:none}.ar-track{scroll-behavior:auto}}
 
-/* ---------- RESPONSIVE ---------- */
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 @media (max-width:1000px){
-  .ar-hero{height:auto;padding:2.4rem 2rem 3.6rem;display:flex;flex-direction:column;align-items:center}
-  .ar-hero-char{position:relative;left:auto;top:auto;width:min(92vw,520px);height:calc(min(92vw,520px) * .5625)}
-  .ar-hero-text{position:relative;left:auto;top:auto;text-align:center}
-  .ar-who{font-size:3rem}
-  .ar-type-line{justify-content:center;gap:1.2rem;margin-top:1rem}
-  .ar-type{font-size:clamp(48px,13vw,72px);text-shadow:-3px 4px 0 var(--lime)}
-  .ar-ip{font-size:3rem;padding-bottom:0.4rem}
-  .ar-details{grid-template-columns:1fr;row-gap:4.4rem;padding:4.4rem 2.2rem 5.2rem}
-  .ar-item h3{font-size:2rem;gap:1.2rem}.ar-item h3 b{width:4.2rem;height:4.2rem;font-size:1.6rem}
-  .ar-item h4{margin:1.6rem 0 0 5.4rem}.ar-item p{margin:1rem 0 0 5.4rem;max-width:none}
-  .ar-rec{padding:4.8rem 0 min(62vw,300px)}
+  /* 모바일: 방 그림이 추천 영역 뒤에 오도록 아래에 붙이고, 이미지 위쪽(상단바 자리 띠)은 흐리게 지워요 */
+  .ar-page{min-height:0;background:none;isolation:isolate}
+  .ar-page::before{content:"";position:absolute;left:0;right:0;bottom:0;height:179.2vw;z-index:-1;background:var(--ar-bg, none) center bottom / 100% auto no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 30%);mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 30%)}
+  .ar-hero{height:auto;padding:6rem 2.2rem 4rem;display:flex;flex-direction:column;align-items:center}
+  .ar-hero-char{position:relative;left:auto;top:auto;width:min(70vw,360px);height:min(74vw,380px);margin-top:8rem}
+  .ar-bubble{left:-4vw;top:-9rem;width:19rem;height:14rem;font-size:1.5rem;padding:0 1.6rem}
+  .ar-bubble-tail{width:3rem;height:2.6rem;bottom:-2.4rem}
+  .ar-hero-text{position:relative;left:auto;top:auto;right:auto;text-align:center;margin-top:3rem}
+  .ar-who{font-size:3.4rem}
+  .ar-type-line{justify-content:center;gap:1.4rem;margin-top:1.2rem}
+  .ar-type{font-size:clamp(48px,14vw,76px);text-shadow:-3px 5px 0 var(--ar-shadow)}
+  .ar-ip{font-size:3.2rem;padding-bottom:0.4rem}
+  .ar-type-desc{margin:3rem auto 0;font-size:15px;max-width:52rem}
+  .ar-details{height:auto;padding:2rem 0 6rem}
+  .ar-track{gap:1.6rem;padding:0 6vw}
+  .ar-slide{width:88vw}
+  .ar-slide-label{font-size:1.8rem;gap:1.2rem;height:4.2rem}
+  .ar-slide-label b{width:4.2rem;height:4.2rem;font-size:1.5rem}
+  .ar-card{height:auto;display:flex;flex-direction:column-reverse;padding:2rem 2.4rem 3.6rem;border-radius:18px}
+  .ar-card-text{position:relative;left:auto;top:auto;width:auto}
+  .ar-card-kicker{font-size:2rem}
+  .ar-card-title{font-size:clamp(28px,8.4vw,44px);margin-top:1.4rem}
+  .ar-card-body{margin-top:2.4rem;font-size:14px}
+  .ar-card-art,.ar-card-art-wide{position:relative;right:auto;top:auto;width:100%;height:min(62vw,320px);margin:0 auto}
+  .ar-gauge{width:min(62vw,320px);height:min(62vw,320px)}
+  .ar-dots{margin-top:2.8rem}
+  .ar-dots button{width:10px;height:10px}
+  .ar-rec{padding:8rem 0 min(110vw,560px)}
   .ar-rec-inner{width:auto;padding:0 2.2rem}
-  .ar-rec-name{font-size:clamp(56px,16vw,84px);margin-top:2rem;text-shadow:-3px 5px 0 var(--lime)}
-  .ar-rec-title{margin-top:3.4rem}.ar-rec-body{margin-top:2.6rem}
-  .ar-cta{width:min(100%,380px);height:64px;border-radius:18px;font-size:16px;margin-top:3.6rem;gap:1.2rem}
-  .ar-char{top:auto!important;bottom:-6vw;width:min(52vw,280px);height:min(56vw,300px)}
-  .ar-char.ar-l{left:-14vw}.ar-char.ar-r{right:-12vw;bottom:-14vw}
-  .ar-bubble{display:none}
+  .ar-rec-name{font-size:clamp(56px,18vw,96px);margin-top:2rem;text-shadow:-3px 5px 0 var(--lime)}
+  .ar-rec-lead{margin-top:3.6rem;font-size:clamp(15px,4.2vw,20px)}
+  .ar-rec-body{margin-top:3rem;font-size:14px}
+  .ar-cta{width:min(100%,380px);height:64px;border-radius:16px;font-size:16px;margin-top:3.6rem}
 }
