@@ -2,95 +2,106 @@
    SOLUTION (solution.html) — 스트레스 분석 결과 · 추천 해소 유형
    유형별로 배경 · 캐릭터 · 색이 바뀌어요. common.css 다음에 불러와요
    1920px 기준 1rem = 10px (common.css)
+
+   레이아웃
+   - 세 파트(히어로 · 상세 분석 · 추천)는 각각 한 화면 높이이고, 스크롤하면 파트마다 멈춰요 (scroll-snap)
+   - 가로 그리드: 가운데 149rem 칸(--ar-grid). 히어로 두 칸 · 카드 · 추천 영역이 모두 이 칸에 맞춰 정렬돼요
    ========================================================= */
 
 /* ---------- 유형별 테마 ----------
-   --ar-base   : 배경 이미지가 닿지 않는 곳의 바탕색
+   --ar-base   : 배경 이미지 위쪽과 같은 바탕색 (이미지가 닿지 않는 곳)
    --ar-shadow : 유형 이름 뒤 그림자 색
    배경 이미지 경로는 js/data.js 의 ASSETS.resultBg */
-.solution{--ar-base:#FDEFEA;--ar-shadow:#F2B1A5}
-.solution[data-type="smash"]  {--ar-base:#FDEFEA;--ar-shadow:#F2B1A5}   /* 팡치 · 피치 */
-.solution[data-type="sensory"]{--ar-base:#F3F0FB;--ar-shadow:#C2B5E5}   /* 코지 · 라벤더 */
-.solution[data-type="enjoy"]  {--ar-base:#FBFCEB;--ar-shadow:var(--lime)} /* 도피 · 연두 */
-.solution[data-type="restore"]{--ar-base:#F3F4FC;--ar-shadow:#C2B5E5}   /* 몰리 · 연보라 */
+.solution{--ar-grid:149rem;--ar-gap:5rem;--ar-screen:calc(100vh - var(--nav-h));--ar-base:#FEF6F2;--ar-shadow:#F2B1A5}
+.solution[data-type="smash"]  {--ar-base:#FEF6F2;--ar-shadow:#F2B1A5}     /* 팡치 · 피치 */
+.solution[data-type="sensory"]{--ar-base:#F8F7FC;--ar-shadow:#C2B5E5}     /* 코지 · 라벤더 */
+.solution[data-type="enjoy"]  {--ar-base:#FCFDF3;--ar-shadow:var(--lime)}  /* 도피 · 연두 */
+.solution[data-type="restore"]{--ar-base:#F7F9FD;--ar-shadow:#C2B5E5}     /* 몰리 · 연보라 */
+@supports (height:100svh){.solution{--ar-screen:calc(100svh - var(--nav-h))}}
 
-.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--ar-base);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;transition:background-color .4s}
+.solution{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;background:var(--ar-base);overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--ink) transparent;scroll-snap-type:y mandatory;transition:background-color .4s}
 body[data-page="solution"]{overflow:hidden}
-/* 배경 한 장이 상단바 아래 ~ 푸터 위를 채워요 (이미지 맨 위 8rem 은 상단바 자리) */
-.ar-page{position:relative;min-height:326rem;background:var(--ar-bg, none) center calc(-1 * var(--nav-h)) / 100% auto no-repeat}   /* --ar-bg 는 solution.js 가 넣어요 */
+/* 배경 한 장: 아래쪽(방 그림)을 추천 영역에 맞춰 붙이고, 위쪽은 바탕색으로 자연스럽게 이어져요 */
+.ar-page{position:relative;isolation:isolate}
+.ar-page::before{content:"";position:absolute;left:0;right:0;bottom:0;aspect-ratio:1920/3440;z-index:-1;pointer-events:none;background:var(--ar-bg, none) center bottom / 100% auto no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 4%,#000 22%);mask-image:linear-gradient(to bottom,transparent 0,transparent 4%,#000 22%)}
+
+/* 한 화면 = 한 파트 */
+.ar-hero,.ar-details,.ar-rec{min-height:var(--ar-screen);scroll-snap-align:start;scroll-snap-stop:always;display:flex;flex-direction:column;justify-content:center}
+.foot{scroll-snap-align:end}
 
 /* =========================================================
-   HERO
+   HERO : 왼쪽 칸 캐릭터(GIF) + 말풍선 / 오른쪽 칸 유형
    ========================================================= */
-.ar-hero{position:relative;height:107rem}
-/* 캐릭터(GIF) 상자: 오른쪽 끝을 고정하고, 말풍선은 캐릭터 왼쪽 위에 붙어요 */
-.ar-hero-char{position:absolute;left:14rem;top:14rem;width:76rem;height:62rem;display:flex;justify-content:center;align-items:flex-end}
-.ar-hero-fig{position:relative;height:54rem;max-width:62rem}
-.ar-hero-fig img{position:relative;z-index:1;display:block;height:100%;width:auto;max-width:62rem;object-fit:contain;object-position:center bottom}
-.ar-hero-fig::after{content:"";position:absolute;left:12%;right:12%;bottom:-1.6rem;height:4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.16),rgba(57,51,68,0))}
-.ar-bubble{position:absolute;right:calc(100% - 7rem);top:-4rem;width:24rem;height:20rem;z-index:2}
+.ar-hero-inner{width:var(--ar-grid);margin:0 auto;display:grid;grid-template-columns:1fr 1fr;column-gap:var(--ar-gap);align-items:center;padding:4rem 0 6rem}
+.ar-hero-char{display:flex;justify-content:center;align-items:flex-end;padding-left:12rem}   /* 왼쪽 여백 = 말풍선 자리 */
+.ar-hero-fig{position:relative;height:46rem}
+.ar-hero-fig img{position:relative;z-index:1;display:block;height:100%;width:auto;max-width:56rem;object-fit:contain;object-position:center bottom}
+.ar-hero-fig::after{content:"";position:absolute;left:14%;right:14%;bottom:-1.4rem;height:3.4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.15),rgba(57,51,68,0))}
+/* 말풍선: 캐릭터 왼쪽 위, 캐릭터와 겹치지 않게 바깥에 */
+.ar-bubble{position:absolute;right:calc(100% - 1rem);top:-3rem;width:21rem;height:17.5rem;z-index:2}
 .ar-bubble[hidden]{display:none}
 .ar-bubble-shape{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-.ar-bubble-shape path{fill:rgba(255,255,255,.35);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.ar-bubble span{position:absolute;left:0;right:0;top:0;height:88%;display:flex;align-items:center;justify-content:center;padding:0 2.6rem;text-align:center;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1.55;color:var(--ink);white-space:pre-line;word-break:keep-all}
-.ar-hero-text{position:absolute;left:94.4rem;top:24rem;right:4rem}
-.ar-who{font-family:var(--ok);font-weight:700;font-size:8.6rem;line-height:1.1;color:var(--ink);letter-spacing:.01em}
-.ar-type-line{display:flex;align-items:flex-end;gap:5rem;margin-top:2rem}
-.ar-type{font-family:var(--ok);font-weight:700;font-size:16rem;line-height:1;color:var(--ink);letter-spacing:-.01em;text-shadow:-0.6rem 1rem 0 var(--ar-shadow)}
-.ar-ip{font-family:var(--ok);font-weight:700;font-size:7.2rem;line-height:1;color:var(--ink);padding-bottom:1rem}
-.ar-type-desc{margin-top:6.4rem;max-width:79rem;font-size:max(14px,2.35rem);line-height:1.5;color:var(--ink);letter-spacing:-.01em}
+.ar-bubble-shape path{fill:rgba(255,255,255,.4);stroke:var(--ink);stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.ar-bubble span{position:absolute;left:0;right:0;top:0;height:88%;display:flex;align-items:center;justify-content:center;padding:0 2.2rem;text-align:center;font-family:var(--ok);font-weight:700;font-size:1.8rem;line-height:1.55;color:var(--ink);white-space:pre-line;word-break:keep-all}
+.ar-hero-text{min-width:0}
+.ar-who{font-family:var(--ok);font-weight:700;font-size:5.4rem;line-height:1.1;color:var(--ink);letter-spacing:.01em}
+.ar-type-line{display:flex;align-items:flex-end;flex-wrap:wrap;gap:2.4rem;margin-top:1.8rem}
+.ar-type{font-family:var(--ok);font-weight:700;font-size:10.4rem;line-height:1;color:var(--ink);letter-spacing:-.01em;text-shadow:-0.5rem 0.8rem 0 var(--ar-shadow)}
+.ar-ip{font-family:var(--ok);font-weight:700;font-size:4.6rem;line-height:1;color:var(--ink);padding-bottom:0.8rem}
+.ar-type-desc{margin-top:4.4rem;max-width:64rem;font-size:max(14px,2rem);line-height:1.65;color:var(--ink);letter-spacing:-.01em}
 
 /* =========================================================
-   상세 분석 : 가로 스크롤 카드 (가운데 카드 + 양옆 살짝 보이기)
+   상세 분석 : 무한으로 도는 카드 3장 (가운데 카드 + 양옆 살짝)
+   카드 폭 = 그리드 칸(--ar-grid). solution.js 가 위치(-1 · 0 · +1)만 바꿔요. column-gap = 카드 사이 간격
    ========================================================= */
-.ar-details{position:relative;height:78rem}
-/* 카드 3장이 겹쳐 있고 solution.js 가 위치(-1 · 0 · +1)만 바꿔요. column-gap = 카드 사이 간격 */
-.ar-track{position:relative;height:68.4rem;column-gap:5rem;outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.ar-details{padding:4rem 0}
+.ar-track{position:relative;height:62rem;column-gap:var(--ar-gap);outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .ar-track.is-drag{cursor:grabbing}
 .ar-track:focus-visible .ar-slide.is-active .ar-card{outline:2px solid var(--ink);outline-offset:4px}
-.ar-slide{position:absolute;top:0;left:50%;width:149rem;transform:translateX(-50%);transition:transform .75s var(--ease),opacity .45s ease}
+.ar-slide{position:absolute;top:0;left:50%;width:var(--ar-grid);transform:translateX(-50%);transition:transform .75s var(--ease),opacity .45s ease}
 .ar-track:not(.is-ready) .ar-slide:not(:first-child){visibility:hidden}
 .ar-track.is-drag .ar-slide{transition:none}
 .ar-slide.is-wrap{transition:none;opacity:0}
 .ar-slide:not(.is-active){cursor:pointer}
 .ar-slide img{-webkit-user-drag:none}
-.ar-slide-label{display:flex;align-items:center;gap:1.7rem;height:5.4rem;font-family:var(--ok);font-weight:700;font-size:2.4rem;line-height:1;letter-spacing:.05em;color:var(--ink)}
-.ar-slide-label b{flex:none;width:5.4rem;height:5.4rem;border-radius:50%;background:var(--ink);color:var(--white);display:grid;place-items:center;font-size:1.8rem;letter-spacing:.02em;padding-top:0.2rem}
-.ar-card{position:relative;height:63rem;margin-top:1.4rem;background:var(--white);border:1px solid var(--ink);border-radius:2.4rem;overflow:hidden}
-.ar-card-text{position:absolute;left:9.3rem;top:9rem;width:78rem;z-index:1}
-.ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:2.8rem;line-height:1.2;color:var(--ink);letter-spacing:.02em}
-.ar-card-title{margin-top:3.6rem;font-family:var(--ok);font-weight:700;font-size:11.4rem;line-height:1.02;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
-.ar-card-body{margin-top:6.4rem;max-width:70rem;font-size:max(14px,2.3rem);line-height:1.52;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
-.ar-card-art{position:absolute;right:6rem;top:1.5rem;width:60rem;height:60rem}
-.ar-card-art-wide{width:68rem;right:4rem}
+.ar-slide-label{display:flex;align-items:center;gap:1.4rem;height:4.6rem;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1;letter-spacing:.05em;color:var(--ink)}
+.ar-slide-label b{flex:none;width:4.6rem;height:4.6rem;border-radius:50%;background:var(--ink);color:var(--white);display:grid;place-items:center;font-size:1.6rem;letter-spacing:.02em;padding-top:0.2rem}
+.ar-card{position:relative;height:55rem;margin-top:1.4rem;background:var(--white);border:1px solid var(--ink);border-radius:2.4rem;overflow:hidden}
+/* 왼쪽: 글 (세로 가운데) / 오른쪽: 그림 */
+.ar-card-text{position:absolute;left:8.4rem;top:50%;width:72rem;transform:translateY(-50%);z-index:1}
+.ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:2.3rem;line-height:1.2;color:var(--ink);letter-spacing:.02em}
+.ar-card-title{margin-top:2.4rem;font-family:var(--ok);font-weight:700;font-size:7.2rem;line-height:1.2;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
+.ar-card-body{margin-top:3.8rem;max-width:62rem;font-size:max(14px,1.9rem);line-height:1.65;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
+.ar-card-art{position:absolute;right:8.4rem;top:50%;width:48rem;height:48rem;transform:translateY(-50%)}
+.ar-card-art-wide{width:58rem;right:5rem}
 .ar-card-art canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 /* 3D 를 쓸 수 없으면 단계 이미지로 대체 (--fallback 은 solution.js 가 넣어요) */
 .no-3d .ar-card-art canvas{display:none}
 .no-3d .ar-card-art:not(.ar-gauge){background:var(--fallback, none) center/contain no-repeat}
-/* STRESS LEVEL 게이지 */
-.ar-gauge{right:10rem;top:5.5rem;width:51rem;height:51rem}
+/* STRESS LEVEL 게이지 — 캐릭터는 링 안쪽 원의 정가운데 (단계 이미지는 모두 같은 정사각형 가운데에 맞춰져 있어요) */
+.ar-gauge{width:44rem;height:44rem;right:10.4rem}
 .ar-gauge-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ar-gauge-ring .g-free{fill:var(--lime)}
 .ar-gauge-ring .g-load{fill:#ABA0CE}
 .ar-gauge-ring .g-dot{fill:var(--white)}
-.ar-gauge-char{position:absolute;left:50%;top:51%;width:58%;height:58%;object-fit:contain;transform:translate(-50%,-50%)}
+.ar-gauge-char{position:absolute;left:50%;top:50%;width:56%;height:56%;object-fit:contain;transform:translate(-50%,-50%)}
 /* 점 */
-.ar-dots{display:flex;justify-content:center;gap:1rem;margin-top:3.8rem}
-.ar-dots button{width:1.5rem;height:1.5rem;border-radius:50%;background:var(--ink);border:1.5px solid var(--ink);transition:background .2s,transform .2s}
+.ar-dots{display:flex;justify-content:center;gap:1rem;margin-top:2.6rem}
+.ar-dots button{width:1.3rem;height:1.3rem;border-radius:50%;background:var(--ink);border:1.5px solid var(--ink);transition:background .2s,transform .2s}
 .ar-dots button[aria-selected="true"]{background:var(--white)}
 .ar-dots button:hover{transform:scale(1.2)}
 
 /* =========================================================
-   추천 해소 유형
+   추천 해소 유형 (그리드 가운데 정렬)
    ========================================================= */
-.ar-rec{position:relative;padding:29rem 0 30rem}
-.ar-rec-inner{position:relative;z-index:2;text-align:center;width:110rem;margin:0 auto}
-.ar-rec-label{font-family:var(--ok);font-weight:700;font-size:2.1rem;letter-spacing:.06em;color:var(--ink)}
-.ar-rec-name{margin-top:3.2rem;font-family:var(--ok);font-weight:700;font-size:21rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.8rem 1.2rem 0 var(--lime)}
-.ar-rec-title{margin-top:4rem;font-size:max(17px,2.5rem);font-weight:700;color:var(--ink)}
-.ar-rec-lead{margin-top:5.6rem;font-family:var(--ok);font-weight:700;font-size:4.2rem;line-height:1.24;color:var(--ink);white-space:pre-line;letter-spacing:.01em}
-.ar-rec-body{margin-top:6.6rem;font-size:max(14px,2.2rem);line-height:1.6;color:var(--ink);white-space:pre-line}
-.ar-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:5.8rem;width:71rem;height:13.3rem;border-radius:2rem;background:var(--lime);border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--ok);font-weight:700;font-size:4.2rem;letter-spacing:.02em;transition:filter .2s,transform .2s}
+.ar-rec{position:relative;padding:6rem 0 8rem}
+.ar-rec-inner{position:relative;z-index:2;text-align:center;width:var(--ar-grid);max-width:100%;margin:0 auto}
+.ar-rec-label{font-family:var(--ok);font-weight:700;font-size:1.9rem;letter-spacing:.06em;color:var(--ink)}
+.ar-rec-name{margin-top:2.4rem;font-family:var(--ok);font-weight:700;font-size:14rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.6rem 0.9rem 0 var(--lime)}
+.ar-rec-title{margin-top:3rem;font-size:max(16px,2.2rem);font-weight:700;color:var(--ink)}
+.ar-rec-lead{margin-top:4.4rem;font-family:var(--ok);font-weight:700;font-size:2.7rem;line-height:1.5;color:var(--ink);white-space:pre-line;letter-spacing:.01em}
+.ar-rec-body{margin-top:3.4rem;font-size:max(14px,1.9rem);line-height:1.7;color:var(--ink);white-space:pre-line}
+.ar-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:4.4rem;width:46rem;height:8rem;border-radius:1.8rem;background:var(--lime);border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--ok);font-weight:700;font-size:2.4rem;letter-spacing:.02em;transition:filter .2s,transform .2s}
 .ar-cta:hover{filter:brightness(1.04);transform:translateY(-3px)}
 
 /* ---------- 등장 ---------- */
@@ -98,45 +109,43 @@ body[data-page="solution"]{overflow:hidden}
 .ar-reveal.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.ar-reveal{transition:none;opacity:1;transform:none}.ar-slide{transition:none}}
 
+/* 세로가 짧은 화면: 한 화면에 안 들어가면 스냅을 느슨하게 */
+@media (max-height:620px) and (min-width:1001px){.solution{scroll-snap-type:y proximity}}
+
 /* =========================================================
    RESPONSIVE
    ========================================================= */
 @media (max-width:1000px){
-  /* 모바일: 방 그림이 추천 영역 뒤에 오도록 아래에 붙이고, 이미지 위쪽(상단바 자리 띠)은 흐리게 지워요 */
-  .ar-page{min-height:0;background:none;isolation:isolate}
-  .ar-page::before{content:"";position:absolute;left:0;right:0;bottom:0;height:179.2vw;z-index:-1;background:var(--ar-bg, none) center bottom / 100% auto no-repeat;-webkit-mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 30%);mask-image:linear-gradient(to bottom,transparent 0,transparent 6%,#000 30%)}
-  .ar-hero{height:auto;padding:6rem 2.2rem 4rem;display:flex;flex-direction:column;align-items:center}
-  .ar-hero-char{position:relative;left:auto;top:auto;width:100%;height:auto;margin-top:12rem}
-  .ar-hero-fig{height:min(66vw,320px);max-width:80vw}
-  .ar-hero-fig::after{left:28%;right:28%}
-  .ar-hero-fig img{max-width:80vw}
-  .ar-hero-fig{position:static}   /* 모바일: 말풍선은 화면 왼쪽 안쪽에 */
-  .ar-bubble{left:3vw;right:auto;top:-10rem;width:18rem;height:15rem}
-  .ar-bubble span{font-size:1.5rem;padding:0 1.8rem}
-  .ar-hero-text{position:relative;left:auto;top:auto;right:auto;text-align:center;margin-top:3rem}
+  .solution{scroll-snap-type:y proximity;--ar-grid:88vw;--ar-gap:1.6rem}
+  .ar-hero-inner{grid-template-columns:1fr;row-gap:3rem;padding:6rem 0 5rem;text-align:center}
+  .ar-hero-char{padding-left:0}
+  /* 모바일: 말풍선은 캐릭터 위쪽에 */
+  .ar-hero-fig{height:auto;display:flex;flex-direction:column;align-items:center}
+  .ar-hero-fig img{height:min(60vw,300px);max-width:80vw}
+  .ar-hero-fig::after{left:26%;right:26%}
+  .ar-bubble{position:relative;order:-1;right:auto;top:auto;align-self:flex-start;margin:0 0 0.6rem -2vw;width:17rem;height:14rem}
+  .ar-bubble span{font-size:1.4rem;padding:0 1.6rem}
   .ar-who{font-size:3.4rem}
   .ar-type-line{justify-content:center;gap:1.4rem;margin-top:1.2rem}
-  .ar-type{font-size:clamp(48px,14vw,76px);text-shadow:-3px 5px 0 var(--ar-shadow)}
-  .ar-ip{font-size:3.2rem;padding-bottom:0.4rem}
-  .ar-type-desc{margin:3rem auto 0;font-size:15px;max-width:52rem}
-  .ar-details{height:auto;padding:2rem 0 6rem}
-  .ar-track{column-gap:1.6rem}
-  .ar-slide{width:88vw}
+  .ar-type{font-size:clamp(46px,13vw,68px);text-shadow:-3px 5px 0 var(--ar-shadow)}
+  .ar-ip{font-size:3rem;padding-bottom:0.4rem}
+  .ar-type-desc{margin:2.6rem auto 0;font-size:15px;max-width:52rem}
+  .ar-details{padding:4rem 0 5rem}
   .ar-slide-label{font-size:1.8rem;gap:1.2rem;height:4.2rem}
   .ar-slide-label b{width:4.2rem;height:4.2rem;font-size:1.5rem}
   .ar-card{height:auto;display:flex;flex-direction:column-reverse;padding:2rem 2.4rem 3.6rem;border-radius:18px}
-  .ar-card-text{position:relative;left:auto;top:auto;width:auto}
+  .ar-card-text{position:relative;left:auto;top:auto;width:auto;transform:none}
   .ar-card-kicker{font-size:2rem}
-  .ar-card-title{font-size:clamp(28px,8.4vw,44px);margin-top:1.4rem}
+  .ar-card-title{font-size:clamp(28px,8vw,42px);margin-top:1.4rem}
   .ar-card-body{margin-top:2.4rem;font-size:14px}
-  .ar-card-art,.ar-card-art-wide{position:relative;right:auto;top:auto;width:100%;height:min(62vw,320px);margin:0 auto}
-  .ar-gauge{width:min(62vw,320px);height:min(62vw,320px)}
-  .ar-dots{margin-top:2.8rem}
+  .ar-card-art,.ar-card-art-wide{position:relative;right:auto;top:auto;transform:none;width:100%;height:min(60vw,300px);margin:0 auto}
+  .ar-gauge{width:min(60vw,300px)}
+  .ar-dots{margin-top:2.4rem}
   .ar-dots button{width:10px;height:10px}
-  .ar-rec{padding:8rem 0 min(110vw,560px)}
+  .ar-rec{padding:8rem 0 min(100vw,520px)}
   .ar-rec-inner{width:auto;padding:0 2.2rem}
-  .ar-rec-name{font-size:clamp(56px,18vw,96px);margin-top:2rem;text-shadow:-3px 5px 0 var(--lime)}
-  .ar-rec-lead{margin-top:3.6rem;font-size:clamp(15px,4.2vw,20px)}
-  .ar-rec-body{margin-top:3rem;font-size:14px}
-  .ar-cta{width:min(100%,380px);height:64px;border-radius:16px;font-size:16px;margin-top:3.6rem}
+  .ar-rec-name{font-size:clamp(52px,16vw,84px);margin-top:2rem;text-shadow:-3px 5px 0 var(--lime)}
+  .ar-rec-lead{margin-top:3.2rem;font-size:clamp(15px,4.2vw,19px)}
+  .ar-rec-body{margin-top:2.6rem;font-size:14px}
+  .ar-cta{width:min(100%,340px);height:58px;border-radius:14px;font-size:16px;margin-top:3.4rem}
 }

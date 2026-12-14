@@ -12,8 +12,8 @@
   "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<link rel="stylesheet" href="css/common.css?v=20261214d">
-<link rel="stylesheet" href="css/solution.css?v=20261214d">
+<link rel="stylesheet" href="css/common.css?v=20261214e">
+<link rel="stylesheet" href="css/solution.css?v=20261214e">
 </head>
 <body data-page="solution">
 
@@ -37,8 +37,9 @@
      배경 · 캐릭터 · 색은 유형마다 바뀌어요 (data-type="smash|sensory|enjoy|restore" → css/solution.css) -->
 <section class="solution" id="solution" aria-label="스트레스 분석 결과와 추천 해소 유형">
  <div class="ar-page" id="arPage">
-  <!-- 히어로 : 점수 단계별 캐릭터 + 말풍선 + 유형 -->
+  <!-- 히어로 : 유형별 캐릭터(GIF) + 말풍선 + 유형 -->
   <section class="ar-hero">
+   <div class="ar-hero-inner">
     <div class="ar-hero-char ar-reveal" id="arHeroChar">
       <div class="ar-hero-fig">
         <img id="arHeroImg" alt="">
@@ -50,6 +51,7 @@
       <p class="ar-type-line ar-reveal" data-delay="220"><strong class="ar-type" id="arType">분노표출형</strong><span class="ar-ip">입니다</span></p>
       <p class="ar-type-desc ar-reveal" id="arTypeDesc" data-delay="320"></p>
     </div>
+   </div>
   </section>
 
   <!-- 상세 분석 : 옆으로 넘기는 카드 3장 -->
@@ -114,13 +116,13 @@
   <footer class="foot">© 2026 선플달기위원회. All rights reserved.<br>무단 배포 및 재가공을 금지합니다.</footer>
 </section>
 
-<script src="js/data.js?v=20261214d"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
-<script src="js/games-data.js?v=20261214d"></script>
-<script src="js/nms-stress.js?v=20261214d"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
-<script src="js/nms-chart-bridge.js?v=20261214d"></script>    <!-- 게임 기록 → CHART 기록 -->
-<script src="js/site.js?v=20261214d"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
-<script src="js/solution.js?v=20261214d"></script>             <!-- 결과 화면 -->
-<script type="module" src="js/characters3d.js?v=20261214d"></script>   <!-- 3D 캐릭터 -->
-<script src="js/auth.js?v=20261214d"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
+<script src="js/data.js?v=20261214e"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
+<script src="js/games-data.js?v=20261214e"></script>
+<script src="js/nms-stress.js?v=20261214e"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
+<script src="js/nms-chart-bridge.js?v=20261214e"></script>    <!-- 게임 기록 → CHART 기록 -->
+<script src="js/site.js?v=20261214e"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
+<script src="js/solution.js?v=20261214e"></script>             <!-- 결과 화면 -->
+<script type="module" src="js/characters3d.js?v=20261214e"></script>   <!-- 3D 캐릭터 -->
+<script src="js/auth.js?v=20261214e"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>
