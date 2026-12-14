@@ -4219,7 +4219,7 @@ function arDrawLayer(now) {
     ARCFG.FINGERS.forEach(ti => {
       const t = h.tips[ti];
       if (!t || !t.p || !t.ext) return;
-      if (ti === 8 && window.NMSHand) return;   // 검지 끝은 3D 손 커서가 보여요 (다른 손가락 끝은 작은 동그라미)
+      if (window.NMSHand) return;   // 손가락 끝 동그라미는 그리지 않아요 (3D 손 커서만 보여요)
       const p = { x: t.p.x + ox, y: t.p.y + oy };
       const c = AR.contacts.get(h.id + ':' + ti);
       if (c) arDot(ctx, p, 7, 1, true);            // 닿아 있어요

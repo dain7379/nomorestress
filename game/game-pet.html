@@ -1175,7 +1175,9 @@ function disposePet(P) {
 }
 
 function setSpecies(id) {
+  const prevLook = spec ? LOOKS[spec.id] : null;
   spec = SPECIES.find(s => s.id === id) || SPECIES[0];
+  carryPhoto(prevLook, lookOf(spec.id));
   disposePet(pet);
   pet = buildPet(spec);
   scene.add(pet.root);
@@ -1189,6 +1191,18 @@ function setSpecies(id) {
   if (ph && !ph.afterURL) requestAnimationFrame(() => snapAfter());   // 불러온 사진의 '적용 후' 미리보기
 }
 
+// 사진을 불러온 상태에서 다른 동물을 고르면, 그 사진(사진 · 맞춘 위치 · 읽은 털 색과 무늬 · 얼굴 사진 붙이기)을 그대로 가져가요.
+// 그 동물에 직접 올린 사진이 따로 있으면 그 사진을 써요. (가져온 사진은 늘 가장 최근 사진으로 바꿔요)
+const PHOTO_KEYS = ['fur', 'pat', 'ear', 'eye', 'facePat', 'bodyPat', 'usePhoto', 'faceDecal', 'showEyes', 'showMuzzle'];
+function carryPhoto(from, to) {
+  if (!from || from === to || !from.photo || !from.photo.src) return;
+  if (to.photo && !to.photo.carried) return;
+  PHOTO_KEYS.forEach(k => { to[k] = from[k]; });
+  to.photo = Object.assign({}, from.photo, {
+    view: JSON.parse(JSON.stringify(from.photo.view || {})),   // 사진 맞추기 위치는 동물마다 따로 조절할 수 있게 복사
+    afterURL: null, carried: true
+  });
+}
 
 /* ---------- 6. 꾸미기 적용 ---------- */
 function applyLook() {
@@ -2040,6 +2054,7 @@ async function onPhoto(file, kind) {
   let src;
   try { src = await loadSmall(file); }
   catch (e) { showHint('JPG · PNG · WEBP 사진만 올릴 수 있어요.'); return; }
+  if (look.photo && look.photo.carried) look.photo = Object.assign({}, look.photo, { src: Object.assign({}, look.photo.src), carried: false });   // 다른 동물에서 가져온 사진에 새로 올리면 → 이 동물만의 사진으로
   const ph = look.photo || (look.photo = {});
   ph.src = ph.src || {}; ph.view = ph.view || {};
   ph.src[kind] = src;
