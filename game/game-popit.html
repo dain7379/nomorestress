@@ -348,9 +348,6 @@ body:has(.game-popit) .side-nav.is-open { transform: none; }
 .game-popit .nms-camdock .pi__pip { width: 100% !important; }
 .game-popit .nms-camdock .pi__dock-tools { flex-direction: row; flex-wrap: wrap; }
 .game-popit #camViewBtn { display: none !important; }   /* 예전 '화면 숨기기' 버튼은 접기 버튼이 대신해요 */
-@media (min-width: 861px) {   /* 캠 창이 떠 있는 동안 위쪽 글자(점수 · 이름)를 캠 창 오른쪽으로 비켜 줘요 */
-  .game-popit:has(.nms-camdock:not([hidden])) .pi__bar { padding-left: 212px !important; }
-}
   </style>
 </head>
 <body>
@@ -1930,6 +1927,15 @@ function onGameResult(result) {
     });
     win.insertBefore(btn, win.firstChild);
     paint();
+
+    /* PC: 위쪽 글자 줄(점수 · 이름) 바로 아래로 캠 창을 살짝 내려요 — 글자는 그대로 둬요 */
+    var bar = document.querySelector('.pi__bar');
+    function place() {
+      if (bar && window.innerWidth > 860) win.style.setProperty('top', Math.round(bar.getBoundingClientRect().bottom + 12) + 'px', 'important');
+      else win.style.removeProperty('top');
+    }
+    place();
+    window.addEventListener('resize', place);
   })();
   </script>
 </body>

@@ -405,9 +405,6 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
 .game-pet .nms-camdock.is-folded { height: auto !important; aspect-ratio: auto !important; overflow: visible !important; }
 @media (max-width: 860px) { .game-pet .nms-camfold { padding: 5px 8px; font-size: 10px; } }
 .game-pet #btnCamView { display: none !important; }   /* 예전 '미리보기 숨기기' 버튼은 접기 버튼이 대신해요 */
-@media (min-width: 861px) {   /* 캠 창이 떠 있는 동안 위쪽 글자(점수 · 이름)를 캠 창 오른쪽으로 비켜 줘요 */
-  .game-pet:has(.nms-camdock:not([hidden])) .pt__bar { padding-left: 212px !important; }
-}
   </style>
 </head>
 <body>
@@ -2917,6 +2914,15 @@ setupCam();
     });
     win.insertBefore(btn, win.firstChild);
     paint();
+
+    /* PC: 위쪽 글자 줄(점수 · 이름) 바로 아래로 캠 창을 살짝 내려요 — 글자는 그대로 둬요 */
+    var bar = document.querySelector('.pt__bar');
+    function place() {
+      if (bar && window.innerWidth > 860) win.style.setProperty('top', Math.round(bar.getBoundingClientRect().bottom + 12) + 'px', 'important');
+      else win.style.removeProperty('top');
+    }
+    place();
+    window.addEventListener('resize', place);
   })();
   </script>
 </body>

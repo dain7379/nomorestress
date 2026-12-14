@@ -342,9 +342,6 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .nms-camdock.is-folded { height: auto !important; aspect-ratio: auto !important; overflow: visible !important; }
 @media (max-width: 860px) { .game-slangi .nms-camfold { padding: 5px 8px; font-size: 10px; } }
 .game-slangi .nms-camdock .sl__camvideo { height: auto !important; aspect-ratio: 16 / 9; }
-@media (min-width: 861px) {   /* 캠 창이 떠 있는 동안 위쪽 글자(점수 · 이름)를 캠 창 오른쪽으로 비켜 줘요 */
-  .game-slangi:has(.nms-camdock:not([hidden])) .sl__bar { padding-left: 212px !important; }
-}
   </style>
 </head>
 <body>
@@ -463,19 +460,18 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
          준비 안 된 버전은 버튼에 disabled 를 붙이고 "준비 중"으로 적어요 -->
     <div class="game-start" id="gameStart" data-cam-click="#btnCam">
       <div class="game-start__card" role="dialog" aria-labelledby="gameStartTitle">
-        <p class="game-start__kick">SLANGI · WAX DIP</p>
-        <h2 class="game-start__title" id="gameStartTitle">슬랑이를 왁스에 퐁당!</h2>
+        <p class="game-start__kick">SLANGI · CAM CHECK</p>
+        <h2 class="game-start__title" id="gameStartTitle">캠을 켜고 할까요?</h2>
         <ul class="game-start__list">
-          <li>CUSTOMIZE 에서 <b>슬랑이 모양</b>을 고르고, 속 젤 색과 <b>속 재료</b>를 넣어요.</li>
-          <li>슬랑이를 꾹 눌러 오른쪽 뒤 <b>왁스통</b>으로 옮겨 담갔다 꺼내요. 담그고 있으면 저절로 돌면서 골고루 코팅돼요.</li>
-          <li>슬랑이를 <b>빠르게 끌면 돌아가고</b>, <b>꾹 누른 채 끌면 옮겨져요</b>. 아래 WAX 에서 색을 바꾸면 여러 겹으로 입힐 수 있어요.</li>
-          <li>왁스가 굳으면 <b>톡 · 꾹 눌러 깨뜨리거나</b>, 누른 채 <b>빠르게 쓸어</b> 벗겨 보세요. 왼쪽 아래 <b>껍질 벗기기</b>로 쭉 벗길 수도 있어요. 흩어진 조각은 <b>왁스 조각 치우기</b>로 정리해요.</li>
-          <li><b>캠 모드</b>: 검지로 슬랑이를 만지고, 슬랑이 위에서 <b>엄지와 검지를 모으면 집혀요</b>. 집은 채로 손을 움직이면 옮겨지고, 벌리면 놓아요.</li>
+          <li><b>캠 켜고 하기</b>: 검지로 슬랑이를 만져요. 슬랑이 위에서 엄지와 검지를 모으면 집히고, 집은 채로 손을 움직이면 옮겨지고, 벌리면 놓아요.</li>
+          <li><b>캠 없이 하기</b>: 슬랑이를 꾹 눌러 오른쪽 뒤 왁스통으로 옮겨 담갔다 꺼내요. 빠르게 끌면 돌아가요. 왁스가 굳으면 톡 · 꾹 눌러 깨뜨리거나 빠르게 쓸어 벗겨 보세요.</li>
+          <li>CUSTOMIZE 에서 슬랑이 모양 · 속 젤 색 · 속 재료를 꾸미고, 아래 WAX 에서 색을 바꾸면 여러 겹으로 입힐 수 있어요. 왼쪽 아래 껍질 벗기기 · 왁스 조각 치우기로 정리할 수도 있어요.</li>
         </ul>
+        <p class="game-start__privacy">캠을 켜면 카메라 권한을 요청해요. 영상은 이 브라우저 화면에만 보이고, 녹화하거나 어디에도 저장 · 전송하지 않아요. 손 인식도 이 브라우저 안에서만 해요. 마이크는 쓰지 않아요. 위쪽 [CAM OFF]로 언제든 끌 수 있어요.</p>
         <div class="game-start__btns">
           <a class="game-start__ghost" href="../game.html">게임 목록으로</a>
-          <button class="game-start__ghost" type="button" data-mode="cam">캠 켜고 시작하기</button>
-          <button class="game-start__go" type="button" data-mode="screen">시작하기</button>
+          <button class="game-start__ghost" type="button" data-mode="screen">캠 없이 하기</button>
+          <button class="game-start__go" type="button" data-mode="cam">캠 켜고 하기</button>
         </div>
       </div>
     </div>
@@ -4201,6 +4197,31 @@ window.SLANGI_CAM = { feed: lm => camFeed(lm, performance.now()), state: cam };
     });
     win.insertBefore(btn, win.firstChild);
     paint();
+
+    /* PC: 위쪽 글자 줄(점수 · 이름) 바로 아래로 캠 창을 살짝 내려요 — 글자는 그대로 둬요 */
+    var bar = document.querySelector('.sl__bar');
+    function place() {
+      if (bar && window.innerWidth > 860) win.style.setProperty('top', Math.round(bar.getBoundingClientRect().bottom + 12) + 'px', 'important');
+      else win.style.removeProperty('top');
+    }
+    place();
+    window.addEventListener('resize', place);
+
+    /* 캠이 켜져 있으면 '왁스 조각 치우기 · 껍질 벗기기' 버튼을 캠 창 바로 아래에 붙여요.
+       캠을 끄면 원래 자리(왼쪽 아래)로 돌아가요. 캠 창을 접고 펼치면 따라 움직여요. */
+    var tools = document.querySelector('.sl__tools');
+    function placeTools() {
+      if (!tools) return;
+      if (win.hidden) { tools.removeAttribute('style'); return; }
+      var r = win.getBoundingClientRect(), right = r.left > window.innerWidth / 2;
+      tools.style.cssText = 'position:fixed; z-index:40; bottom:auto; top:' + Math.round(r.bottom + 8) + 'px;' +
+        (right ? 'left:auto; right:' + Math.round(window.innerWidth - r.right) + 'px; flex-direction:column; align-items:flex-end;'
+               : 'left:' + Math.round(r.left) + 'px; right:auto; max-width:' + Math.round(r.width + 40) + 'px;');
+    }
+    if (window.ResizeObserver) new ResizeObserver(placeTools).observe(win);
+    new MutationObserver(placeTools).observe(win, { attributes: true, attributeFilter: ['hidden', 'class', 'style'] });
+    window.addEventListener('resize', placeTools);
+    placeTools();
   })();
   </script>
 </body>
