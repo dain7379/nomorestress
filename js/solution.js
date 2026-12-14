@@ -182,6 +182,45 @@ window.SUNPLEWE_RESULT = { render: renderResult, TYPES: RESULT_TYPES };
   track.classList.add('is-ready'); layout();
 })();
 
+/* ---------- 파트마다 멈추는 스크롤 (데스크톱) ----------
+   휠 한 번 · ↑↓ · PageUp/PageDown · 스페이스 → 히어로 → 상세 분석 → 추천 → 푸터 순서로 한 파트씩 이동
+   모바일(1000px 이하)은 css 의 scroll-snap(proximity)만 써요 */
+(() => {
+  const sc = $('#solution');
+  const desk = () => innerWidth > 1000 && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const points = () => {
+    const top = el => el.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop;
+    const center = el => top(el) + el.offsetHeight / 2 - sc.clientHeight / 2;
+    const max = sc.scrollHeight - sc.clientHeight;
+    return [0, center($('.ar-details')), center($('.ar-rec-inner')), max].map(v => Math.max(0, Math.min(max, Math.round(v))));
+  };
+  let busy = false, lastWheel = 0, gestureUsed = false;
+  const nearest = () => { const p = points(), y = sc.scrollTop; return p.reduce((b, v, i) => Math.abs(v - y) < Math.abs(p[b] - y) ? i : b, 0); };
+  function page(dir) {
+    const p = points(), y = sc.scrollTop;
+    // 지금 위치에서 dir 방향으로 다음 멈춤 지점
+    const next = dir > 0 ? p.find(v => v > y + 4) : [...p].reverse().find(v => v < y - 4);
+    if (next === undefined) return;
+    busy = true; sc.scrollTo({ top: next, behavior: 'smooth' });
+    setTimeout(() => { busy = false; }, 850);
+  }
+  sc.addEventListener('wheel', e => {
+    if (!desk() || e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    e.preventDefault();
+    const now = performance.now(), gap = now - lastWheel; lastWheel = now;
+    if (gap > 200) gestureUsed = false;            // 새 휠 동작 시작 (트랙패드 관성은 한 번으로 침)
+    if (busy || gestureUsed || Math.abs(e.deltaY) < 4) return;
+    gestureUsed = true; page(Math.sign(e.deltaY));
+  }, { passive: false });
+  addEventListener('keydown', e => {
+    if (!desk() || e.target.closest('input, textarea, select, [contenteditable]')) return;
+    const k = e.key, dir = k === 'ArrowDown' || k === 'PageDown' || (k === ' ' && !e.shiftKey) ? 1 : k === 'ArrowUp' || k === 'PageUp' || (k === ' ' && e.shiftKey) ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault(); if (!busy) page(dir);
+  });
+  addEventListener('resize', () => { if (desk()) sc.scrollTo({ top: points()[nearest()] }); });
+})();
+
 /* ---------- 스크롤 등장 ---------- */
 const arIO = new IntersectionObserver(entries => {
   for (const en of entries) {
