@@ -113,7 +113,7 @@ a { color: inherit; text-decoration: none; }
 .top__nav { display: flex; align-items: center; gap: calc(var(--nav-u) * 1.2); }
 .top__nav a {
   display: flex; align-items: center; justify-content: center;
-  width: calc(var(--nav-u) * 15.6);
+  padding: 0 calc(var(--nav-u) * 2.6);   /* 글자 길이에 맞춰 도형 폭이 늘고 줄어요 */
   height: calc(var(--nav-u) * 4.4);
   font-size: calc(var(--nav-u) * 2);
   font-weight: 500;

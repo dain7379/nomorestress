@@ -35,7 +35,7 @@ const LV_KO = { low: '낮음', mid: '보통', high: '높음' };
 const weekStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());   // 그 주 일요일
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 state.view = (() => { try { return localStorage.getItem('nms-chart-view') || 'month'; } catch (e) { return 'month'; } })();
-if (!['day', 'week', 'month', 'year'].includes(state.view)) state.view = 'month';
+if (!['week', 'month', 'year'].includes(state.view)) state.view = 'month';   // 일간 보기는 없앴어요 (예전에 저장된 'day' 는 월간으로)
 state.wk = weekStart(keyToDate(state.selected));
 
 /* 제목(달 · 주 · 해) 폭에 맞춰 다음 화살표가 따라와요 — 폭이 부드럽게 바뀌어서 확 튀지 않아요 */
