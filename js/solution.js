@@ -86,7 +86,7 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   const lvKey = riskLevel(lv).key;
   $('#arLevelScore').textContent = `${fmt(lv)}/${SCORE_MAX}`;
   card('level').querySelector('.ar-card-title').textContent = LEVEL_HEADLINE[lvKey];
-  card('level').querySelector('.ar-card-body').textContent = fill(T.details.level.body);
+  card('level').querySelector('.ar-card-body').textContent = fill((T.details.level.byLevel || {})[lvKey] || T.details.level.body);   // 제목과 같은 점수 단계의 설명
   drawGauge($('#arGauge'), lv);
   const gImg = $('#arGaugeImg'); gImg.src = stageImg(kind, stage); gImg.alt = `스트레스 ${fmt(lv)}점의 ${charName}`;
   // 02 = 스트레스가 풀린 모습(3D relax · 대체 이미지 6단계) / 03 = 스트레스 상태(3D stress + 구름 · 대체 이미지 1단계)
