@@ -538,7 +538,26 @@
 
   /* 끝내기 팝업 */
   var pendingLeave = null;
+  /* 히든 게임 잠금 해제 — 스트레스 게이지가 처음 0 이 되면 열려요 (game.html 의 HIDDEN 목록이 이 값을 읽어요) */
+  var HIDDEN_KEY = 'nms-hidden-unlocked';
+  function unlockHidden() {
+    try { if (localStorage.getItem(HIDDEN_KEY) === '1') return false; localStorage.setItem(HIDDEN_KEY, '1'); return true; }
+    catch (e) { return false; }
+  }
+  function hiddenNoteStyle() {
+    if (document.getElementById('nmsHiddenCss')) return;
+    var st = document.createElement('style'); st.id = 'nmsHiddenCss';
+    st.textContent =
+      '.nms-hidden-note{display:flex;flex-direction:column;gap:6px;align-items:center;margin:clamp(18px,2.2vw,28px) auto 0;padding:14px 18px;max-width:30em;border:2px dashed var(--nms-ink);border-radius:18px;' +
+      'background:linear-gradient(90deg,#FBD3DA,#FBF3B5,#CDF2EC,#D6DBFB);animation:nmsHiddenPop .6s cubic-bezier(.2,.9,.3,1.4) both .25s}' +
+      '.nms-hidden-note b{font-size:clamp(18px,1.7vw,24px);line-height:1.2}' +
+      '.nms-hidden-note span{font-size:clamp(13px,1vw,15px);font-weight:500;color:#4d4658;word-break:keep-all}' +
+      '@keyframes nmsHiddenPop{from{opacity:0;transform:scale(.85) rotate(-2deg)}}';
+    document.head.appendChild(st);
+  }
+
   function maybeShowPopup(trigger, href) {
+    var hiddenNew = trigger === 'zero' && !!session && level(session.score) === 0 && unlockHidden();
     if (!session || !pageGame || document.getElementById('nmsPop') || document.getElementById('nmsAsk')) return false;
     /* 언제 뜨나요?
        button : 왼쪽 아래 '나의 분석 차트 보러가기' 를 눌렀을 때 — 항상 한 번 더 물어봐요
@@ -546,7 +565,7 @@
                 (한 판이 끝났을 때 · 다른 게임/목록/메인으로 갈 때 · 뒤로 가기 · 30초 넘게 플레이했을 때)
        zero   : 스트레스가 0 이 되었을 때 — 하루에 한 번만 (다른 게임으로 가도 다시 뜨지 않아요) */
     if (trigger === 'leave') trigger = 'played';
-    if (trigger === 'zero' && (visit.zeroAsked || session.popup.zeroShown)) return false;   // 오늘 이미 봤으면 다시 안 띄워요
+    if (trigger === 'zero' && !hiddenNew && (visit.zeroAsked || session.popup.zeroShown)) return false;   // 히든 게임이 처음 열릴 때는 한 번 더 알려요   // 오늘 이미 봤으면 다시 안 띄워요
     if (trigger === 'played' && (visit.asked || !visitPlayed() || firstGameAsked())) return false;
     if (trigger === 'zero') { visit.zeroAsked = true; visit.asked = true; session.popup.zeroShown = true; }   // 오늘 기록에 '봤음' 표시
     if (trigger === 'played') { visit.asked = true; markFirstGameAsked(); }
@@ -556,19 +575,26 @@
     var lead = trigger === 'zero'
       ? '게이지가 모두 초록색이 됐어요. 오늘의 플레이 기록과 스트레스 지수를 분석해 볼 수 있어요. 조금 더 놀고 싶다면 게임을 이어서 진행해 보세요!'
       : '오늘의 플레이 기록과 현재 스트레스 지수를 분석해 볼 수 있어요. 조금 더 스트레스를 풀고 싶다면 게임을 이어서 진행해 보세요!';
+    if (hiddenNew) hiddenNoteStyle();
     var box = document.createElement('div');
     box.className = 'nms-ui nms-modal'; box.id = 'nmsPop';
     box.innerHTML =
       '<div class="nms-card nms-card--pop" role="dialog" aria-modal="true" aria-labelledby="nmsPopT">' +
       '  <h2 class="nms-display" id="nmsPopT">' + title + '</h2>' +
       '  <p class="nms-card__lead">' + lead + '</p>' +
-      '  <button type="button" class="nms-btn nms-btn--lime nms-display" id="nmsPopGo">나의 분석 차트 보러가기</button>' +
+      (hiddenNew
+        ? '  <div class="nms-hidden-note"><b class="nms-display">히든 게임이 열렸어요!</b><span>숨겨져 있던 게임을 지금 플레이할 수 있어요.</span></div>' +
+          '  <button type="button" class="nms-btn nms-btn--lime nms-display" id="nmsPopHidden">히든 게임 하러 가기</button>' +
+          '  <button type="button" class="nms-btn nms-btn--white nms-display" id="nmsPopGo">나의 분석 차트 보러가기</button>'
+        : '  <button type="button" class="nms-btn nms-btn--lime nms-display" id="nmsPopGo">나의 분석 차트 보러가기</button>') +
       '  <button type="button" class="nms-btn nms-btn--white nms-display" id="nmsPopStay">게임 이어서 플레이하기</button>' +
       '</div>';
     document.body.appendChild(box);
     // 게임을 빠르게 누르던 손가락에 팝업이 바로 닫히지 않도록, 뜬 직후 0.7초는 버튼이 눌리지 않아요
     var openedAt = Date.now(), ready = function () { return Date.now() - openedAt > 700; };
     box.querySelector('#nmsPopGo').addEventListener('click', function () { if (ready()) openAnalysis(); });
+    var hb = box.querySelector('#nmsPopHidden');
+    if (hb) hb.addEventListener('click', function () { if (ready()) goTo(url('game.html?type=HIDDEN')); });
     box.querySelector('#nmsPopStay').addEventListener('click', function () {
       if (!ready()) return;
       session.popup.dismissed = true; dirty = true; save();
@@ -577,7 +603,7 @@
       var next = pendingLeave; pendingLeave = null;
       if (next && next !== 'back' && !isLeaving(new URL(next))) goTo(next);
     });
-    setTimeout(function () { var b = box.querySelector('#nmsPopGo'); if (b) b.focus(); }, 50);
+    setTimeout(function () { var b = box.querySelector('#nmsPopHidden') || box.querySelector('#nmsPopGo'); if (b) b.focus(); }, 50);
     return true;
   }
 
