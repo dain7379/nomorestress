@@ -56,22 +56,20 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gcat[data-id="HIDDEN"].is-open::before{opacity:1}
 .gcat[data-id="HIDDEN"] .gcat-inner{position:relative;z-index:1}
 
-/* 히든 게임이 처음 열릴 때 : 자물쇠가 금 가고 → 깨지며 → 썸네일이 나타나요 */
+/* 히든 게임이 처음 열릴 때 : 자물쇠가 흔들리다가 → 하얀 빛으로 은은하게 빛나며 → 썸네일이 나타나요 */
 .gimg{position:relative;display:block;border-radius:1.2rem}
 .gthumb img.glock{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2}
-.gcard.cracking .gthumb,.gcard.breaking .gthumb{overflow:visible}
-.gcard.cracking .glock{animation:gShake .18s linear infinite}
-@keyframes gShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-.3rem,.1rem) rotate(-.6deg)}50%{transform:translate(.3rem,-.1rem) rotate(.6deg)}75%{transform:translate(-.15rem,-.1rem)}}
-.gcrack{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
-.gcrack path{fill:none;stroke:#fff;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 1.5px rgba(57,51,68,.9));animation:gCrack .4s ease-out forwards}
-@keyframes gCrack{to{stroke-dashoffset:0}}
-.gshard{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;background-size:100% 100%;will-change:transform,opacity;pointer-events:none}
-.gflash{position:absolute;inset:-1rem;z-index:4;pointer-events:none;border-radius:2rem;background:radial-gradient(circle at 50% 45%,#fff 0,rgba(255,255,255,.85) 18%,rgba(255,255,255,0) 62%);animation:gFlash .7s ease-out forwards}
-@keyframes gFlash{from{opacity:1;transform:scale(.6)}to{opacity:0;transform:scale(1.25)}}
-.gspark{position:absolute;z-index:5;width:1.6rem;height:1.6rem;margin:-.8rem 0 0 -.8rem;pointer-events:none;
-  background:var(--c,#BEF05F);clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)}
-.gcard.revealed .gimg>img:first-child{animation:gReal .7s cubic-bezier(.2,.9,.3,1.3)}
-@keyframes gReal{from{transform:scale(1.1);filter:brightness(1.5) saturate(1.4)}}
+.gglow{position:absolute;inset:0;z-index:3;border-radius:1.2rem;pointer-events:none;opacity:0;
+  background:radial-gradient(circle at 50% 45%,rgba(255,255,255,.95) 0,rgba(255,255,255,.55) 28%,rgba(255,255,255,0) 70%)}
+.gcard.unlocking .glock{animation:gShake 1s ease-in-out both}
+@keyframes gShake{0%,100%{transform:rotate(0)}10%{transform:rotate(-1.4deg)}20%{transform:rotate(1.4deg)}30%{transform:rotate(-1.2deg)}40%{transform:rotate(1.2deg)}50%{transform:rotate(-.9deg)}60%{transform:rotate(.9deg)}70%{transform:rotate(-.5deg)}80%{transform:rotate(.5deg)}90%{transform:rotate(-.2deg)}}
+.gcard.unlocking .gglow{animation:gGlowIn 1s ease-in .3s forwards}
+@keyframes gGlowIn{to{opacity:1}}
+.gcard.opening .gthumb{box-shadow:0 0 0 2px #fff,0 0 2.4rem .6rem rgba(255,255,255,.85);transition:box-shadow .5s}
+.gcard.opening .glock{animation:gLockOut .9s ease-out forwards}
+@keyframes gLockOut{from{opacity:1;filter:brightness(1.6)}to{opacity:0;filter:brightness(2.2);transform:scale(1.04)}}
+.gcard.opening .gglow{opacity:1;animation:gGlowOut 1.1s ease-out .2s forwards}
+@keyframes gGlowOut{to{opacity:0;transform:scale(1.1)}}
 .gcard.revealed .gname{animation:gName .6s cubic-bezier(.2,.9,.3,1.4)}
 @keyframes gName{from{opacity:0;transform:translateY(.8rem) scale(.9)}}
 
@@ -428,7 +426,7 @@ SoftSnap({ el: gm, points: () => [...gm.children].map(el => el.offsetTop).concat
 addEventListener("pageshow", () => document.querySelectorAll(".gp-go.is-pressed").forEach(b => b.classList.remove("is-pressed")));
 
 /* =====================================================================
-   히든 게임 첫 오픈 연출 — 자물쇠가 흔들리며 금이 가고 → 조각나 흩어지고 → 진짜 썸네일 · 이름이 나타나요
+   히든 게임 첫 오픈 연출 — 자물쇠가 흔들리며 하얀 빛으로 빛나고 → 진짜 썸네일 · 이름이 나타나요
    · 게임 안 팝업의 '히든 게임 하러 가기'(game.html?type=HIDDEN)로 오면 HIDDEN 화면이 보이자마자 시작해요.
    · 다른 길로 들어오면 안내 창을 먼저 띄워요 → '히든 게임 하러 가기'를 누르면 HIDDEN 으로 내려가서 시작해요.
    · 한 번 본 뒤에는 저장돼서(localStorage 'nms-hidden-revealed') 다시 나오지 않아요.
@@ -438,74 +436,21 @@ if (PENDING) {
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let revealing = false, ac = null;
   const audio = () => { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === "suspended") ac.resume(); } catch (e) { ac = null; } return ac; };
-  const noise = (dur, vol, freq, delay = 0) => { const a = audio(); if (!a) return; const t = a.currentTime + delay, n = a.sampleRate * dur | 0, b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
-    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
-    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = b; f.type = "highpass"; f.frequency.value = freq; g.gain.value = vol;
-    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); };
   const tone = (fr, dur, vol, delay = 0) => { const a = audio(); if (!a) return; const t = a.currentTime + delay, o = a.createOscillator(), g = a.createGain();
     o.type = "triangle"; o.frequency.value = fr; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + .05); };
 
-  /* 금 가기 : 자물쇠 가운데에서 바깥으로 지그재그 선 */
-  function crack(box){
-    const W = box.clientWidth, H = box.clientHeight, cx = W * .5, cy = H * .45;
-    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("class", "gcrack"); svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    for (let i = 0; i < 7; i++){
-      const a0 = i / 7 * Math.PI * 2 + Math.random() * .5, len = Math.min(W, H) * (.28 + Math.random() * .3);
-      let x = cx, y = cy, d = `M${x.toFixed(1)} ${y.toFixed(1)}`, L = 0;
-      for (let k = 1; k <= 4; k++){ const a = a0 + (Math.random() - .5) * .7, st = len / 4; x += Math.cos(a) * st; y += Math.sin(a) * st; L += st; d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      path.setAttribute("d", d); path.style.strokeDasharray = L * 1.2; path.style.strokeDashoffset = L * 1.2; path.style.animationDelay = (i * .05) + "s";
-      svg.appendChild(path);
-    }
-    box.appendChild(svg); return svg;
-  }
-  /* 깨지기 : 자물쇠 이미지를 가운데에서 퍼지는 조각들로 나눠 날려 보내요 */
-  function shatter(box, src){
-    const W = box.clientWidth, H = box.clientHeight, cx = W * .5, cy = H * .45, N = 12;
-    const ang = Array.from({ length: N }, (_, i) => (i + Math.random() * .7) / N * Math.PI * 2).sort((a, b) => a - b);
-    const edge = a => { const dx = Math.cos(a), dy = Math.sin(a); const t = Math.min(dx > 0 ? (W - cx) / dx : dx < 0 ? -cx / dx : 1e9, dy > 0 ? (H - cy) / dy : dy < 0 ? -cy / dy : 1e9); return [cx + dx * t, cy + dy * t]; };
-    const corners = [[W, H], [0, H], [0, 0], [W, 0]].map(([x, y]) => ({ x, y, a: (Math.atan2(y - cy, x - cx) + Math.PI * 2) % (Math.PI * 2) }));
-    for (let i = 0; i < N; i++){
-      const a1 = ang[i], a2 = i + 1 < N ? ang[i + 1] : ang[0] + Math.PI * 2;
-      const pts = [[cx, cy], edge(a1)];
-      corners.map(c => ({ ...c, a: c.a < a1 ? c.a + Math.PI * 2 : c.a })).filter(c => c.a > a1 && c.a < a2).sort((p, q) => p.a - q.a).forEach(c => pts.push([c.x, c.y]));
-      pts.push(edge(a2));
-      const sh = document.createElement("i"); sh.className = "gshard";
-      sh.style.backgroundImage = `url("${src}")`;
-      sh.style.clipPath = `polygon(${pts.map(([x, y]) => `${(x / W * 100).toFixed(2)}% ${(y / H * 100).toFixed(2)}%`).join(",")})`;
-      box.appendChild(sh);
-      const mid = (a1 + a2) / 2, dist = Math.min(W, H) * (.35 + Math.random() * .45);
-      sh.animate([
-        { transform: "translate(0,0) rotate(0deg)", opacity: 1 },
-        { transform: `translate(${Math.cos(mid) * dist * .35}px,${Math.sin(mid) * dist * .35 - 8}px) rotate(${(Math.random() - .5) * 20}deg)`, opacity: 1, offset: .25 },
-        { transform: `translate(${Math.cos(mid) * dist}px,${Math.sin(mid) * dist + dist * .5}px) rotate(${(Math.random() - .5) * 140}deg) scale(.7)`, opacity: 0 }
-      ], { duration: 820 + Math.random() * 260, easing: "cubic-bezier(.2,.7,.4,1)", fill: "forwards" }).onfinish = () => sh.remove();
-    }
-    const fl = document.createElement("i"); fl.className = "gflash"; box.appendChild(fl); setTimeout(() => fl.remove(), 750);
-    const cols = ["#BEF05F", "#FFFFFF", "#F6BCC3", "#ADE8F4", "#F4F2A0"];
-    for (let k = 0; k < 14; k++){
-      const sp = document.createElement("i"); sp.className = "gspark"; sp.style.left = cx + "px"; sp.style.top = cy + "px"; sp.style.setProperty("--c", cols[k % cols.length]);
-      box.appendChild(sp);
-      const a = Math.random() * Math.PI * 2, r = Math.min(W, H) * (.4 + Math.random() * .5), sc = .6 + Math.random() * .9;
-      sp.animate([{ transform: "translate(0,0) scale(0) rotate(0deg)", opacity: 1 }, { transform: `translate(${Math.cos(a) * r}px,${Math.sin(a) * r}px) scale(${sc}) rotate(180deg)`, opacity: 1, offset: .6 }, { transform: `translate(${Math.cos(a) * r * 1.15}px,${Math.sin(a) * r * 1.15}px) scale(0) rotate(260deg)`, opacity: 0 }],
-        { duration: 900, easing: "cubic-bezier(.2,.8,.3,1)", fill: "forwards" }).onfinish = () => sp.remove();
-    }
-  }
+  /* 자물쇠 열기 : 흔들림(1초) + 하얀 빛이 차오름 → 빛나며 자물쇠가 사라지고 썸네일 · 이름이 나타나요 */
   function openCard(a, gi){
     const g = hcat.games[gi], box = a.querySelector(".gimg"), lock = box.querySelector(".glock");
-    a.classList.add("cracking"); noise(.12, .35, 2500); tone(180, .2, .08);
-    const svg = crack(box);
-    setTimeout(() => { noise(.08, .3, 3000); }, 380);
+    const glow = document.createElement("i"); glow.className = "gglow"; box.appendChild(glow);
+    a.classList.add("unlocking"); [0, .16, .32, .48].forEach((d, k) => tone(520 + k * 40, .09, .035, d));
     setTimeout(() => {
-      a.classList.remove("cracking"); a.classList.add("breaking"); svg.remove();
-      shatter(box, lock.currentSrc || lock.src); lock.remove();
-      noise(.35, .5, 1800); [1046, 1318, 1568].forEach((f, k) => tone(f, .5, .07, .05 + k * .06));
-      a.classList.add("revealed"); a.querySelector(".gname").textContent = g.name; $("img", box).alt = g.name;
-      a.href = g.href || "#";
-      setTimeout(() => a.classList.remove("breaking"), 1100);
-    }, 820);
+      a.classList.remove("unlocking"); a.classList.add("opening", "revealed");
+      [1046, 1318, 1568].forEach((f, k) => tone(f, .7, .05, k * .08));
+      a.querySelector(".gname").textContent = g.name; $("img", box).alt = g.name; a.href = g.href || "#";
+      setTimeout(() => { lock.remove(); glow.remove(); a.classList.remove("opening"); }, 1350);
+    }, 1300);
   }
   function revealHidden(){
     if (revealing) return; revealing = true; io.disconnect();
@@ -520,9 +465,9 @@ if (PENDING) {
       cards.forEach((a, gi) => { const box = a.querySelector(".gimg"); box.querySelector(".glock").remove(); a.querySelector(".gname").textContent = hcat.games[gi].name; a.href = hcat.games[gi].href || "#"; });
       return done();
     }
-    cards.forEach((a, gi) => setTimeout(() => openCard(a, gi), gi * 520));
-    setTimeout(() => hsec.classList.add("is-open"), 820 + (cards.length - 1) * 520);
-    setTimeout(done, 820 + (cards.length - 1) * 520 + 900);
+    cards.forEach((a, gi) => setTimeout(() => openCard(a, gi), gi * 450));
+    setTimeout(() => hsec.classList.add("is-open"), 1300 + (cards.length - 1) * 450);
+    setTimeout(done, 1300 + (cards.length - 1) * 450 + 1100);
   }
   /* HIDDEN 화면이 충분히 보이면 시작 */
   const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting) && $("#hModal").hidden) setTimeout(revealHidden, 450); }, { root: gm, threshold: .5 });
