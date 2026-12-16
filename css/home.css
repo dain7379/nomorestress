@@ -18,6 +18,9 @@ body[data-page="home"]{overflow:hidden}
 .sound svg path{fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sound svg path:first-child{fill:var(--ink)}
 .sound .w{display:none}
+.sound.on{animation:none}
+.sound.on .w{display:block}
+.sound.on .x{display:none}
 @keyframes soundPulse{50%{box-shadow:0 0 0 0.6rem rgba(190,240,95,.55)}}
 .skip:hover{color:var(--ink);background:rgba(255,255,255,.6)}
 /* =========================================================
@@ -45,6 +48,7 @@ body[data-page="home"]{overflow:hidden}
 .start:disabled{cursor:default}
 .t-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
 .t-fx>*{position:absolute;left:0;top:0;pointer-events:none;will-change:transform,opacity}
+.t-chunk{background-repeat:no-repeat;-webkit-mask-image:radial-gradient(circle at 34% 52%,#000 26%,transparent 40%),radial-gradient(circle at 64% 44%,#000 28%,transparent 42%),radial-gradient(circle at 48% 30%,#000 22%,transparent 36%),radial-gradient(circle at 52% 64%,#000 24%,transparent 38%);mask-image:radial-gradient(circle at 34% 52%,#000 26%,transparent 40%),radial-gradient(circle at 64% 44%,#000 28%,transparent 42%),radial-gradient(circle at 48% 30%,#000 22%,transparent 36%),radial-gradient(circle at 52% 64%,#000 24%,transparent 38%)}   /* 구름 그림 조각 · 가장자리는 몽글하게 흐려요 */
 .t-puff{border-radius:50%;background:radial-gradient(circle at 38% 34%,#6E6872 0%,#4A4550 45%,#2F2B33 100%);box-shadow:inset -.6rem -.8rem 1.6rem rgba(0,0,0,.25)}
 .t-spark{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
 .t-ring{border-radius:50%;border:1.2rem solid var(--lime);box-sizing:border-box}

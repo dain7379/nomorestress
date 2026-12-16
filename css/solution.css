@@ -40,7 +40,7 @@ body[data-page="solution"]{overflow:hidden}
 .ar-type-line{display:flex;align-items:flex-end;gap:5rem;margin-top:2rem}
 .ar-type{font-family:var(--ok);font-weight:700;font-size:16rem;line-height:1;color:var(--ink);letter-spacing:-.01em;text-shadow:-0.6rem 1rem 0 var(--ar-shadow)}
 .ar-ip{font-family:var(--ok);font-weight:700;font-size:7.2rem;line-height:1;color:var(--ink);padding-bottom:1rem}
-.ar-type-desc{margin-top:6.4rem;max-width:79rem;font-size:max(14px,2.35rem);line-height:1.5;color:var(--ink);letter-spacing:-.01em}
+.ar-type-desc{margin-top:6.4rem;max-width:79rem;font-size:max(14px,2.35rem);font-weight:600;line-height:1.55;color:var(--ink);letter-spacing:-.01em;white-space:pre-line;word-break:keep-all;text-wrap:pretty}
 
 /* =========================================================
    상세 분석 : 가로 스크롤 카드 (가운데 카드 + 양옆 살짝 보이기)
@@ -62,7 +62,7 @@ body[data-page="solution"]{overflow:hidden}
 .ar-card-text{position:absolute;left:9.3rem;top:9rem;width:78rem;z-index:1}
 .ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:2.8rem;line-height:1.2;color:var(--ink);letter-spacing:.02em}
 .ar-card-title{margin-top:3.6rem;font-family:var(--ok);font-weight:700;font-size:11.4rem;line-height:1.02;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
-.ar-card-body{margin-top:6.4rem;max-width:70rem;font-size:max(14px,2.3rem);line-height:1.52;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
+.ar-card-body{margin-top:6.4rem;max-width:70rem;font-size:max(14px,2.3rem);font-weight:600;line-height:1.55;color:var(--ink);white-space:pre-line;letter-spacing:-.01em;word-break:keep-all;text-wrap:pretty}
 .ar-card-art{position:absolute;right:6rem;top:1.5rem;width:60rem;height:60rem}
 .ar-card-art-wide{width:68rem;right:4rem}
 .ar-card-art canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
@@ -91,7 +91,8 @@ body[data-page="solution"]{overflow:hidden}
 .ar-rec-name{margin-top:3.2rem;font-family:var(--ok);font-weight:700;font-size:21rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.8rem 1.2rem 0 var(--lime)}
 .ar-rec-title{margin-top:4rem;font-size:max(17px,2.5rem);font-weight:700;color:var(--ink)}
 .ar-rec-lead{margin-top:5.6rem;font-family:var(--ok);font-weight:700;font-size:4.2rem;line-height:1.24;color:var(--ink);white-space:pre-line;letter-spacing:.01em}
-.ar-rec-body{margin-top:6.6rem;font-size:max(14px,2.2rem);line-height:1.6;color:var(--ink);white-space:pre-line}
+.ar-sent{display:block;text-wrap:balance}   /* 문장마다 새 줄 · 두 줄이면 길이를 비슷하게 */
+.ar-rec-body{margin-top:6.6rem;font-size:max(14px,2.2rem);font-weight:600;line-height:1.6;word-break:keep-all;color:var(--ink);white-space:pre-line}
 /* 버튼 폭 = 12단 그리드(카드 폭 149rem = 12칸 · 칸 10.2rem · 간격 2.4rem)의 가운데 4칸 */
 .ar-cta{display:inline-flex;align-items:center;justify-content:center;margin-top:6rem;width:48rem;height:8.8rem;border-radius:1.6rem;background:var(--lime);border:1.5px solid var(--ink);color:var(--ink);text-decoration:none;font-family:var(--ok);font-weight:700;font-size:3.2rem;letter-spacing:.02em;transition:filter .2s,transform .2s}
 .ar-cta:hover{filter:brightness(1.04);transform:translateY(-3px)}

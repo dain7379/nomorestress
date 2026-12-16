@@ -629,7 +629,7 @@ const surveyDone = a => STEPS.every(s => s.type === "final" || a[s.key] != null)
 /* 결과를 저장해 두면 solution.html 이 읽어서 그려요 (js/site.js 의 SiteResult) */
 function applyResult(){
   if (!surveyDone(answers)) return false;
-  const result = { type: surveyType(answers), name: (typeof USER !== "undefined" && USER.name) || "OO", score: answers.level, surveyAt: answers.doneAt || null };
+  const result = { type: surveyType(answers), name: (typeof window.getNickname === "function" && window.getNickname()) || (typeof USER !== "undefined" && USER.name) || "회원", score: answers.level, surveyAt: answers.doneAt || null };
   SiteResult.save(result);
   saveGamePrefs({ ...result, assign: true });   // 추천 유형 · 오늘의 캐릭터 (게임 화면용)
   return true;
@@ -642,7 +642,9 @@ function goToResult(){
 window.SUNPLEWE_SURVEY = { answers: () => ({...answers}), type: () => surveyType(answers), restart };
 
 resetTop.addEventListener("click", restart);
-$("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원";
+const paintName = () => { $("#anName").textContent = (typeof window.getNickname === "function" && window.getNickname()) || (typeof USER !== "undefined" && USER.name) || "회원"; };
+paintName();
+window.addEventListener("auth:change", paintName);   // 로그인하면 '회원' 대신 닉네임
 
 /* --- 질문별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
 const snap = SoftSnap({

@@ -8,6 +8,26 @@
    ============================================================= */
 'use strict';
 
+/* 이름: 로그인해서 닉네임이 있으면 닉네임, 없으면 결과에 저장된 이름('회원') */
+const DEFAULT_NAMES = ['', '회원', 'OO'];
+function nameNow(given) {
+  const nick = typeof window.getNickname === 'function' ? window.getNickname() : '';
+  if (nick) return nick;
+  return DEFAULT_NAMES.includes(given || '') ? USER.name : given;
+}
+/* 본문 줄바꿈: 문장마다 새 줄에서 시작하고, 줄 끝에 단어 하나만 남지 않게 마지막 두 단어를 붙여요 */
+function prose(str) {
+  return String(str || '').trim()
+    .split(/(?<=[.!?])\s+/)
+    .map(t => t.replace(/(^|\s)(\S)\s/g, '$1$2\u00A0')       // '그 순간' 처럼 한 글자 낱말은 다음 낱말과 붙여서
+               .replace(/\s+(\S+)$/, '\u00A0$1'));
+}
+/* 문장 하나 = 한 덩어리(.ar-sent). 한 문장이 두 줄이 되면 두 줄 길이를 비슷하게 맞춰요 (css: text-wrap:balance) */
+function setProse(el, str) {
+  el.replaceChildren(...prose(str).map(t => { const sp = document.createElement('span'); sp.className = 'ar-sent'; sp.textContent = t; return sp; }));
+}
+const nameJobs = [];   // 닉네임이 바뀌면 다시 채울 글자들
+
 /* STRESS LEVEL 카드의 큰 제목 (RISK_LEVELS 단계별) */
 const LEVEL_HEADLINE = {
   low:   '마음이\n가벼운 편이에요',
@@ -62,7 +82,10 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   const lv = hasScore ? Math.min(SCORE_MAX, Math.max(0, Number(score))) : (parseFloat(T.details.level.title) || 5);
   currentResult = { type, name, score };
   saveGamePrefs({ type, score, assign, surveyAt });   // [GAME 이식] 추천 유형 · 오늘의 캐릭터 저장 (js/site.js)
-  const fill = str => String(str || '').replaceAll('{name}', name);
+  const fill = str => String(str || '').replaceAll('{name}', nameNow(name));
+  nameJobs.length = 0;
+  const put = (el, make) => { el.textContent = make(); nameJobs.push(() => { el.textContent = make(); }); };
+  const putProse = (el, make) => { setProse(el, make()); nameJobs.push(() => setProse(el, make())); };
   const kind = S.char, stage = stageFor(lv), charName = CHARACTERS[kind].name;
 
   // 유형별 테마 (배경 · 색)
@@ -72,9 +95,9 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   if (ASSETS.resultBg[type]) root.style.setProperty('--ar-bg', `url("${new URL(ASSETS.resultBg[type], location.href).href}")`);
 
   // 히어로
-  $('#arName').textContent = name;
+  put($('#arName'), () => nameNow(name));
   $('#arType').textContent = S.ko;
-  $('#arTypeDesc').textContent = fill(T.details.type.body);
+  putProse($('#arTypeDesc'), () => fill(T.details.type.body));
   // 히어로 캐릭터 = 유형별 GIF(움직이는 webp) · 없으면 점수 단계 이미지
   const hero = $('#arHeroImg');
   hero.src = ASSETS.resultGif[type] || stageImg(kind, stage); hero.alt = `${S.ko} ${charName}`;
@@ -86,13 +109,13 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   const lvKey = riskLevel(lv).key;
   $('#arLevelScore').textContent = `${fmt(lv)}/${SCORE_MAX}`;
   card('level').querySelector('.ar-card-title').textContent = LEVEL_HEADLINE[lvKey];
-  card('level').querySelector('.ar-card-body').textContent = fill((T.details.level.byLevel || {})[lvKey] || T.details.level.body);   // 제목과 같은 점수 단계의 설명
+  putProse(card('level').querySelector('.ar-card-body'), () => fill((T.details.level.byLevel || {})[lvKey] || T.details.level.body));   // 제목과 같은 점수 단계의 설명
   drawGauge($('#arGauge'), lv);
   const gImg = $('#arGaugeImg'); gImg.src = stageImg(kind, stage); gImg.alt = `스트레스 ${fmt(lv)}점의 ${charName}`;
   // 02 = 스트레스가 풀린 모습(3D relax · 대체 이미지 6단계) / 03 = 스트레스 상태(3D stress + 구름 · 대체 이미지 1단계)
   [['emotion', 6], ['behavior', 1]].forEach(([k, n]) => {
-    card(k).querySelector('.ar-card-title').textContent = twoLines(fill(T.details[k].title));
-    card(k).querySelector('.ar-card-body').textContent = fill(T.details[k].body);
+    put(card(k).querySelector('.ar-card-title'), () => twoLines(fill(T.details[k].title)));
+    putProse(card(k).querySelector('.ar-card-body'), () => fill(T.details[k].body));
     card(k).querySelector('.ar-card-art').style.setProperty('--fallback', `url("${stageImg(kind, n)}")`);
   });
 
@@ -100,7 +123,7 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   $('#arRecName').textContent = S.release;
   $('#arRecTitle').textContent = T.rec.title;
   $('#arRecLead').textContent = T.rec.lead.replace(/ 등 /, ' 등\n');   // '슬라임, 키캡, 팝잇 등' 다음에서 줄바꿈
-  $('#arRecBody').textContent = T.rec.body;
+  setProse($('#arRecBody'), T.rec.body);
   $('#arCtaText').textContent = T.rec.cta;
   $('#arCta').href = T.rec.href || '#';
 
@@ -112,6 +135,8 @@ $('#arCta').addEventListener('click', e => {
   if (!T || !T.rec.href) { e.preventDefault(); location.href = 'game.html'; }   // 이동할 주소는 js/data.js 의 RESULT_TYPES → rec.href
 });
 window.SUNPLEWE_RESULT = { render: renderResult, TYPES: RESULT_TYPES };
+/* 로그인 · 닉네임 변경 → '회원님' 자리를 닉네임으로 */
+window.addEventListener('auth:change', () => nameJobs.forEach(f => f()));
 
 /* ---------- 상세 분석 : 무한으로 도는 카드 3장 ----------
    가운데 카드 + 양옆 카드가 살짝 보여요. 03 다음은 다시 01 (복제 없이 3장이 자리만 바꿔요)

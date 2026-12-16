@@ -105,34 +105,60 @@ $('#startBtn').addEventListener('click', () => {
   }
   const tremble = { duration: 520, easing: 'linear', fill: 'forwards' };
   cloud.animate(jitter, tremble); paws.animate(jitter, tremble);
-  // 2) 펑!
+  // 2) 펑! — 구름 그림을 그대로 잘라 낸 몽글몽글한 조각들이 흩어지면서 연기처럼 부풀고 흐려져요
   setTimeout(() => {
-    const c = centerOf(cloud, .45);
-    const pop = [{ transform: 'scale(1.25)', opacity: 1, filter: 'brightness(1.4)' }, { transform: 'scale(1.7)', opacity: 0, filter: 'brightness(2)' }];
-    cloud.animate(pop, { duration: 140, fill: 'forwards' }); paws.animate(pop, { duration: 140, fill: 'forwards' });
-    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-    for (let i = 0; i < 24; i++) {           // 연기 덩어리 (앞 6개는 가운데에 뭉쳐 있다가 크게 부풀어요)
-      const core = i < 6, ang = (i / (core ? 6 : 18)) * Math.PI * 2 + rnd(-.25, .25);
-      const d = c.w * (core ? rnd(.1, .3) : rnd(.6, 1.35)), s = rem * (core ? rnd(10, 15) : rnd(6, 12));
-      const dx = Math.cos(ang) * d, dy = Math.sin(ang) * d * .8;
-      spawn('t-puff', c.x - s / 2, c.y - s / 2, s,
-        [{ transform: 'translate(0,0) scale(.35)', opacity: 1 },
-         { transform: `translate(${dx * .8}px,${dy * .8}px) scale(1.15)`, opacity: 1, offset: .5 },
-         { transform: `translate(${dx}px,${dy - rem * 2}px) scale(1.5)`, opacity: 0 }],
-        { dur: core ? rnd(650, 800) : rnd(800, 1100) });
+    const r = cloud.getBoundingClientRect(), box = fxBox();
+    const x0 = r.left - box.left, y0 = r.top - box.top, cw = r.width, ch = r.height;
+    const src = cloud.currentSrc || cloud.src, rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    // 조각의 무늬는 구름 윗부분(눈 · 입 · 앞발이 없는 털 부분)에서 떠 와요 → 눈이 여러 개 날아다니지 않게
+    const chunk = (u, v, size, o) => {
+      const el = document.createElement('i');
+      el.className = 't-chunk';
+      const sx = rnd(.32, .68) * cw - size / 2, sy = rnd(.27, .33) * ch - size / 2;
+      Object.assign(el.style, {
+        left: x0 + u * cw - size / 2 + 'px', top: y0 + v * ch - size / 2 + 'px', width: size + 'px', height: size + 'px',
+        backgroundImage: `url("${src}")`, backgroundSize: `${cw}px ${ch}px`, backgroundPosition: `${-sx}px ${-sy}px`
+      });
+      $('.t-fx', TITLE).appendChild(el);
+      const a = el.animate(o.frames, { duration: o.dur, easing: o.ease || 'cubic-bezier(.12,.7,.3,1)', fill: 'both' });
+      a.onfinish = () => el.remove();
+    };
+    // 뭉게구름 덩어리 (구름 모양 안쪽을 고르게 덮는 자리들)
+    const spots = [[.36,.22],[.52,.16],[.66,.24],[.18,.42],[.34,.4],[.5,.38],[.67,.4],[.83,.44],
+                   [.1,.64],[.27,.62],[.43,.6],[.58,.6],[.74,.62],[.9,.66],[.2,.84],[.38,.82],[.62,.82],[.8,.84]];
+    spots.forEach(([u, v]) => {
+      let dx = u - .5, dy = v - .55; const len = Math.hypot(dx, dy) || 1; dx /= len; dy /= len;
+      const dist = cw * rnd(.45, 1), size = cw * rnd(.27, .33), rot = rnd(-40, 40);
+      chunk(u, v, size, {
+        dur: rnd(950, 1350),
+        frames: [
+          { transform: 'translate(0,0) scale(1.02) rotate(0deg)', opacity: 1, filter: 'brightness(1.3) blur(0px)' },
+          { transform: `translate(${dx * dist * .55}px,${dy * dist * .55 - rem}px) scale(1.18) rotate(${rot * .5}deg)`, opacity: 1, filter: 'brightness(1.05) blur(0px)', offset: .3 },
+          { transform: `translate(${dx * dist * .8}px,${dy * dist * .8 - rem * 3}px) scale(1.45) rotate(${rot * .8}deg)`, opacity: .85, filter: `brightness(1) blur(${rem * .3}px)`, offset: .6 },
+          { transform: `translate(${dx * dist}px,${dy * dist - rem * 5}px) scale(1.75) rotate(${rot}deg)`, opacity: 0, filter: `brightness(1) blur(${rem * 1.4}px)` }]
+      });
+    });
+    // 가운데에서 천천히 퍼지는 연기 (같은 구름 질감을 크게 흐려서)
+    for (let k = 0; k < 6; k++) {
+      const u = .5 + rnd(-.18, .18), v = .5 + rnd(-.12, .12), ang = (k / 6) * Math.PI * 2;
+      chunk(u, v, cw * .32, {
+        dur: rnd(1400, 1800), ease: 'cubic-bezier(.2,.6,.3,1)',
+        frames: [
+          { transform: 'translate(0,0) scale(.9)', opacity: 0, filter: 'blur(0px)' },
+          { transform: 'translate(0,0) scale(2)', opacity: .55, filter: `blur(${rem * .6}px)`, offset: .25 },
+          { transform: `translate(${Math.cos(ang) * cw * .3}px,${Math.sin(ang) * ch * .25 - rem * 6}px) scale(4.2)`, opacity: 0, filter: `blur(${rem * 2.4}px)` }]
+      });
     }
-    ring(c, c.w * 2.2);
-    ring(c, c.w * 1.4, '#FFFFFF');
-    speedLines(c, 26, c.w * .4, c.w * .9);
-    sparks(c, 18, c.w * 1.1, ['#BEF05F', '#FFFFFF', '#B79CF0', '#FFE36A']);
-    flash(.45, 260);
-    retrigger('shake-big', 640);
-    $('.t-logo', TITLE).animate([{ transform: 'none' }, { transform: 'translateY(-2%) scale(1.06)' }, { transform: 'none' }],
-      { duration: 520, easing: 'cubic-bezier(.34,1.45,.64,1)' });
+    // 진짜 구름은 조각들 아래에서 부풀며 금방 사라져요 (얼굴은 여기서 같이 사라짐)
+    const pop = [{ opacity: 1, transform: 'scale(1.22)', filter: 'brightness(1.35)' }, { opacity: 0, transform: 'scale(1.4)', filter: 'brightness(1.6)' }];
+    cloud.animate(pop, { duration: 160, easing: 'ease-out', fill: 'forwards' }); paws.animate(pop, { duration: 160, easing: 'ease-out', fill: 'forwards' });
+    retrigger('shake', 520);
+    $('.t-logo', TITLE).animate([{ transform: 'none' }, { transform: 'translateY(-1.5%) scale(1.04)' }, { transform: 'none' }],
+      { duration: 560, easing: 'cubic-bezier(.34,1.45,.64,1)' });
   }, 520);
   // 3) 분석 페이지로
-  setTimeout(() => TITLE.classList.add('leaving'), 1350);
-  setTimeout(go, 1700);
+  setTimeout(() => TITLE.classList.add('leaving'), 1550);
+  setTimeout(go, 1900);
 });
 
 /* 인트로: 영상 재생 → 끝나면(또는 SKIP) 타이틀 페이드 인
@@ -150,6 +176,17 @@ function finishIntro() {
   $('#soundBtn').hidden = true;
   requestAnimationFrame(playTitle);
 }
+/* 소리 버튼: 소리가 나고 있으면 '소리 끄기', 꺼져 있으면 '소리 켜기' — 누를 때마다 바뀌어요 */
+function setSound(on) {
+  const v = $('#introVideo'), btn = $('#soundBtn'), label = on ? '소리 끄기' : '소리 켜기';
+  v.muted = !on;
+  if (on && v.paused && !introDone) v.play().catch(() => {});
+  btn.classList.toggle('on', on);
+  btn.setAttribute('aria-label', label);
+  btn.setAttribute('aria-pressed', String(!on));
+  $('span', btn).textContent = label;
+}
+$('#soundBtn').addEventListener('click', () => setSound($('#introVideo').muted));
 function startIntro() {
   let seen = false; try { seen = INTRO_ONCE && sessionStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch (e) {}
   if (seen) { $('#intro').style.transition = 'none'; finishIntro(); return; }
@@ -157,19 +194,19 @@ function startIntro() {
   if (!v.getAttribute('src')) v.src = ASSETS.introVideo;
   v.addEventListener('ended', finishIntro, { once: true });
   v.addEventListener('error', finishIntro, { once: true });
-  v.muted = false;
+  $('#soundBtn').hidden = false;
+  setSound(true);
   const p = v.play();
   if (p && p.catch) p.catch(() => {
-    // 브라우저가 소리 있는 자동 재생을 막으면: 음소거로 먼저 재생하고, 클릭 한 번에 소리 켜기
-    v.muted = true;
-    $('#soundBtn').hidden = false;
+    // 브라우저가 소리 있는 자동 재생을 막으면: 음소거로 먼저 재생하고, 화면을 한 번 누르면 소리 켜기 (소리 버튼 · SKIP 은 제외)
+    setSound(false);
     const unmute = e => {
-      if (e && e.target.closest && e.target.closest('#skipIntro')) return;
-      v.muted = false; $('#soundBtn').hidden = true;
-      if (v.paused && !introDone) v.play().catch(() => {});
+      if (e && e.target.closest && e.target.closest('#skipIntro, #soundBtn')) return;
+      if (!introDone) setSound(true);
       removeEventListener('pointerdown', unmute, true); removeEventListener('keydown', unmute, true);
     };
     addEventListener('pointerdown', unmute, true); addEventListener('keydown', unmute, true);
+    $('#soundBtn').addEventListener('click', () => { removeEventListener('pointerdown', unmute, true); removeEventListener('keydown', unmute, true); }, { once: true });
     v.play().catch(finishIntro);
   });
 }
