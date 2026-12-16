@@ -25,22 +25,22 @@ body[data-page="home"]{overflow:hidden}
 .skip:hover{color:var(--ink);background:rgba(255,255,255,.6)}
 /* =========================================================
    TITLE : 배경 · NO MORE STRESS 로고 · 검정 구름 · START
-   .t-stage 는 시안(2697×1519) 비율 그대로 화면을 꽉 채우는 틀이라
+   .t-stage 는 시안(2756×1553) 비율 그대로 화면을 꽉 채우는 틀이라
    안에 % 로 놓은 로고·버튼이 배경 그림과 항상 같은 자리에 와요
    ========================================================= */
 .title{position:absolute;inset:0;overflow:hidden;container-type:size;background:#9DB8FA}
 .t-shake{position:absolute;inset:0}
-.t-stage{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100cqw,calc(100cqh * 2697 / 1519));aspect-ratio:2697/1519}
+.t-stage{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100cqw,calc(100cqh * 2756 / 1553));aspect-ratio:2756/1553}
 .t-bg{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%}
 .t-ui{z-index:2}
-/* 로고 묶음 = 구름 위끝 ~ 로고 아래끝 (시안 x 666 · y 125 · 폭 1254) */
-.t-mark{position:absolute;left:24.69%;top:8.23%;width:46.5%;aspect-ratio:1254/730;margin:0}
+/* 로고 묶음 = 구름 위끝 ~ 로고 아래끝 (시안 x 728 · y 197 · 폭 1254) */
+.t-mark{position:absolute;left:26.42%;top:12.69%;width:45.5%;aspect-ratio:1254/731;margin:0}
 .t-mark img{position:absolute;display:block;height:auto;user-select:none;-webkit-user-drag:none}
-.t-logo{left:0;top:21.51%;width:100%;z-index:2;transform-origin:50% 60%}
-.t-cloud,.t-paws{left:51.99%;top:0;width:25.84%;transform-origin:50% 100%}
+.t-logo{left:0;top:21.61%;width:100%;z-index:2;transform-origin:50% 60%}
+.t-cloud,.t-paws{left:52.07%;top:0;width:25.84%;transform-origin:50% 100%}
 .t-cloud{z-index:1}
 .t-paws{z-index:3}                 /* 앞발만 로고 위에 걸쳐요 */
-.start{position:absolute;left:42.57%;top:59.12%;width:11.09%;padding:0;background:none;border-radius:1.2rem;transition:transform .3s var(--spring),filter .2s}
+.start{position:absolute;left:43.94%;top:62.46%;width:10.85%;padding:0;background:none;border-radius:1.2rem;transition:transform .3s var(--spring),filter .2s}
 .start img{display:block;width:100%;height:auto;pointer-events:none}
 .start:hover{transform:translateY(-.4rem) scale(1.05);filter:drop-shadow(0 .8rem 1.6rem rgba(57,51,68,.28))}
 .start:active{transform:scale(.95);transition-duration:.08s}
@@ -101,6 +101,6 @@ body[data-page="home"]{overflow:hidden}
 /* 세로 화면: 배경은 가운데를 꽉 채우고, 로고·START 는 화면 폭 기준으로 가운데 */
 @media (max-aspect-ratio:1/1){
   .t-ui{left:0;top:0;translate:none;width:100cqw;height:100cqh;aspect-ratio:auto}
-  .t-mark{left:6cqw;width:88cqw;top:calc(50cqh - 88cqw * 730 / 1254 * .72)}
-  .start{left:50%;width:42cqw;translate:-50% 0;top:calc(50cqh + 88cqw * 730 / 1254 * .38)}
+  .t-mark{left:6cqw;width:88cqw;top:calc(50cqh - 88cqw * 731 / 1254 * .72)}
+  .start{left:50%;width:42cqw;translate:-50% 0;top:calc(50cqh + 88cqw * 731 / 1254 * .38)}
 }
