@@ -199,9 +199,10 @@ body.nmsm-on #dock{padding-bottom:calc(var(--nmsm-tab-h) + 8px)}
 /* 압출 순간 '뽁!' */
 .ftxt.ppok{font-size:56px;color:#fff;-webkit-text-stroke:6px var(--char);filter:drop-shadow(3px 4px 0 var(--lav));animation:ppok .95s ease-out forwards}
 .ftxt.ppok.big{font-size:70px;color:var(--lime)}
+.ftxt.ppok.cam{font-size:76px;-webkit-text-stroke:8px var(--char)}.ftxt.ppok.cam.big{font-size:94px}
 .ftxt.mini{font-size:20px;color:var(--lime);-webkit-text-stroke:5px var(--char);animation-delay:.06s;opacity:0;animation-fill-mode:forwards}
 @keyframes ppok{0%{opacity:0;transform:translate(-50%,-30%) rotate(-14deg) scale(.3)}16%{opacity:1;transform:translate(-50%,-50%) rotate(-8deg) scale(1.25)}30%{opacity:1;transform:translate(-50%,-55%) rotate(-6deg) scale(.95)}42%{opacity:1;transform:translate(-50%,-60%) rotate(-7deg) scale(1.04)}72%{opacity:1;transform:translate(-50%,-85%) rotate(-7deg) scale(1)}100%{opacity:0;transform:translate(-50%,-120%) rotate(-7deg) scale(1)}}
-@media (max-width:760px){.ftxt.ppok{font-size:42px;-webkit-text-stroke:5px var(--char)}.ftxt.ppok.big{font-size:52px}.ftxt.mini{font-size:16px}}
+@media (max-width:760px){.ftxt.ppok{font-size:42px;-webkit-text-stroke:5px var(--char)}.ftxt.ppok.big{font-size:52px}.ftxt.ppok.cam{font-size:56px;-webkit-text-stroke:6px var(--char)}.ftxt.ppok.cam.big{font-size:68px}.ftxt.mini{font-size:16px}}
 
 </style>
 <style id="nms-ui-css">
@@ -381,6 +382,7 @@ function mkSave(k){ return { k, d: { best: 0, plays: 0 },
 const SaveN = mkSave("popit-v1"), SaveC = mkSave("popit-cam-v1"); SaveN.load(); SaveC.load();
 
 /* ---------- 효과음 (Web Audio 합성) ---------- */
+try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}   // iPhone 무음 스위치가 켜져 있어도 효과음이 나게
 const SFX = (() => {
   let ac = null, master = null, nb = null;
   let on = (() => { try { return localStorage.getItem("nms-sound") !== "off"; } catch (e) { return true; } })();
@@ -389,15 +391,20 @@ const SFX = (() => {
       nb = ac.createBuffer(1, ac.sampleRate * .6, ac.sampleRate); const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } catch (e) {} }
     if (ac && ac.state === "suspended") ac.resume();
   }
-  function tone(f1, f2, dur, type = "sine", vol = .3, delay = 0){ if (!on || !ac) return; const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
+  // 카메라를 켜면서 소리가 멈추는 경우가 있어서(특히 Safari), 소리를 낼 때마다 깨워요
+  function wake(){ if (ac && ac.state !== "running" && ac.state !== "closed"){ try { const r = ac.resume(); r && r.catch && r.catch(() => {}); } catch (e) {} } }
+  function tone(f1, f2, dur, type = "sine", vol = .3, delay = 0){ if (!on || !ac) return; wake(); const t = ac.currentTime + delay, o = ac.createOscillator(), g = ac.createGain();
     o.type = type; o.frequency.setValueAtTime(f1, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + dur);
     g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + .03); }
-  function noise(dur, vol, freq, q = 1, type = "bandpass", delay = 0){ if (!on || !ac) return; const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+  function noise(dur, vol, freq, q = 1, type = "bandpass", delay = 0){ if (!on || !ac) return; wake(); const t = ac.currentTime + delay, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
     s.buffer = nb; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
     s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .4); s.stop(t + dur + .03); }
   return { unlock, get on(){ return on; }, set(v){ on = v; try { localStorage.setItem("nms-sound", v ? "on" : "off"); } catch (e) {} },
     pop(big){ noise(.07, .55, 1700, .8); tone(big ? 140 : 210, 50, .17, "sine", .5); tone(big ? 480 : 680, big ? 1050 : 1500, .07, "triangle", .18, .01); },
+    // 웹캠: 손이 화면을 가려서 소리로도 확실히 — 같은 '뽁' + 더 큰 펑 + 촤악 튀는 소리 + 반짝 소리
+    popCam(big){ unlock(); this.pop(big); noise(.12, .7, 900, .7, "bandpass", .005); tone(big ? 95 : 130, 40, .26, "sine", .6, .005);
+      noise(.22, .25, 4200, .9, "bandpass", .05); [1568, 2093, 2637].forEach((f, i) => tone(f, f * 1.02, .14, "sine", .07, .07 + i * .05)); },
     pluck(){ noise(.05, .4, 2600, 1.2); tone(900, 1900, .08, "sine", .22); tone(170, 60, .12, "sine", .35); },
     squeeze(p){ tone(130 + p * 260, 140 + p * 280, .07, "triangle", .04 + p * .05); },
     stretch(p){ tone(260 + p * 520, 280 + p * 540, .06, "sawtooth", .02 + p * .02); },
@@ -435,12 +442,23 @@ function drawPimple(x, p, cx, cy, R, t, S){
   const sw = p.press;
   const tr = sw > 0 ? (Math.random() - .5) * sw * R * .1 : 0, wob = Math.sin(t * 32) * p.wob * R * .16;
   cx += tr + wob; cy += tr;
-  // 붉은 기
-  const redA = p.st === 0 ? .36 + sw * .28 : p.st === 1 ? .55 : p.st === 2 ? .5 * p.red : 0;
-  if (redA > .01){ const hr = R * (p.st === 0 ? 2.3 : 2.05) * (1 + sw * .22); const g = x.createRadialGradient(cx, cy, 0, cx, cy, hr);
-    g.addColorStop(0, `rgba(222,96,94,${redA})`); g.addColorStop(.5, `rgba(232,120,110,${redA * .45})`); g.addColorStop(1, "rgba(232,120,110,0)"); x.fillStyle = g; ell(x, cx, cy, hr, hr); x.fill(); }
+  // 붉은 기 (더 진하고 넓게)
+  const redA = p.st === 0 ? .46 + sw * .3 : p.st === 1 ? .6 : p.st === 2 ? .52 * p.red : 0;
+  if (redA > .01){ const hr = R * (p.st === 0 ? 2.6 : 2.25) * (1 + sw * .22); const g = x.createRadialGradient(cx, cy, 0, cx, cy, hr);
+    g.addColorStop(0, `rgba(218,86,86,${redA})`); g.addColorStop(.45, `rgba(230,112,104,${redA * .5})`); g.addColorStop(1, "rgba(232,120,110,0)"); x.fillStyle = g; ell(x, cx, cy, hr, hr); x.fill(); }
+  // 압출 직후 붉게 달아오른 자국 — 잠시 진하게 남았다가 가라앉아요
+  if (p.flare > 0){ const fr = R * (1.5 + .9 * (1 - p.flare)), g = x.createRadialGradient(cx, cy, 0, cx, cy, fr);
+    g.addColorStop(0, `rgba(205,62,66,${.5 * p.flare})`); g.addColorStop(.6, `rgba(222,92,92,${.22 * p.flare})`); g.addColorStop(1, "rgba(222,92,92,0)"); x.fillStyle = g; ell(x, cx, cy, fr, fr); x.fill(); }
   if (p.st === 0){
-    const mr = R * (1 + sw * .3);
+    // 피부가 봉긋하게 솟은 자리 (넓은 둔덕: 왼쪽 위는 밝고, 오른쪽 아래는 그늘)
+    const mb = R * 1.65;
+    let gm = x.createRadialGradient(cx + mb * .28, cy + mb * .32, mb * .2, cx, cy, mb);
+    gm.addColorStop(0, "rgba(150,64,58,.22)"); gm.addColorStop(.7, "rgba(170,80,70,.1)"); gm.addColorStop(1, "rgba(170,80,70,0)"); x.fillStyle = gm; ell(x, cx, cy, mb, mb); x.fill();
+    gm = x.createRadialGradient(cx - mb * .3, cy - mb * .34, 0, cx - mb * .1, cy - mb * .12, mb * .85);
+    gm.addColorStop(0, "rgba(255,236,226,.42)"); gm.addColorStop(1, "rgba(255,236,226,0)"); x.fillStyle = gm; ell(x, cx, cy, mb, mb); x.fill();
+    // 누르는 동안 납작하게 눌려요 (가로로 퍼지고 세로로 낮아져요)
+    x.save(); x.translate(cx, cy + R * .18 * sw); x.scale(1 + .2 * sw, 1 - .3 * sw); x.translate(-cx, -cy);
+    const mr = R * (1 + sw * .08);
     x.fillStyle = "rgba(120,50,40,.17)"; ell(x, cx + mr * .12, cy + mr * .22, mr * 1.02, mr * .95); x.fill();
     let g = x.createRadialGradient(cx - mr * .3, cy - mr * .35, mr * .1, cx, cy, mr);
     g.addColorStop(0, "#FFE1D5"); g.addColorStop(.6, "#F3AA9E"); g.addColorStop(1, "#E48D87"); x.fillStyle = g; ell(x, cx, cy, mr, mr * .96); x.fill();
@@ -455,11 +473,17 @@ function drawPimple(x, p, cx, cy, R, t, S){
       g = x.createRadialGradient(cx + ox - hr * .3, cy + oy - hr * .3, hr * .1, cx + ox, cy + oy, hr); g.addColorStop(0, "#7A5444"); g.addColorStop(1, "#2E1E1A");
       x.fillStyle = g; ell(x, cx + ox, cy + oy, hr, hr); x.fill();
     }
-    x.fillStyle = "rgba(255,255,255,.55)"; ell(x, cx - mr * .36, cy - mr * .42, mr * .22, mr * .13); x.fill();
+    x.fillStyle = "rgba(255,255,255,.62)"; ell(x, cx - mr * .36, cy - mr * .42, mr * .24, mr * .14); x.fill();
+    x.fillStyle = "rgba(255,255,255,.35)"; ell(x, cx - mr * .12, cy - mr * .62, mr * .09, mr * .05); x.fill();
+    x.restore();
   } else if (p.st === 1){
     const g = x.createRadialGradient(cx, cy, 0, cx, cy, R * .8); g.addColorStop(0, "rgba(212,88,86,.6)"); g.addColorStop(1, "rgba(212,88,86,0)"); x.fillStyle = g; ell(x, cx, cy, R * .8, R * .8); x.fill();
     const k = Math.sqrt(Math.max(0, p.goo)), a = clamp(p.goo * 1.6, 0, 1);
     for (const d of p.drops){ const r = d.r * R * k; if (r > .5) drawGoo(x, cx + d.x * R, cy + d.y * R, r, a); }
+    if (p.pf > 0){ const e = 1 - p.pf, br = R * (1.12 + .5 * e), g = x.createRadialGradient(cx - br * .3, cy - br * .35, br * .1, cx, cy, br);
+      g.addColorStop(0, `rgba(255,250,240,${p.pf})`); g.addColorStop(.55, `rgba(250,196,180,${.9 * p.pf})`); g.addColorStop(1, `rgba(228,128,120,${.6 * p.pf})`);
+      x.fillStyle = g; ell(x, cx, cy, br, br * .96); x.fill();
+      x.fillStyle = `rgba(255,255,255,${.75 * p.pf})`; ell(x, cx, cy, br * .55 * e + R * .2, br * .5 * e + R * .18); x.fill(); }
   } else if (p.st === 2){
     x.fillStyle = `rgba(210,92,90,${.38 * p.red})`; ell(x, cx, cy, R * .55, R * .5); x.fill();
   }
@@ -474,23 +498,95 @@ function burst(list, cx, cy, R, S, n, cols){
     list.push({ k: "drop", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120 * S, r: rand(2, 5.5) * S, life: 1, dec: rand(1.1, 1.8), col: cols[i % cols.length] }); }
   list.push({ k: "ring", x: cx, y: cy, r: R, life: 1, dec: 2.6, S });
 }
+/* 압출 폭발 — k: 여드름 크기 0(작음) ~ 1(큼). 클수록 내용물이 많이 · 멀리 · 세게 튀어요.
+   내용물 줄기(jet) → 크기 · 속도가 제각각인 덩어리(drop) → 작은 물방울(mist) → 원형 충격파(shock) */
+function popFX(list, cx, cy, R0, S0, k, amp = 1){
+  // amp: 효과 배율 (일반 1 · 웹캠 1.8 — 손가락 바깥까지 크게 · 멀리 · 조금 더 오래 보여요)
+  const R = R0 * amp, S = S0 * amp, cnt = 1 + .6 * (amp - 1), slow = 1 / Math.sqrt(amp);
+  const cols = ["#FFF9E6", "#F8E6A8", "#FFFFFF", "#F3D98E"], pw = .75 + .7 * k;
+  const nj = Math.round((4 + 7 * k) * cnt);
+  for (let i = 0; i < nj; i++){ const a = (i / nj) * Math.PI * 2 + rand(-.35, .35), sp = rand(420, 900) * S * pw;
+    list.push({ k: "jet", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 120 * S, w: R * rand(.16, .3) + 1.5 * S, life: 1, dec: rand(2.4, 3.4) * slow }); }
+  const nd = Math.round((14 + 30 * k) * cnt);
+  for (let i = 0; i < nd; i++){ const a = rand(0, Math.PI * 2), far = Math.random() < .28 ? 1.6 : 1, sp = rand(140, 560) * S * pw * far;
+    list.push({ k: "drop", x: cx + rand(-.3, .3) * R, y: cy + rand(-.3, .3) * R, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rand(80, 280) * S,
+      r: R * rand(.07, .2) * (far > 1 ? .7 : 1) + rand(1.4, 3) * S, life: 1, dec: rand(.75, 1.5) * slow, col: cols[i % cols.length] }); }
+  const nm = Math.round((10 + 22 * k) * cnt);
+  for (let i = 0; i < nm; i++){ const a = rand(0, Math.PI * 2), sp = rand(300, 950) * S * pw;
+    list.push({ k: "mist", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60 * S, r: rand(.9, 2.2) * S, life: 1, dec: rand(2.4, 4) }); }
+  // 별 · 반짝이 — 터지는 순간 사방으로 튀었다가 반짝이며 사라져요 (큰 여드름일수록 많이)
+  const SC = ["#BDF162", "#FFFFFF", "#FFE066", "#F4A6B8", "#ACA0CC"], ns = Math.round((9 + 12 * k) * cnt);
+  for (let i = 0; i < ns; i++){ const a = (i / ns) * Math.PI * 2 + rand(-.3, .3), sp = rand(260, 620) * S * pw;
+    list.push({ k: "sparkle", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 140 * S, r: rand(.32, .6) * R + 5 * S, rot: rand(0, 6.28), vr: rand(-7, 7),
+      life: 1, dec: rand(.9, 1.4) * slow, col: SC[i % SC.length], five: Math.random() < .45, ph: rand(0, 6.28) }); }
+  list.push({ k: "flash", x: cx, y: cy, r: R * (2.2 + 1.4 * k), life: 1, dec: 6 * slow });
+  list.push({ k: "shock", x: cx, y: cy, r: R * .9, r2: R * (3.2 + 2.6 * k), w: R * (.45 + .35 * k), life: 1, dec: 3.6 * slow });
+  if (amp > 1.2) list.push({ k: "shock", x: cx, y: cy, r: R * .5, r2: R * (2 + 1.6 * k), w: R * .3, life: 1, dec: 4.6 * slow });   // 두 번째 충격파
+  list.push({ k: "ring", x: cx, y: cy, r: R, life: 1, dec: 2.2, S });
+}
 function stars(list, cx, cy, R, S, n){ for (let i = 0; i < n; i++){ const a = rand(0, Math.PI * 2), sp = rand(40, 140) * S;
   list.push({ k: "star", x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: rand(4, 8) * S, life: 1, dec: rand(1, 1.6), col: i % 2 ? "#BDF162" : "#FFFFFF" }); } }
 function stepParts(list, dt, S){
   for (let i = list.length - 1; i >= 0; i--){ const q = list[i]; q.life -= dt * q.dec; if (q.life <= 0){ list.splice(i, 1); continue; }
     if (q.k === "drop"){ q.vy += 980 * S * dt; q.vx *= .985; q.x += q.vx * dt; q.y += q.vy * dt; }
     else if (q.k === "star"){ q.x += q.vx * dt; q.y += q.vy * dt; q.vx *= .94; q.vy *= .94; }
+    else if (q.k === "sparkle"){ const dr = Math.pow(.08, dt); q.vx *= dr; q.vy = q.vy * dr + 260 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
+    else if (q.k === "jet" || q.k === "mist"){ const dr = Math.pow(q.k === "jet" ? .02 : .06, dt); q.vx *= dr; q.vy = q.vy * dr + 700 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt; }
     else if (q.k === "strand"){ q.vy += 900 * S * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; } }
 }
 function drawParts(x, list){
   for (const q of list){ const a = clamp(q.life, 0, 1);
     if (q.k === "drop"){ x.globalAlpha = a; drawGoo(x, q.x, q.y, q.r, 1); x.globalAlpha = 1; }
+    else if (q.k === "jet"){ const L = .05 + .03 * a, x0 = q.x - q.vx * L, y0 = q.y - q.vy * L; x.lineCap = "round";
+      x.strokeStyle = `rgba(232,204,130,${a})`; x.lineWidth = q.w * (.5 + .5 * a) + 1.4; x.beginPath(); x.moveTo(x0, y0); x.lineTo(q.x, q.y); x.stroke();
+      x.strokeStyle = `rgba(255,250,232,${a})`; x.lineWidth = q.w * (.5 + .5 * a) * .5; x.stroke(); }
+    else if (q.k === "sparkle"){ const tw = .75 + .25 * Math.sin(q.ph + (1 - a) * 28), r = q.r * Math.min(1, (1 - a) * 6 + .2) * (.55 + .45 * a) * tw;
+      x.save(); x.translate(q.x, q.y); x.rotate(q.rot); x.globalAlpha = Math.min(1, a * 1.6);
+      x.beginPath(); const n = q.five ? 5 : 4, inn = q.five ? .45 : .28;
+      for (let i = 0; i < n * 2; i++){ const an = i * Math.PI / n - Math.PI / 2, rr2 = i % 2 ? r * inn : r; x.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } x.closePath();
+      x.fillStyle = q.col; x.fill(); x.lineJoin = "round"; x.strokeStyle = INK; x.lineWidth = Math.max(1, r * .12); x.stroke();
+      x.fillStyle = "rgba(255,255,255,.75)"; ell(x, -r * .14, -r * .2, r * .14, r * .1); x.fill();
+      x.restore(); x.globalAlpha = 1; }
+    else if (q.k === "flash"){ const g = x.createRadialGradient(q.x, q.y, 0, q.x, q.y, q.r * (1.2 - .2 * a));
+      g.addColorStop(0, `rgba(255,255,255,${.85 * a})`); g.addColorStop(.4, `rgba(255,250,220,${.4 * a})`); g.addColorStop(1, "rgba(255,250,220,0)"); x.fillStyle = g; ell(x, q.x, q.y, q.r, q.r); x.fill(); }
+    else if (q.k === "mist"){ x.fillStyle = `rgba(255,251,236,${a * .9})`; ell(x, q.x, q.y, q.r, q.r); x.fill(); }
+    else if (q.k === "shock"){ const e = 1 - Math.pow(a, 2.2), r = lerp(q.r, q.r2, e);
+      x.fillStyle = `rgba(255,244,230,${.22 * a})`; ell(x, q.x, q.y, r, r); x.fill();
+      x.strokeStyle = `rgba(255,255,255,${.9 * a})`; x.lineWidth = Math.max(1, q.w * a); ell(x, q.x, q.y, r, r); x.stroke(); }
     else if (q.k === "ring"){ x.strokeStyle = `rgba(255,255,255,${a * .8})`; x.lineWidth = 3 * q.S * a; const r = q.r * (1 + (1 - a) * 2.2); ell(x, q.x, q.y, r, r); x.stroke(); }
     else if (q.k === "star"){ star4(x, q.x, q.y, q.r * a, q.col === "#FFFFFF" ? `rgba(255,255,255,${a})` : `rgba(189,241,98,${a})`); }
     else if (q.k === "strand"){ x.save(); x.globalAlpha = a; x.translate(q.x, q.y); x.rotate(q.rot); x.lineCap = "round";
       x.strokeStyle = "#E7CF8E"; x.lineWidth = q.w; x.beginPath(); x.moveTo(-q.len / 2, 0); x.lineTo(q.len / 2, 0); x.stroke();
       x.fillStyle = "#3A2620"; ell(x, q.len / 2, 0, q.w * .7, q.w * .7); x.fill(); x.restore(); } }
 }
+
+/* 압출 부위 확대 — 화면에 보이는 그림에만 적용해요 (판정 · 얼굴 · 손 좌표는 그대로).
+   누르는 동안: 누르는 여드름을 기준점으로 서서히 확대 (여드름은 손가락 아래 그대로 → 누르는 위치가 어긋나지 않아요)
+   터지는 순간: 가장 크게(PEAK) + 여드름을 화면 가운데 쪽으로 → 잠깐 유지(HOLD) → 부드럽게 원래 배율로
+   변환: 화면 = 월드 × z + (tx, ty) */
+const ZM = { PRESS: 1.24, PEAK: 1.36, HOLD: .32, CENTER: .42 };
+function mkZoom(){ return { z: 1, wx: 0, wy: 0, sx: 0, sy: 0, tx: 0, ty: 0, hold: 0, cx: 0, cy: 0, active: null }; }
+function zFocus(Z, obj, wx, wy){
+  if (Z.active === obj) return;
+  Z.active = obj; Z.hold = 0;
+  Z.sx = Z.z * wx + Z.tx; Z.sy = Z.z * wy + Z.ty; Z.wx = wx; Z.wy = wy;   // 지금 보이는 자리 그대로에서 시작 (튀지 않게)
+}
+function zKick(Z, obj, wx, wy, W, H){
+  zFocus(Z, obj, wx, wy); Z.hold = ZM.HOLD;
+  Z.cx = lerp(Z.sx, W / 2, ZM.CENTER); Z.cy = lerp(Z.sy, H / 2, ZM.CENTER);
+}
+function zStep(Z, dt, W, H, press){
+  let tz, rz, rs = 0, tsx = Z.sx, tsy = Z.sy;
+  if (Z.hold > 0){ Z.hold -= dt; tz = ZM.PEAK; rz = 15; tsx = Z.cx; tsy = Z.cy; rs = 4.5; }
+  else if (press >= 0){ const e = press * press * (3 - 2 * press); tz = 1 + (ZM.PRESS - 1) * e; rz = 6; }
+  else { tz = 1; rz = 2.6; tsx = Z.wx; tsy = Z.wy; rs = 2.6; Z.active = null; }
+  Z.z += (tz - Z.z) * (1 - Math.exp(-rz * dt));
+  if (rs){ const k = 1 - Math.exp(-rs * dt); Z.sx = lerp(Z.sx, tsx, k); Z.sy = lerp(Z.sy, tsy, k); }
+  if (Z.z < 1.0005 && !Z.active){ Z.z = 1; Z.tx = 0; Z.ty = 0; return; }
+  Z.tx = clamp(Z.sx - Z.z * Z.wx, W * (1 - Z.z), 0); Z.ty = clamp(Z.sy - Z.z * Z.wy, H * (1 - Z.z), 0);   // 화면 밖 빈 곳이 보이지 않게
+}
+const zIn = (Z, x, y) => [(x - Z.tx) / Z.z, (y - Z.ty) / Z.z];   // 화면 → 월드
+const zOut = (Z, x, y) => [x * Z.z + Z.tx, y * Z.z + Z.ty];      // 월드 → 화면
 
 function makeDrops(main){ const a = [{ x: 0, y: 0, r: main }]; const n = 3 + (Math.random() * 4 | 0);
   for (let i = 0; i < n; i++){ const an = rand(0, Math.PI * 2), dd = rand(.7, 1.7); a.push({ x: Math.cos(an) * dd, y: Math.sin(an) * dd, r: rand(.13, .3) }); } return a; }
@@ -565,43 +661,100 @@ const cv = $("#cv"), cx2 = cv.getContext("2d"), wrap = $("#skinWrap"), fxEl = $(
 const G = { screen: "title", tool: "fingers", pims: [], seed: 1, base: null, W: 0, H: 0, dpr: 1, S: 1,
   started: 0, elapsed: 0, pops: 0, finished: false, combo: 0, lastPop: 0, shake: 0, parts: [], trail: [], sweep: 0,
   ptr: { x: -999, y: -999, down: false, over: false, touch: false, lx: 0, ly: 0 }, squeeze: null, pull: null,
-  before: null, swabDirt: 0, sqTick: 0, stTick: 0, rubTick: 0, nopeT: 0, hintTimer: 0 };
-const P = G.ptr;
+  before: null, swabDirt: 0, sqTick: 0, stTick: 0, rubTick: 0, nopeT: 0, hintTimer: 0, Z: mkZoom() };
+const P = G.ptr, Z = G.Z;
 
 /* ---------- 도구 커서 ---------- */
-function finger(x, tx, ty, rot, S){
-  const w = 30 * S, L = 140 * S; x.save(); x.translate(tx, ty); x.rotate(rot);
-  x.fillStyle = "rgba(60,30,30,.16)"; rr(x, -w / 2 + 6 * S, 8 * S, w, L, w / 2); x.fill();
-  const g = x.createLinearGradient(-w / 2, 0, w / 2, 0); g.addColorStop(0, "#E8B296"); g.addColorStop(.45, "#F8D4BF"); g.addColorStop(1, "#DFA488");
-  x.fillStyle = g; x.strokeStyle = INK; x.lineWidth = 2.5 * S; rr(x, -w / 2, 0, w, L, w / 2); x.fill(); x.stroke();
-  x.fillStyle = "#FBEEE7"; x.lineWidth = 2 * S; rr(x, -w * .32, w * .2, w * .64, w * .74, w * .3); x.fill(); x.stroke();
-  x.fillStyle = "rgba(255,255,255,.75)"; rr(x, -w * .18, w * .3, w * .13, w * .42, w * .06); x.fill();
+/* 손가락 — 실제 손가락 비율(손끝 너비 ≈ 여드름 지름의 1.5~2배)로, 손톱 · 큐티클 · 마디 주름 · 둥근 명암을 그려요.
+   (tx, ty) = 손끝, 손가락은 화면 아래쪽(손바닥 쪽)으로 길게 이어져요. press: 누르는 힘 0~1 (손끝이 붉어지고 살짝 눌려요) */
+const FW = 50, FL = 300;   // 손가락 너비 · 길이 (S 배)
+function fingerPath(x, w, L){
+  const h = w / 2;
+  x.beginPath();
+  x.moveTo(-h, w * .5);
+  x.bezierCurveTo(-h, -w * .06, -h * .55, -w * .2, 0, -w * .2);       // 둥근 손끝
+  x.bezierCurveTo(h * .55, -w * .2, h, -w * .06, h, w * .5);
+  x.bezierCurveTo(h * 1.04, L * .35, h * 1.1, L * .7, h * 1.14, L);    // 손바닥 쪽으로 조금씩 굵어져요
+  x.lineTo(-h * 1.14, L);
+  x.bezierCurveTo(-h * 1.1, L * .7, -h * 1.04, L * .35, -h, w * .5);
+  x.closePath();
+}
+function finger(x, tx, ty, rot, S, press){
+  press = press || 0;
+  const w = FW * S, L = FL * S, h = w / 2; x.save(); x.translate(tx, ty); x.rotate(rot);
+  x.scale(1 + .05 * press, 1 - .04 * press);
+  // 그림자
+  x.save(); x.translate(7 * S, 11 * S); fingerPath(x, w, L); x.fillStyle = "rgba(70,30,25,.2)"; x.fill(); x.restore();
+  // 피부 (가로 원통 명암)
+  fingerPath(x, w, L);
+  let g = x.createLinearGradient(-h * 1.1, 0, h * 1.1, 0);
+  g.addColorStop(0, "#D5957A"); g.addColorStop(.18, "#EDB89E"); g.addColorStop(.45, "#F9D7C4"); g.addColorStop(.7, "#F0BFA6"); g.addColorStop(1, "#CF8C70");
+  x.fillStyle = g; x.fill();
+  x.save(); fingerPath(x, w, L); x.clip();
+  // 손끝은 붉은 기 (누를수록 더 붉게)
+  g = x.createRadialGradient(0, w * .05, 0, 0, w * .05, w * .75);
+  g.addColorStop(0, `rgba(236,128,118,${.28 + .3 * press})`); g.addColorStop(1, "rgba(236,128,118,0)"); x.fillStyle = g; x.fillRect(-w, -w, w * 2, w * 1.8);
+  // 손바닥 쪽은 살짝 어둡게
+  g = x.createLinearGradient(0, L * .4, 0, L); g.addColorStop(0, "rgba(120,60,45,0)"); g.addColorStop(1, "rgba(120,60,45,.18)"); x.fillStyle = g; x.fillRect(-w, L * .4, w * 2, L * .6);
+  // 마디 주름 (첫째 · 둘째 마디)
+  x.lineCap = "round";
+  for (const [yy, n] of [[w * 1.55, 3], [w * 3.35, 4]]){
+    for (let i = 0; i < n; i++){ const oy = yy + i * w * .09, k = 1 - Math.abs(i - (n - 1) / 2) / n;
+      x.strokeStyle = `rgba(150,78,58,${.32 * k + .1})`; x.lineWidth = (1.1 + .6 * k) * S;
+      x.beginPath(); x.moveTo(-h * (.55 + .2 * k), oy + w * .04); x.quadraticCurveTo(0, oy - w * .07 * k, h * (.55 + .2 * k), oy + w * .04); x.stroke(); }
+    g = x.createRadialGradient(0, yy + w * .1, 0, 0, yy + w * .1, w * .6); g.addColorStop(0, "rgba(255,226,210,.35)"); g.addColorStop(1, "rgba(255,226,210,0)"); x.fillStyle = g; x.fillRect(-w, yy - w * .5, w * 2, w * 1.2);
+  }
+  x.restore();
+  // 손톱 (손끝 쪽, 위에서 본 모습)
+  const nw = w * .66, nl = w * .86, ny = -w * .12;
+  x.save(); x.beginPath();
+  x.moveTo(-nw / 2, ny + nl); x.bezierCurveTo(-nw / 2, ny + nl * .35, -nw * .44, ny, 0, ny);
+  x.bezierCurveTo(nw * .44, ny, nw / 2, ny + nl * .35, nw / 2, ny + nl);
+  x.quadraticCurveTo(0, ny + nl * 1.1, -nw / 2, ny + nl); x.closePath();
+  g = x.createLinearGradient(-nw / 2, 0, nw / 2, 0); g.addColorStop(0, "#E9B1A6"); g.addColorStop(.45, "#F8D7CE"); g.addColorStop(1, "#E4A99D");
+  x.fillStyle = g; x.fill();
+  x.clip();
+  x.fillStyle = "rgba(255,247,240,.92)"; x.fillRect(-nw, ny - nl, nw * 2, nl * 1.17);          // 하얀 손톱 끝
+  x.strokeStyle = "rgba(200,140,128,.5)"; x.lineWidth = 1.2 * S; x.beginPath(); x.moveTo(-nw / 2, ny + nl * .17); x.quadraticCurveTo(0, ny + nl * .26, nw / 2, ny + nl * .17); x.stroke();
+  x.fillStyle = "rgba(255,255,255,.6)"; rr(x, -nw * .26, ny + nl * .3, nw * .14, nl * .5, nw * .07); x.fill();   // 윤기
+  x.restore();
+  x.lineWidth = 1.6 * S; x.strokeStyle = "rgba(160,92,74,.75)";                               // 손톱 테두리 · 큐티클
+  x.beginPath(); x.moveTo(-nw / 2, ny + nl); x.bezierCurveTo(-nw / 2, ny + nl * .35, -nw * .44, ny, 0, ny); x.bezierCurveTo(nw * .44, ny, nw / 2, ny + nl * .35, nw / 2, ny + nl); x.stroke();
+  x.strokeStyle = "rgba(196,110,90,.6)"; x.lineWidth = 2.4 * S; x.beginPath(); x.moveTo(-nw * .52, ny + nl * 1.02); x.quadraticCurveTo(0, ny + nl * 1.16, nw * .52, ny + nl * 1.02); x.stroke();
+  // 외곽선 (게임 그래픽과 같은 진한 선)
+  fingerPath(x, w, L); x.strokeStyle = INK; x.lineWidth = 2.5 * S; x.stroke();
   x.restore();
 }
 function drawTool(x, t){
   if (!(P.over || P.down) || G.finished) return;
   const S = G.S, px = P.x, py = P.y;
   if (G.tool === "fingers"){
-    let cx = px, cy = py, gap = 36 * S; const q = G.squeeze;
-    if (q){ const R = q.R * S; cx = q.u * G.W; cy = q.v * G.H; gap = R * (2.25 - q.press * 1.05) + 10 * S; }
-    else if (P.down) gap = 24 * S;
-    finger(x, cx - gap, cy + gap * .2, .55, S); finger(x, cx + gap, cy + gap * .2, -.55, S);
+    // 두 손가락 끝이 여드름 양옆을 잡고, 누를수록 가운데로 모여요
+    let cx = px, cy = py, gap = FW * .95 * S, pr = 0; const q = G.squeeze;
+    if (q){ const R = q.R * S; pr = Math.min(1, q.press); cx = q.u * G.W; cy = q.v * G.H; gap = R * (1.12 - pr * .42) + FW * .5 * S; }
+    else if (P.down) gap = FW * .7 * S;
+    const fy = cy + gap * .12 - FW * .22 * S;   // 손끝이 여드름 옆 높이에 오도록
+    finger(x, cx - gap, fy, .5, S, pr); finger(x, cx + gap, fy, -.5, S, pr);
   } else if (G.tool === "extractor"){
-    const a = .95, L = 170 * S, r = 12 * S, sx = px + Math.cos(a) * r, sy = py + Math.sin(a) * r, ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L;
-    x.lineCap = "round"; x.strokeStyle = "rgba(40,20,30,.18)"; x.lineWidth = 12 * S; x.beginPath(); x.moveTo(sx + 6 * S, sy + 8 * S); x.lineTo(ex + 6 * S, ey + 8 * S); x.stroke();
-    x.strokeStyle = INK; x.lineWidth = 11 * S; x.beginPath(); x.moveTo(sx, sy); x.lineTo(ex, ey); x.stroke();
-    x.strokeStyle = "#E4E1EE"; x.lineWidth = 6 * S; x.stroke();
-    x.strokeStyle = "#ACA0CC"; x.lineWidth = 7 * S; x.beginPath(); x.moveTo(px + Math.cos(a) * L * .62, py + Math.sin(a) * L * .62); x.lineTo(ex, ey); x.stroke();
-    x.strokeStyle = INK; x.lineWidth = 7 * S; ell(x, px, py, r, r); x.stroke(); x.strokeStyle = "#E4E1EE"; x.lineWidth = 3 * S; x.stroke();
+    const a = .95, L = 280 * S, r = 19 * S, sx = px + Math.cos(a) * r, sy = py + Math.sin(a) * r, ex = px + Math.cos(a) * L, ey = py + Math.sin(a) * L;
+    x.lineCap = "round"; x.strokeStyle = "rgba(40,20,30,.18)"; x.lineWidth = 18 * S; x.beginPath(); x.moveTo(sx + 8 * S, sy + 11 * S); x.lineTo(ex + 8 * S, ey + 11 * S); x.stroke();
+    x.strokeStyle = INK; x.lineWidth = 17 * S; x.beginPath(); x.moveTo(sx, sy); x.lineTo(ex, ey); x.stroke();
+    x.strokeStyle = "#E4E1EE"; x.lineWidth = 10 * S; x.stroke();
+    x.strokeStyle = "rgba(255,255,255,.8)"; x.lineWidth = 3 * S; x.beginPath(); x.moveTo(sx - 2 * S, sy - 2 * S); x.lineTo(px + Math.cos(a) * L * .6 - 2 * S, py + Math.sin(a) * L * .6 - 2 * S); x.stroke();
+    x.strokeStyle = "#ACA0CC"; x.lineWidth = 11 * S; x.beginPath(); x.moveTo(px + Math.cos(a) * L * .62, py + Math.sin(a) * L * .62); x.lineTo(ex, ey); x.stroke();
+    x.strokeStyle = INK; x.lineWidth = 10 * S; ell(x, px, py, r, r); x.stroke(); x.strokeStyle = "#E4E1EE"; x.lineWidth = 4.5 * S; x.stroke();
   } else if (G.tool === "swab"){
-    const a = .9, L = 170 * S;
-    x.lineCap = "round"; x.strokeStyle = INK; x.lineWidth = 8 * S; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke();
-    x.strokeStyle = "#fff"; x.lineWidth = 4 * S; x.stroke();
+    const a = .9, L = 280 * S;
+    x.lineCap = "round"; x.strokeStyle = INK; x.lineWidth = 12 * S; x.beginPath(); x.moveTo(px, py); x.lineTo(px + Math.cos(a) * L, py + Math.sin(a) * L); x.stroke();
+    x.strokeStyle = "#fff"; x.lineWidth = 6 * S; x.stroke();
     x.save(); x.translate(px, py); x.rotate(a - Math.PI / 2 + (P.down ? Math.sin(performance.now() / 40) * .15 : 0));
     const d = G.swabDirt; x.fillStyle = `rgb(${Math.round(lerp(255, 236, d))},${Math.round(lerp(255, 216, d))},${Math.round(lerp(255, 150, d))})`;
-    x.strokeStyle = INK; x.lineWidth = 2.5 * S; ell(x, 0, 0, 11 * S, 16 * S); x.fill(); x.stroke(); x.restore();
+    x.strokeStyle = INK; x.lineWidth = 2.8 * S; ell(x, 0, 0, 17 * S, 25 * S); x.fill(); x.stroke();
+    x.strokeStyle = "rgba(200,190,175,.55)"; x.lineWidth = 1.2 * S;                                    // 솜 결
+    for (const yy of [-12, -4, 4, 12]){ x.beginPath(); x.moveTo(-12 * S, yy * S); x.quadraticCurveTo(0, (yy + 3) * S, 12 * S, yy * S); x.stroke(); }
+    x.restore();
   } else {
-    const r = 32 * S, sq = P.down ? .9 : 1;
+    const r = 46 * S, sq = P.down ? .9 : 1;
     x.fillStyle = "rgba(40,20,30,.16)"; ell(x, px + 5 * S, py + 8 * S, r, r * sq); x.fill();
     x.fillStyle = "#EEEAF8"; x.strokeStyle = INK; x.lineWidth = 2.5 * S; ell(x, px, py, r, r * sq); x.fill(); x.stroke();
     x.setLineDash([4 * S, 5 * S]); x.strokeStyle = "#ACA0CC"; x.lineWidth = 2 * S; ell(x, px, py, r * .68, r * .68 * sq); x.stroke(); x.setLineDash([]);
@@ -621,10 +774,11 @@ function spawn(){
   const R = rng(G.seed ^ 0x5bd1), W = G.W, H = G.H, S = G.S, n = W * H < 360000 ? 10 : 14, list = [];
   const nw = Math.round(n * .6); let tries = 0;
   while (list.length < n && tries < 4000){ tries++;
-    const white = list.length < nw, Rb = white ? lerp(11, 30, Math.pow(R(), 1.2)) : lerp(8, 15, R()), r = Rb * S, m = 18 * S + r * 2.2;
+    // 크기: 작은 것(15~20) · 중간(21~28) · 큰 것(29~38)이 섞여요 — 작은 여드름도 잘 보이게 기본 크기를 올렸어요
+    const tier = R(), white = list.length < nw, Rb = white ? (tier < .38 ? lerp(20, 26, R()) : tier < .75 ? lerp(27, 35, R()) : lerp(36, 46, R())) : lerp(16, 24, R()), r = Rb * S, m = 14 * S + r * 2.4;
     const x = m + R() * (W - 2 * m), y = m + R() * (H - 2 * m);
-    if (list.some(q => Math.hypot(q.u * W - x, q.v * H - y) < (q.R * S + r) * 2.3 + 14 * S)) continue;
-    list.push({ u: x / W, v: y / H, R: Rb, kind: white ? "white" : "black", st: 0, press: 0, pd: 0, pang: 0, goo: 1, red: 1, cool: 0, wob: 0, spark: 0, drops: [], ph: R() * 6.28 });
+    if (list.some(q => Math.hypot(q.u * W - x, q.v * H - y) < (q.R * S + r) * 2.15 + 12 * S)) continue;
+    list.push({ u: x / W, v: y / H, R: Rb, kind: white ? "white" : "black", st: 0, press: 0, pd: 0, pang: 0, goo: 1, red: 1, cool: 0, wob: 0, spark: 0, pf: 0, flare: 0, drops: [], ph: R() * 6.28 });
   }
   G.pims = list;
 }
@@ -635,6 +789,7 @@ function newGame(){
   showScreen("game");
   G.seed = (Math.random() * 1e9) | 0; G.W = 0; resize(); spawn();
   Object.assign(G, { started: 0, elapsed: 0, pops: 0, finished: false, combo: 0, lastPop: 0, shake: 0, parts: [], trail: [], sweep: 0, squeeze: null, pull: null, swabDirt: 0 });
+  Object.assign(Z, mkZoom());
   fxEl.innerHTML = ""; P.down = false;
   setTool("fingers", true);
   render(0, true); G.before = snap();
@@ -655,10 +810,10 @@ function flashTool(id){ const b = toolsEl.querySelector(`[data-tool="${id}"]`); 
 function showHint(text, ms){ const h = $("#hint"); h.textContent = text; h.classList.remove("off"); clearTimeout(G.hintTimer); G.hintTimer = setTimeout(() => h.classList.add("off"), ms); }
 
 /* ---------- 플로팅 텍스트 ---------- */
-function floatText(x, y, text, cls = ""){ x = clamp(x, 70, G.W - 70); y = clamp(y, 30, G.H - 30); const d = document.createElement("div"); d.className = "ftxt " + cls; d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px"; fxEl.appendChild(d); setTimeout(() => d.remove(), 950); }
+function floatText(x, y, text, cls = ""){ [x, y] = zOut(Z, x, y); x = clamp(x, 70, G.W - 70); y = clamp(y, 30, G.H - 30); const d = document.createElement("div"); d.className = "ftxt " + cls; d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px"; fxEl.appendChild(d); setTimeout(() => d.remove(), 950); }
 
 /* ---------- 입력 ---------- */
-function setPtr(e){ const r = cv.getBoundingClientRect(); P.x = e.clientX - r.left; P.y = e.clientY - r.top; P.touch = e.pointerType !== "mouse"; }
+function setPtr(e){ const r = cv.getBoundingClientRect(); P.sx = e.clientX - r.left; P.sy = e.clientY - r.top; [P.x, P.y] = zIn(Z, P.sx, P.sy); P.touch = e.pointerType !== "mouse"; }
 function hit(x, y, pred){ let best = null, bd = 1e9; for (const p of G.pims){ if (!pred(p)) continue; const R = p.R * G.S, d = Math.hypot(p.u * G.W - x, p.v * G.H - y), lim = Math.max(R * 1.6, 24); if (d < lim && d < bd){ bd = d; best = p; } } return best; }
 function wrongCheck(x, y){
   const p = hit(x, y, q => q.st < 3); if (!p) return false;
@@ -713,18 +868,20 @@ function rub(T, x, y, lx, ly, first){
 function combo(cx, cy){ const n = performance.now(); G.combo = n - G.lastPop < 1500 ? G.combo + 1 : 1; G.lastPop = n;
   if (G.combo >= 2) setTimeout(() => floatText(cx, cy - 80 * G.S, `x${G.combo} COMBO`, "combo"), 120); }
 function popIt(p){
-  const S = G.S, R = p.R * S, cx = p.u * G.W, cy = p.v * G.H, big = p.R > 21;
-  p.st = 1; p.press = 0; p.goo = 1; p.drops = makeDrops(.72); G.pops++;
-  burst(G.parts, cx, cy, R, S, Math.round(8 + p.R / 2), ["#FFF9E6", "#F8E6A8", "#FFFFFF"]);
-  G.shake = Math.min(1, .3 + p.R / 40); SFX.pop(big); try { navigator.vibrate && navigator.vibrate(big ? 28 : 14); } catch (e) {}
+  const S = G.S, R = p.R * S, cx = p.u * G.W, cy = p.v * G.H, big = p.R > 35, k = clamp((p.R - 20) / 26, 0, 1);
+  p.st = 1; p.press = 0; p.goo = 1; p.drops = makeDrops(.72); p.pf = 1; p.flare = 1; G.pops++;
+  popFX(G.parts, cx, cy, R, S, k);                                   // 소리와 같은 순간에 터져요
+  zKick(Z, p, cx, cy, G.W, G.H);
+  G.shake = .45 + .55 * k; SFX.pop(big); try { navigator.vibrate && navigator.vibrate(big ? 28 : 14); } catch (e) {}
   floatText(cx, cy - R - 14, big ? "뽀옥!" : "뽁!", "ppok" + (big ? " big" : "")); floatText(cx + R + 34, cy - R - 46, big ? "POP!!" : "POP!", "mini"); combo(cx, cy - R);
 }
 function pluckIt(p, dx, dy){
   const S = G.S, R = p.R * S, cx = p.u * G.W, cy = p.v * G.H, len = p.pd;
-  p.st = 1; p.pd = 0; p.goo = 1; p.drops = makeDrops(.5); G.pops++;
+  p.st = 1; p.pd = 0; p.goo = 1; p.drops = makeDrops(.5); p.flare = 1; G.pops++;
   G.parts.push({ k: "strand", x: cx + dx * len * .6, y: cy + dy * len * .6, vx: dx * 520 * S, vy: dy * 520 * S - 200 * S, rot: Math.atan2(dy, dx), vr: rand(-8, 8), len: Math.max(len, 20 * S), w: R * .55, life: 1, dec: 1.1 });
-  burst(G.parts, cx, cy, R, S, 6, ["#F8E6A8", "#FFFFFF"]);
-  G.shake = .35; SFX.pluck(); try { navigator.vibrate && navigator.vibrate(16); } catch (e) {}
+  popFX(G.parts, cx, cy, R, S, clamp((p.R - 16) / 8, 0, 1) * .5);
+  zKick(Z, p, cx, cy, G.W, G.H);
+  G.shake = .4; SFX.pluck(); try { navigator.vibrate && navigator.vibrate(16); } catch (e) {}
   floatText(cx, cy - R - 8, "PLUCK!"); combo(cx, cy - R);
 }
 function checkDone(){
@@ -757,7 +914,8 @@ function updateUI(){
 /* ---------- 루프 ---------- */
 function update(dt){
   const S = G.S;
-  if (G.squeeze && P.down){ const p = G.squeeze; const hold = .38 + p.R / 30 * .6; p.press += dt / hold;
+  if (P.sx !== undefined) [P.x, P.y] = zIn(Z, P.sx, P.sy);           // 확대가 바뀌어도 손가락 아래 위치를 정확히
+  if (G.squeeze && P.down){ const p = G.squeeze; const hold = .38 + Math.min(p.R, 30) / 30 * .6; p.press += dt / hold;   // 압출 시간은 예전 그대로
     G.sqTick -= dt; if (G.sqTick <= 0){ G.sqTick = .09; SFX.squeeze(Math.min(1, p.press)); }
     if (p.press >= 1){ G.squeeze = null; popIt(p); } }
   if (G.pull && P.down){ const p = G.pull, R = p.R * S, cx = p.u * G.W, cy = p.v * G.H, dx = P.x - cx, dy = P.y - cy, D = Math.hypot(dx, dy), maxD = R * 2.6 + 36 * S;
@@ -769,7 +927,14 @@ function update(dt){
     if (p !== G.pull && p.pd > 0){ p.pd *= Math.pow(.002, dt); if (p.pd < .5) p.pd = 0; }
     p.wob = Math.max(0, p.wob - dt * 2.5); if (p.cool > 0 && p.st !== 2) p.cool = Math.max(0, p.cool - dt * .5); else if (p.cool > 0) p.cool = Math.max(0, p.cool - dt * .3);
     if (p.spark > 0) p.spark = Math.max(0, p.spark - dt * .9);
+    if (p.pf > 0) p.pf = Math.max(0, p.pf - dt * 7.5);
+    if (p.flare > 0) p.flare = Math.max(0, p.flare - dt * .75);
   }
+  // 확대: 누르는 동안(손가락 · 압출기) 그 여드름 쪽으로
+  let zp = -1;
+  if (G.squeeze && P.down){ const q = G.squeeze; zFocus(Z, q, q.u * G.W, q.v * G.H); zp = Math.min(1, q.press); }
+  else if (G.pull && P.down){ const q = G.pull, mx = q.R * S * 2.6 + 36 * S; zFocus(Z, q, q.u * G.W, q.v * G.H); zp = Math.min(1, q.pd / mx); }
+  zStep(Z, dt, G.W, G.H, zp);
   for (let i = G.trail.length - 1; i >= 0; i--){ G.trail[i].life -= dt * 1.4; if (G.trail[i].life <= 0) G.trail.splice(i, 1); }
   if (G.trail.length > 90) G.trail.splice(0, G.trail.length - 90);
   G.swabDirt = Math.max(0, G.swabDirt - dt * .03);
@@ -780,16 +945,18 @@ function update(dt){
 function render(t, noCursor){
   const x = cx2, W = G.W, H = G.H, S = G.S; if (!G.base) return;
   x.setTransform(G.dpr, 0, 0, G.dpr, 0, 0);
-  const sh = noCursor ? 0 : G.shake * 7 * S, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
-  x.save(); x.translate(sx, sy); x.drawImage(G.base, -8, -8, W + 16, H + 16);
+  const sh = noCursor ? 0 : G.shake * 11 * S, sx = (Math.random() - .5) * sh, sy = (Math.random() - .5) * sh;
+  x.save(); x.translate(sx, sy);
+  if (!noCursor && Z.z !== 1){ x.translate(Z.tx, Z.ty); x.scale(Z.z, Z.z); }   // 압출 부위 확대 (BEFORE · AFTER 사진에는 안 들어가요)
+  x.drawImage(G.base, -8, -8, W + 16, H + 16);
   if (!noCursor) for (const q of G.trail){ const r = 34 * S; const g = x.createRadialGradient(q.x, q.y, 0, q.x, q.y, r); g.addColorStop(0, `rgba(240,236,252,${q.life * .22})`); g.addColorStop(1, "rgba(240,236,252,0)"); x.fillStyle = g; ell(x, q.x, q.y, r, r); x.fill(); }
   const order = G.pims.slice().sort((a, b) => a.v - b.v);
   for (const p of order) drawPimple(x, p, p.u * W, p.v * H, p.R * S, t, S);
   if (!noCursor) drawParts(x, G.parts);
+  if (!noCursor) drawTool(x, t);                                      // 도구도 같은 확대 안에서 (손가락 아래 그대로)
   x.restore();
   if (G.sweep > 0 && !noCursor){ const k = 1 - G.sweep, bx = lerp(-W * .4, W * 1.4, k); const g = x.createLinearGradient(bx - 160 * S, 0, bx + 160 * S, H);
     g.addColorStop(0, "rgba(255,255,255,0)"); g.addColorStop(.5, "rgba(255,255,255,.5)"); g.addColorStop(1, "rgba(255,255,255,0)"); x.fillStyle = g; x.fillRect(0, 0, W, H); }
-  if (!noCursor) drawTool(x, t);
 }
 
 
@@ -848,7 +1015,7 @@ const Cam = {
 const cv = $("#cv"), cx2 = cv.getContext("2d"), wrap = $("#skinWrap"), fxEl = $("#fx");
 const C = { phase: "off", token: 0, W: 0, H: 0, dpr: 1, view: { cx: 0, cy: 0, s: 1, init: false },
   fsm: {}, faceSeen: -1e9, faceOK: false, calibT: 0, pims: [], parts: [], hands: {}, elapsed: 0, pops: 0,
-  combo: 0, lastPop: 0, before: null, lastVT: -1, tipT: 0, sqT: 0, noHandT: 0, snapNext: false };
+  combo: 0, lastPop: 0, before: null, lastVT: -1, tipT: 0, sqT: 0, noHandT: 0, snapNext: false, shake: 0, Z: mkZoom() };
 
 /* 얼굴 부위별 랜드마크 후보 (Face Mesh 인덱스) */
 const ZONES = [
@@ -931,8 +1098,10 @@ function spawn(){
     if (list.length >= 10) break;
     const pool = idx.slice().sort(() => Math.random() - .5); let k = list.filter(q => idx.includes(q.i)).length;
     for (const i of pool){ if (k >= n) break; if (list.some(q => q.i === i)) continue;
-      const p = { i, jx: rand(-.02, .02), jy: rand(-.02, .02), R: rand(.03, .056), kind: Math.random() < .72 ? "white" : "black",
-        st: 0, press: 0, pd: 0, pang: 0, goo: 1, red: 1, cool: 0, wob: 0, spark: 0, drops: [], ph: rand(0, 6.28), x: 0, y: 0, r: 0, busy: null };
+      // 크기: 작은 것 · 중간 · 큰 것이 섞여요 (얼굴 너비 비율 — 일반 모드와 같은 느낌이 나도록 키웠어요)
+      const tier = Math.random(), R = tier < .38 ? rand(.05, .062) : tier < .75 ? rand(.064, .078) : rand(.08, .095);
+      const p = { i, jx: rand(-.02, .02), jy: rand(-.02, .02), R, kind: Math.random() < .72 ? "white" : "black",
+        st: 0, press: 0, pd: 0, pang: 0, goo: 1, red: 1, cool: 0, wob: 0, spark: 0, pf: 0, flare: 0, drops: [], ph: rand(0, 6.28), x: 0, y: 0, r: 0, busy: null };
       const a = anchor(p);
       if (list.some(q => { const b = anchor(q); return Math.hypot(a[0] - b[0], a[1] - b[1]) < (q.R + p.R) * fw * gap; })) continue;
       list.push(p); k++;
@@ -943,14 +1112,17 @@ function spawn(){
 function placePims(){ if (!C.fsm[234]) return; for (const p of C.pims){ const a = anchor(p); p.x = a[0]; p.y = a[1]; p.r = a[2]; } }
 
 /* ---------- 피드백 ---------- */
-function floatText(x, y, text, cls = ""){ x = clamp(x, 70, C.W - 70); y = clamp(y, 30, C.H - 30); const d = document.createElement("div"); d.className = "ftxt " + cls; d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px"; fxEl.appendChild(d); setTimeout(() => d.remove(), 950); }
+function floatText(x, y, text, cls = ""){ [x, y] = zOut(C.Z, x, y); x = clamp(x, 70, C.W - 70); y = clamp(y, 30, C.H - 30); const d = document.createElement("div"); d.className = "ftxt " + cls; d.textContent = text; d.style.left = x + "px"; d.style.top = y + "px"; fxEl.appendChild(d); setTimeout(() => d.remove(), 950); }
 function popIt(p){
-  const big = p.R > .046, S = p.r / 20;
-  p.st = 1; p.press = 0; p.goo = 1; p.red = 1; p.drops = makeDrops(.72); p.busy = null; C.pops++;
-  burst(C.parts, p.x, p.y, p.r, S, Math.round(10 + p.R * 160), ["#FFF9E6", "#F8E6A8", "#FFFFFF"]);
-  stars(C.parts, p.x, p.y, p.r, S, 5);
-  SFX.pop(big); try { navigator.vibrate && navigator.vibrate(big ? 28 : 16); } catch (e) {}
-  floatText(p.x, p.y - p.r - 16, big ? "뽀옥!" : "뽁!", "ppok" + (big ? " big" : "")); floatText(p.x + p.r + 34, p.y - p.r - 48, big ? "POP!!" : "POP!", "mini");
+  const big = p.R > .078, S = p.r / 20, k = clamp((p.R - .05) / .045, 0, 1);
+  p.st = 1; p.press = 0; p.goo = 1; p.red = 1; p.drops = makeDrops(.72); p.pf = 1; p.flare = 1; p.busy = null; C.pops++;
+  popFX(C.parts, p.x, p.y, p.r, S, k, 1.8);                          // 일반 모드와 같은 폭발을 1.8배로 — 손가락 바깥까지 보이게
+  stars(C.parts, p.x, p.y, p.r, S * 1.6, 9);
+  zKick(C.Z, p, p.x, p.y, C.W, C.H);
+  C.shake = .6 + .6 * k;
+  SFX.popCam(big); try { navigator.vibrate && navigator.vibrate(big ? 28 : 16); } catch (e) {}
+  // 웹캠: 글자도 크게, 손가락에 가리지 않게 여드름보다 더 위에
+  floatText(p.x, p.y - p.r * 2.2 - 40, big ? "뽀옥!" : "뽁!", "ppok cam" + (big ? " big" : "")); floatText(p.x + p.r * 2 + 50, p.y - p.r * 2 - 80, big ? "POP!!" : "POP!", "mini");
   const n = performance.now(); C.combo = n - C.lastPop < 2600 ? C.combo + 1 : 1; C.lastPop = n;
   if (C.combo >= 2) setTimeout(() => floatText(p.x, p.y - p.r - 52, `x${C.combo} COMBO`, "combo"), 120);
   if (C.pims.every(q => q.st >= 1)){ C.phase = "done"; setTimeout(finish, 1500); }
@@ -994,7 +1166,15 @@ function update(dt, now){
     else if (p.st === 2){ p.red -= dt * 1.4; p.cool = Math.min(1, p.cool + dt * 2); if (p.red <= 0){ p.red = 0; p.st = 3; p.spark = 1; } }
     if (p.cool > 0 && p.st === 3) p.cool = Math.max(0, p.cool - dt * 1.2);
     if (p.spark > 0) p.spark = Math.max(0, p.spark - dt * .9);
+    if (p.pf > 0) p.pf = Math.max(0, p.pf - dt * 7.5);
+    if (p.flare > 0) p.flare = Math.max(0, p.flare - dt * .75);
   }
+  // 확대: 핀치로 잡고 있는 여드름 쪽으로 (화면에 보이는 그림만 — 인식 · 판정 좌표는 그대로)
+  let zp = -1, zt = null;
+  for (const k in C.hands){ const h = C.hands[k]; if (h.target && h.target.press >= zp){ zp = h.target.press; zt = h.target; } }
+  if (zt) zFocus(C.Z, zt, zt.x, zt.y);
+  zStep(C.Z, dt, C.W, C.H, zt ? zp : -1);
+  C.shake = Math.max(0, C.shake - dt * 4);
   stepParts(C.parts, dt, 1);
 }
 function release(h){ if (h.target){ if (h.target.busy === h) h.target.busy = null; h.target = null; } h.hold = 0; }
@@ -1019,6 +1199,10 @@ function drawHand(x, h){
 function render(t, clean){
   const x = cx2, W = C.W, H = C.H; if (!W) return;
   x.setTransform(C.dpr, 0, 0, C.dpr, 0, 0); x.fillStyle = "#17151B"; x.fillRect(0, 0, W, H);
+  // 화면 흔들림 + 압출 부위 확대 — 그리기에만 적용 (BEFORE · AFTER 사진 제외)
+  const Z = C.Z, sh = clean ? 0 : C.shake * 10, zon = !clean && Z.z !== 1;
+  x.save(); if (sh) x.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
+  if (zon){ x.translate(Z.tx, Z.ty); x.scale(Z.z, Z.z); }
   if (video.srcObject && video.readyState >= 2){ const V = C.view;
     x.save(); x.translate(W / 2 - V.cx * V.s, H / 2 - V.cy * V.s); x.scale(V.s, V.s); x.translate(vw(), 0); x.scale(-1, 1); x.drawImage(video, 0, 0, vw(), vh()); x.restore(); }
   // 얼굴 가이드 (맞추는 중 · 얼굴 놓침)
@@ -1041,6 +1225,7 @@ function render(t, clean){
     }
   }
   if (!clean && (C.phase === "play" || C.phase === "calib")) for (const k in C.hands) drawHand(x, C.hands[k]);
+  x.restore();
 }
 function snap(){ render(performance.now() / 1000, true); const c = document.createElement("canvas"); c.width = 480; c.height = Math.round(480 * C.H / C.W); c.getContext("2d").drawImage(cv, 0, 0, c.width, c.height); return c; }
 
@@ -1082,12 +1267,12 @@ function ui(){
 }
 
 /* ---------- 흐름 ---------- */
-function resetPlay(){ C.pims = []; C.parts = []; C.hands = {}; C.calibT = 0; C.elapsed = 0; C.pops = 0; C.before = null; C.snapNext = false; fxEl.innerHTML = ""; lastUI = ""; }
+function resetPlay(){ Object.assign(C.Z, mkZoom()); C.shake = 0; C.pims = []; C.parts = []; C.hands = {}; C.calibT = 0; C.elapsed = 0; C.pops = 0; C.before = null; C.snapNext = false; fxEl.innerHTML = ""; lastUI = ""; }
 async function begin(){
   const tk = ++C.token;
   $("#endModal").hidden = true; stopConfetti(); showScreen("game"); resetPlay(); C.view.init = false; C.W = 0; resize();
   C.phase = "cam"; setCard("cam");
-  try { await Cam.start(); }
+  try { await Cam.start(); SFX.unlock(); }
   catch (e){ if (tk !== C.token) return; C.phase = "error"; const n = e && e.name;
     setCard(n === "NotAllowedError" || n === "SecurityError" || n === "PermissionDeniedError" ? "denied" : n === "NotReadableError" || n === "TrackStartError" || n === "AbortError" ? "busy" : n === "Insecure" ? "insecure" : "nocam"); return; }
   if (tk !== C.token){ return; }
@@ -1124,6 +1309,7 @@ function setMode(m){
   $("#modeTag").textContent = m === "cam" ? "WEBCAM" : "NORMAL";
 }
 function goHome(){ Webcam.leave(); Normal.leave(); $("#endModal").hidden = true; stopConfetti(); showScreen("title"); }
+["pointerdown", "touchend", "keydown"].forEach(ev => document.addEventListener(ev, () => SFX.unlock(), { capture: true, passive: true }));
 $("#startNormal").addEventListener("click", () => { SFX.unlock(); SFX.ui(); Webcam.leave(); setMode("normal"); Normal.enter(); });
 $("#startCam").addEventListener("click", () => { SFX.unlock(); SFX.ui(); Normal.leave(); setMode("cam"); Webcam.begin(); });
 $("#newBtn").addEventListener("click", () => { SFX.ui(); App.mode === "cam" ? Webcam.restart() : Normal.enter(); });
