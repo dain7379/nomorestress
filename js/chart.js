@@ -432,10 +432,10 @@ function renderAreas(rec) {
   const monthSum = {};
   DataService.getMonth(d.getFullYear(), d.getMonth()).forEach(r => Object.entries(r.types).forEach(([k, v]) => monthSum[k] = (monthSum[k] || 0) + v));
   const monthTop = TYPE_INFO[Object.entries(monthSum).sort((a, b) => b[1] - a[1])[0][0]].label;
-  // 큰 제목: ○○님은 / 주로 ○○ 고민이 있으시네요 (로그인하면 닉네임)
+  // 큰 제목: ○○님은 / ○○ 고민이 있으시네요 (로그인하면 닉네임)
   const who = (typeof window.getNickname === 'function' && window.getNickname()) || USER.name;
   const worry = /고민$/.test(top) ? top : `${top} 고민`;
-  $('#areaHead').innerHTML = `<span>${who}님은</span><span>주로 ${worry}이 있으시네요</span>`;
+  $('#areaHead').innerHTML = `<span>${who}님은</span><span>${worry}이 있으시네요</span>`;
   $('#bubbleCopy').innerHTML = `<span>이날은 주로 <b>${top} 영역</b>에서 스트레스를 받았어요.</span><span>이번 달 전체로는 <b>${monthTop} 영역</b>이 가장 많았어요.</span>`;
 }
 /* 창 크기가 바뀌면 버블을 다시 맞춰요 */
