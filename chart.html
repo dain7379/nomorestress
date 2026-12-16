@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/chart.css?v=20261217o">
+<link rel="stylesheet" href="css/chart.css?v=20261217zc">
 <script src="js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 </head>
 <body data-page="chart">
@@ -129,9 +129,19 @@
       <!-- 02 해소 -->
       <section class="sec analysis-only" id="sec-release">
         <h2 class="sec-title"><span class="sec-no">02</span>어떻게 풀었을까?</h2>
-        <div class="rel-lead fade">
-          <p class="rel-type"><b id="relTitle">SENSORY</b><span class="tags" id="relTags"></span></p>
-          <p class="copy" id="relCopy"></p>
+        <!-- 위: 해소 유형 설명(왼쪽) | 캐릭터 해소 전 → 후(오른쪽) -->
+        <div class="rel-top">
+          <div class="rel-lead fade">
+            <p class="rel-type"><b id="relTitle">SENSORY</b><span class="tags" id="relTags"></span></p>
+            <p class="copy" id="relCopy"></p>
+          </div>
+          <div class="morph" id="morph">
+            <canvas id="morphCanvas" role="img" aria-label="스트레스 해소 전후 캐릭터 변화"></canvas>
+            <p class="morph-cap"><b id="morphName">코지</b>해소 전과 후</p>
+            <svg class="morph-arrow" viewBox="0 0 52 32" aria-hidden="true"><path d="M4 16h42M32 4l14 12-14 12"/></svg>
+            <div class="morph-lbl l"><span>해소 전</span><b><em id="mBefore" style="font-style:normal">0</em><small>점</small></b></div>
+            <div class="morph-lbl r"><span>해소 후</span><b><em id="mAfter" style="font-style:normal">0</em><small>점</small></b></div>
+          </div>
         </div>
         <dl class="ba-stats">
           <div><dt>해소 전</dt><dd><span id="baBeforeVal">0</span><small>점</small></dd></div>
@@ -140,14 +150,6 @@
         </dl>
         <div class="ba-track" aria-hidden="true"><span class="seg seg-after" id="segAfter"></span><span class="seg seg-drop" id="segDrop"></span></div>
         <div class="ba-scale" aria-hidden="true"><span>0</span><span>2.5</span><span>5</span><span>7.5</span><span>10</span></div>
-        <div class="morph" id="morph">
-          <canvas id="morphCanvas" role="img" aria-label="스트레스 해소 전후 캐릭터 변화"></canvas>
-          <p class="morph-cap"><b id="morphName">코지</b>해소 전과 후</p>
-          <svg class="morph-arrow" viewBox="0 0 52 32" aria-hidden="true"><path d="M4 16h42M32 4l14 12-14 12"/></svg>
-          <div class="morph-lbl l"><span>해소 전</span><b><em id="mBefore" style="font-style:normal">0</em><small>점</small></b></div>
-          <div class="morph-lbl r"><span>해소 후</span><b><em id="mAfter" style="font-style:normal">0</em><small>점</small></b></div>
-        </div>
-
         <!-- 잘 맞았던 해소 방법 | 해소 기록 : 양옆으로 -->
         <div class="rel-cols">
           <div class="rel-col">
@@ -209,8 +211,8 @@
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
 <script src="js/snap.js?v=20261217a"></script>                 <!-- 파트별 스크롤 스냅 -->
-<script src="js/chart.js?v=20261217o"></script>                <!-- 캘린더 · 날짜별 분석 -->
-<script src="js/chart-sheet.js?v=20261217o"></script>          <!-- 결과지 저장 (이미지) -->
+<script src="js/chart.js?v=20261217zc"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script src="js/chart-sheet.js?v=20261217zc"></script>          <!-- 결과지 저장 (이미지) -->
 <script type="module" src="js/characters3d.js?v=20261214b"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261215b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>

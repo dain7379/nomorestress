@@ -612,7 +612,7 @@ function snapRanges() {
   const el = $('.main'), top0 = el.getBoundingClientRect().top - el.scrollTop, bar = $('.subbar').offsetHeight, vh = el.clientHeight;
   return SNAP_SECS.map(id => document.getElementById(id)).filter(sec => sec && sec.offsetParent).map(sec => {
     const r = sec.getBoundingClientRect();
-    const S = Math.round(r.top - top0 - bar - rem(2.4)), E = Math.round(r.bottom - top0 - vh);   // 파트 제목이 날짜 줄 아래로 조금 띄워져 보이게
+    const S = Math.round(r.top - top0 - bar - rem(3.2) - rem(2.4)), E = Math.round(r.bottom - top0 - vh);   // 파트 제목이 날짜 줄 아래로 조금 띄워져 보이게
     return { S, E: Math.max(S, E) };
   });
 }
@@ -623,7 +623,7 @@ const chartSnap = !matchMedia('(max-width:1000px)').matches && window.SoftSnap ?
 }) : null;
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   const sec = document.getElementById(t.dataset.target), sc = scroller();
-  const bar = $('.subbar').getBoundingClientRect().height + (sc ? 0 : $('.nav').offsetHeight);
+  const bar = $('.subbar').getBoundingClientRect().height + (sc ? rem(3.2) : $('.nav').offsetHeight);
   const top = sec.getBoundingClientRect().top - (sc ? sc.getBoundingClientRect().top : 0) - bar + 1;
   chartSnap && chartSnap.hold(1000);
   if (sc) sc.scrollBy({ top, behavior: 'smooth' }); else window.scrollBy({ top, behavior: 'smooth' });
@@ -635,6 +635,15 @@ function spy() {
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.target === cur));
 }
 $('.main').addEventListener('scroll', spy, { passive: true });
+/* 날짜 줄이 위에 붙으면 둥근 모서리를 없애요 (붙기 전에는 패널 모서리와 똑같이 둥글게) */
+function stuckBar() {
+  const bar = $('.subbar'), sc = scroller();
+  const top = sc ? sc.getBoundingClientRect().top : $('.nav').offsetHeight;
+  const gap = sc ? rem(3.2) : 0;   // PC: 상단 바 아래 3.2rem 에 붙어요
+  bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= top + gap + 1 && $('#right').getBoundingClientRect().top < top + gap - 1);
+}
+$('.main').addEventListener('scroll', stuckBar, { passive: true });
+window.addEventListener('scroll', stuckBar, { passive: true });
 window.addEventListener('scroll', spy, { passive: true });
 
 /* ---------- 해소 기록 : 더 보기 / 접기 ---------- */

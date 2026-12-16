@@ -651,10 +651,8 @@
 
 /* 날짜 · 저장 줄: 스크롤해도 상단 바 바로 아래에 딱 붙고(위 여백 6.6rem 만큼 올림), 위쪽 둥근 모서리로 마무리
    모서리 바깥은 페이지 바탕색으로 덮어서 뒤로 지나가는 내용이 비치지 않아요 */
-.subbar{top:-6.6rem;margin:-1px -1px 0;border:1px solid var(--ink);border-radius:2.4rem 2.4rem 0 0}
-.subbar::before,.subbar::after{content:"";position:absolute;top:-1px;width:2.5rem;height:2.5rem;pointer-events:none}
-.subbar::before{left:-1px;background:radial-gradient(circle at 100% 100%,transparent 2.4rem,#F5F5F5 2.45rem)}
-.subbar::after{right:-1px;background:radial-gradient(circle at 0 100%,transparent 2.4rem,#F5F5F5 2.45rem)}
+.subbar{top:-3.4rem;margin:-1px -1px 0;border:1px solid var(--ink);border-radius:2.4rem 2.4rem 0 0}   /* 왼쪽 프로필 카드와 같은 높이(상단 바 아래 3.2rem)에 붙어요 */
+.subbar.is-stuck{border-radius:0;box-shadow:0 calc(-3.2rem - 1px) 0 0 #F5F5F5}   /* 붙었을 때: 네모 + 위 빈 틈을 바탕색으로 덮어서 지나가는 내용이 안 비쳐요 */
 @media (max-width:1000px){.subbar{top:var(--nav-h)}}
 
 /* 01 원인 : 버블(왼쪽) | 설명(오른쪽) 가로로 */
@@ -673,3 +671,77 @@
 .wk-scroll.is-drag i{transition:none}
 .wk-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 @media (max-width:1000px){.wk-scroll{margin-top:1rem}}
+/* 패널 맨 아래 바닥글: 패널 둥근 모서리에 딱 맞게 (테두리 1px 까지 덮어서 모서리가 울퉁불퉁하지 않게) */
+.right>.foot{margin:0 -1px -1px;border-radius:0 0 2.4rem 2.4rem}
+
+/* 02 해소 위쪽: 설명(왼쪽) | 캐릭터 해소 전 → 후(오른쪽) — 두 칸 높이 맞춤 */
+.rel-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:3.2rem;align-items:stretch}
+.rel-top .rel-lead{align-self:center}
+.rel-top .morph{margin:0;height:auto;min-height:28rem}
+.rel-top .morph-lbl.l{left:28%}.rel-top .morph-lbl.r{left:72%}
+@media (max-width:1280px){.rel-top{grid-template-columns:1fr}.rel-top .morph{min-height:26rem}}
+.rel-top .morph{min-height:32rem}
+.rel-top .morph canvas{top:5.2rem!important;height:calc(100% - 5.2rem)!important}   /* 캐릭터는 이름표 아래부터 */
+.rel-top .morph-arrow{top:calc(5.2rem + (100% - 5.2rem) * .42)}
+.idx .lv-name{font-size:5.6rem;gap:1.6rem}   /* '높음 단계' 크게 */
+.idx .lv-name i{width:3.6rem;height:3.6rem}
+
+/* =========================================================
+   글자 크기 위계 (1920 기준 1rem = 10px)
+   1단 파트 제목 4.4 · 큰 숫자 6.4~11 · 2단 소제목 2.6 · 3단 항목 이름 2.0 · 본문 1.8 · 작은 글 1.5
+   ========================================================= */
+.sec-title{font-size:4.4rem;gap:2rem;margin-bottom:4.8rem}
+.sec-title .sec-no{width:5.2rem;height:5.2rem;font-size:1.9rem}
+.sub-title,.rel-col .sub-title,.recent-head .sub-title{font-size:2.6rem;font-weight:700;letter-spacing:-.02em}
+.rel-type b{font-size:6.4rem}
+.right .copy,.lv-desc,.insight p,#sec-type .note{font-size:1.8rem;line-height:1.75}
+.method .kr,.log h4,.sol-btn,.a-name{font-size:2rem}
+.log p,.recent-head small,.lv-desc .cmp,.morph-lbl span,.dot-btn small,.scale-labels,.empty-block p{font-size:1.5rem}
+.ba-stats dt,.stat dt{font-size:1.5rem}
+.ba-stats dd{font-size:6.4rem}
+.stat dd{font-size:4.8rem}
+.tag{font-size:1.4rem}
+.pf-body .state-word .ok{font-size:2.8rem}
+.pf-body .hero-copy{font-size:2rem}
+.pf-body .rail-lv{font-size:1.5rem}
+@media (max-width:1000px){
+  .sec-title{font-size:2.8rem}
+  .sec-title .sec-no{width:4rem;height:4rem;font-size:1.5rem}
+  .sub-title,.rel-col .sub-title,.recent-head .sub-title{font-size:2.2rem}
+  .rel-type b{font-size:4.8rem}
+}
+/* 해소 유형 이름 아래에 태그 줄 */
+.rel-type{flex-direction:column;align-items:flex-start;gap:1.6rem;margin-bottom:2.4rem}
+.rel-type .tags{flex-wrap:wrap}
+
+/* 04 추천 : 2 × 2 로 나눠요. 펼친 카드만 한 줄 전체를 써서 내용이 좁아지지 않게 */
+.sols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:2rem 2.4rem;align-items:start}
+/* 카드(제목 줄)는 2칸 자리에 그대로, 펼친 내용만 그 줄 바로 아래에 한 줄 전체로 (순서가 바뀌지 않아요) */
+.sols .sol{display:contents}
+.sols .sol-panel{grid-column:1/-1;display:none;margin-top:-2rem}
+.sols .sol.open .sol-panel{display:block;animation:solIn .35s var(--ease) both}
+.sols .sol-panel>div{overflow:visible}
+@keyframes solIn{from{opacity:0;transform:translateY(-.8rem)}}
+.sol-btn{gap:1.6rem;padding-right:2rem}
+.sol-title{text-wrap:balance}
+@media (max-width:1280px){.sols{grid-template-columns:1fr}}
+
+/* 날짜 · 저장 줄: 남색(#3A3345) 바탕 + 밝은 글자 */
+.subbar{background:#3A3345;border-color:#3A3345;color:#F2F0E8}
+.subbar .sel-date .ok{color:#F2F0E8}
+.subbar .tab{color:rgba(242,240,232,.62)}
+.subbar .tab:hover{background:rgba(242,240,232,.12);color:#F2F0E8}
+.subbar .tab.is-active{color:#3A3345;background:#F2F0E8;border-color:#F2F0E8}
+.subbar .tab:disabled{opacity:.35}
+.subbar .save-btn{border-color:#BDF162;color:#3A3345}
+.subbar .save-btn:disabled{background:transparent;color:#F2F0E8;border-color:rgba(242,240,232,.4);opacity:.5}
+
+/* 펼친 내용 칸을 위 카드 줄에 맞춰요: 왼쪽 칸 = 왼쪽 카드 폭(구체적인 실천 방법), 오른쪽 = 오른쪽 카드 폭(추천 이유 / 소요 시간 · 기대 변화) */
+.sols .sol-detail{grid-template-columns:calc((100% - var(--no) / 2 - 2.4rem) / 2) minmax(0,1fr) minmax(0,1fr);grid-template-areas:"how why why" "how time change"}
+.sols .sol-detail .sd-time{border-top:var(--line)!important}
+.sols .sol-detail .sd-change{border-top:var(--line)!important}
+@media (max-width:1280px){
+  .sols .sol-detail{grid-template-columns:1fr 1fr;grid-template-areas:"how why" "time change"}
+  .sols .sol-detail .sd-time{border-left:0!important}
+}
+@media (max-width:1000px){.sols .sol-detail{grid-template-columns:1fr;grid-template-areas:"how" "why" "time" "change"}}
