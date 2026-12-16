@@ -433,8 +433,8 @@
 .tab.is-active{color:var(--ink);border-color:var(--ink)}
 /* ---------- 아래: 왼쪽 프로필 카드(고정) + 오른쪽 패널 ---------- */
 .board{display:grid;grid-template-columns:41.2rem minmax(0,1fr);gap:5.3rem;align-items:start;margin-top:3.1rem}
-.right{margin-top:0;overflow:clip}                  /* 둥근 모서리 밖으로 날짜 줄이 삐져나오지 않게 (clip 은 스크롤을 막지 않아요) */
-.subbar{border-radius:0}
+.right{margin-top:0}
+.subbar{border-radius:2.3rem 2.3rem 0 0}   /* 패널 둥근 모서리(2.4rem − 테두리 1px)에 딱 맞춰서 윤곽선이 깨지지 않게 */
 .profile{position:sticky;top:-3.4rem;border:1px solid var(--ink);border-radius:1.6rem;overflow:hidden;background:var(--white);--pf-l:#E6DDF6;--pf-d:#C9B8EC}   /* 스크롤해도 상단 바 아래 3.2rem 에 고정 */
 .pf-visual{position:relative;height:35rem;border-bottom:1px solid var(--ink);
   background:radial-gradient(115% 95% at 50% 58%,#FFFFFF 0%,var(--pf-l) 46%,var(--pf-d) 100%);transition:background .5s}
@@ -588,7 +588,63 @@
   .log{grid-template-columns:6rem minmax(0,1fr) auto;gap:1.2rem}
 }
 
-/* 프로필 카드 = 증명사진: 캐릭터 얼굴 쪽을 크게 확대 (장식 · 이름표는 숨김) */
+/* 프로필 카드 사진: 캐릭터 2D 그림을 칸 가운데에 크게 (장식 · 이름표 · 3D 대체 그림은 숨김) */
 .pf-visual{overflow:hidden}
-.profile .stage canvas{transform:scale(var(--pf-zoom,1.9));transform-origin:50% var(--pf-fy,40%)}
-.profile .deco,.profile .char-name{display:none!important}
+.pf-img{position:absolute;left:50%;top:50%;width:calc(var(--pz,1.2) * 100%);height:auto;max-width:none;transform:translate(calc(var(--px,.5) * -100%),calc(var(--py,.4) * -100%))}   /* 얼굴 지점이 칸 가운데에 오게 (증명사진) */
+.pf-img.is-empty{filter:grayscale(1)}
+.profile .deco,.profile .char-name,.profile .char-fallback{display:none!important}
+
+/* 02 해소 : 잘 맞았던 해소 방법 | 해소 기록 (양옆) */
+.rel-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4.8rem;align-items:start}
+.rel-col .sub-title{margin-top:6.4rem}
+.rel-col .method{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 7.2rem;gap:1.4rem;padding:0 .4rem}
+.rel-col .method .en{display:none}
+.rel-col .method .kr{flex-wrap:wrap;row-gap:.4rem}
+.rel-col .log{grid-template-columns:6.8rem minmax(0,1fr) auto;gap:1.6rem}
+@media (max-width:1280px){.rel-cols{grid-template-columns:1fr;gap:0}}
+
+/* 줄바꿈: 낱말 단위로 끊고, 마지막 줄에 한 낱말만 남지 않게 · 제목은 줄 길이를 고르게 */
+.right .copy,.lv-desc,.log p,.insight p,.empty-block p,.sol-detail p,.sol-detail li,.pf-body .hero-copy span{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+.sec-title,.sub-title,.log h4,.sol-title,.empty-block h3{word-break:keep-all;text-wrap:balance}
+.pf-body .hero-copy span{text-wrap:balance}
+.pf-body .big-score{white-space:nowrap}
+.big-score .of{font-style:normal;font-size:.42em;color:#A9A5B0;margin-left:1.4rem;letter-spacing:.02em}   /* 10점 만점 표시 */
+
+/* 추천 펼침 칸: 실천 방법 | 추천 이유 | (소요 시간 / 기대 변화) */
+.sol-detail{grid-template-columns:2fr 2fr 1fr;grid-template-areas:"how why time" "how why change"}
+.sol-detail section{border:0!important;padding:2.6rem 2.8rem 2.8rem}
+.sol-detail .sd-how{grid-area:how}
+.sol-detail .sd-why{grid-area:why;border-left:var(--line)!important}
+.sol-detail .sd-time{grid-area:time;border-left:var(--line)!important}
+.sol-detail .sd-change{grid-area:change;border-left:var(--line)!important;border-top:var(--line)!important}
+.sol-detail li+li{margin-top:.6rem}
+@media (max-width:1280px){
+  .sol-detail{grid-template-columns:1fr 1fr;grid-template-areas:"how why" "time change"}
+  .sol-detail .sd-time{border-left:0!important;border-top:var(--line)!important}
+}
+@media (max-width:1000px){
+  .sol-detail{grid-template-columns:1fr;grid-template-areas:"how" "why" "time" "change"}
+  .sol-detail section{border-left:0!important}
+  .sol-detail .sd-why,.sol-detail .sd-time,.sol-detail .sd-change{border-top:var(--line)!important}
+}
+
+/* ---------- 04 추천 카드 다듬기 ----------
+   카드 테두리는 제목 줄(버튼)에만, 펼친 내용은 번호 동그라미 가운데 선에서 시작해요 (왼쪽 빈 띠 없앰)
+   칸 폭 = 실천 방법 1.3 : 추천 이유 1 : 시간 · 변화 0.66, 모든 칸 안쪽 여백 3.2rem 으로 통일 */
+.sol{border:0;border-radius:0;background:none!important}
+.sol-btn{border:1px solid var(--ink);border-radius:calc(var(--no) / 2 + 1px) .8rem .8rem calc(var(--no) / 2 + 1px);background:var(--white);transition:background .25s,border-radius .25s}
+.sol:hover .sol-btn,.sol.open .sol-btn{background:var(--lime)}
+.sol.open .sol-btn{border-bottom-right-radius:0}
+.sol-panel>div{margin-left:calc(var(--no) / 2)}
+.sol-detail{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.66fr);border:1px solid var(--ink);border-top:0;border-radius:0 0 .8rem .8rem;background:var(--white)}
+.sol-detail section{padding:3.2rem 3.2rem 3.6rem}
+.sol-detail h5{font-size:1.8rem;margin-bottom:1.6rem}
+.sol-detail .sd-how li,.sol-detail .sd-why p{font-size:2.1rem;line-height:1.6;color:var(--ink)}
+.sol-detail .sd-how li{gap:1.2rem}
+.sol-detail .sd-how li+li{margin-top:1rem}
+.sol-detail li::before{width:2.8rem;height:2.8rem;margin-top:.2rem;font-size:1.4rem}
+.sol-detail .sd-time,.sol-detail .sd-change{padding:2.8rem 3.2rem 3rem}
+.sol-detail .sd-time .time{font-size:3rem;line-height:1.2}
+.sol-detail .sd-change p{font-size:1.8rem;line-height:1.6;color:var(--ink)}
+@media (max-width:1000px){.sol-panel>div{margin-left:0}.sol-detail{border-top:0}}
+.sol-title{font-weight:600}   /* 추천 제목: 세미볼드 */

@@ -34,10 +34,10 @@
     const ch = CHARACTERS[st.char];
     const name = (typeof window.getNickname === 'function' && window.getNickname()) || USER.name;
     const stamp = await loadImg(`assets/images/stamps/${rec.stype}.webp`).catch(() => null);
-    // 증명사진 칸: 캐릭터 그림 (1 = 스트레스 가장 큼 … 6 = 가장 편안함, 점수에 맞춰 고름)
+    // 증명사진 칸: 캐릭터 프로필 그림
     const folder = { punchy: 'punchy', cozy: 'cozy', dopi: 'dopi', holly: 'molly' }[st.char];
-    const lvImg = Math.min(6, Math.max(1, 6 - Math.floor(rec.score / 2)));
-    const photo = await loadImg(`assets/images/char/${folder}/${lvImg}.webp`).catch(() => null);
+    const photo = await loadImg(`assets/images/profile/${folder}.webp`).catch(() => null);   // 프로필 카드와 같은 2D 그림
+    const logo = await loadImg('assets/images/home/logo.webp').catch(() => null);
     const TINT = { punchy: ['#F9D6DC', '#F2AEBB'], cozy: ['#E6DDF6', '#C9B8EC'], dopi: ['#F1F8C4', '#D9EC8C'], holly: ['#DAE7F8', '#A6C6EC'] }[st.char];
     const T = (t, x, y, font, color = ink, align = 'left') => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y); ctx.textAlign = 'left'; };
     const hline = (y, w = 1.5) => { ctx.fillStyle = ink; ctx.fillRect(X0, y, X1 - X0, w); };
@@ -52,11 +52,12 @@
     // 종이
     ctx.fillStyle = PAPER; ctx.fillRect(0, 0, W, H);
 
-    // 머리
-    T('NO MORE STRESS', X0, 104, `700 24px ${OK}`, sub);
-    T('스트레스 기록지', X0 - 4, 192, `700 84px ${OK}`);
-    T(`No. ${rec.date.replace(/-/g, '')}`, X1, 104, `700 24px ${OK}`, sub, 'right');
-    T(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일`, X1, 188, `600 28px ${PRE}`, ink, 'right');
+    // 머리: 왼쪽 로고 / 오른쪽 제목 · 번호 · 날짜
+    if (logo) { const lw = 300, lh = lw * logo.height / logo.width; ctx.drawImage(logo, X0 - 6, 214 - lh - 6, lw, lh); }
+    else T('NO MORE STRESS', X0, 190, `700 44px ${OK}`);
+    T(`No. ${rec.date.replace(/-/g, '')}`, X1, 84, `700 22px ${OK}`, sub, 'right');
+    T('스트레스 기록지', X1, 158, `700 60px ${OK}`, ink, 'right');
+    T(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일`, X1, 204, `600 26px ${PRE}`, sub, 'right');
 
     // 양식 시작
     let y = 236;
@@ -85,12 +86,11 @@
       const g = ctx.createRadialGradient(px + PW / 2, photoTop + ph * .55, 10, px + PW / 2, photoTop + ph * .55, PW * .9);
       g.addColorStop(0, '#FFFFFF'); g.addColorStop(.45, TINT[0]); g.addColorStop(1, TINT[1]);
       ctx.fillStyle = g; ctx.fillRect(px, photoTop, PW, ph);
-      if (photo) {                              // 증명사진처럼 얼굴 쪽만 잘라서 칸을 꽉 채워요
-        const crop = { punchy: [.5, .08], cozy: [.5, .1], dopi: [.53, .05], holly: [.5, .18] }[st.char];   // [가로 가운데, 위에서 자를 높이] (그림 크기 비율)
-        const sw = photo.width * .5, sh = sw * ph / PW;
-        const sx = photo.width * crop[0] - sw / 2, sy = photo.height * crop[1];
+      if (photo) {                              // 증명사진처럼 얼굴 중심 확대 (화면 프로필 카드와 같은 값)
+        const f = { punchy: [1.25, .43, .4], cozy: [1.25, .5, .38], dopi: [1, .52, .29], holly: [1.12, .5, .35] }[st.char];
+        const iw = PW * f[0], ih = photo.height * iw / photo.width;
         ctx.save(); ctx.beginPath(); ctx.rect(px, photoTop, PW, ph); ctx.clip();
-        ctx.drawImage(photo, sx, sy, sw, sh, px, photoTop, PW, ph); ctx.restore();
+        ctx.drawImage(photo, px + PW / 2 - f[1] * iw, photoTop + ph / 2 - f[2] * ih, iw, ih); ctx.restore();
       }
       ctx.fillStyle = ink; ctx.fillRect(px, photoTop, 1.5, ph);
       hline(y);

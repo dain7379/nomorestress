@@ -271,10 +271,16 @@ function setCharacter(rec) {
   const TINT = { punchy: ['#F9D6DC', '#F2AEBB'], cozy: ['#E6DDF6', '#C9B8EC'], dopi: ['#F1F8C4', '#D9EC8C'], holly: ['#DAE7F8', '#A6C6EC'] };
   const tint = rec ? TINT[c.kind] : ['#ECEBEE', '#CFCDD4'];
   $('#hero').style.setProperty('--pf-l', tint[0]); $('#hero').style.setProperty('--pf-d', tint[1]);
-  // 증명사진처럼 얼굴 쪽 확대: [배율, 확대 기준 높이] — 캐릭터마다 얼굴 위치가 달라요
-  const ZOOM = { punchy: [1.85, '36%'], cozy: [1.9, '40%'], dopi: [1.7, '24%'], holly: [1.8, '36%'] };
-  const z = rec ? ZOOM[c.kind] : [1.5, '45%'];
-  $('#hero').style.setProperty('--pf-zoom', z[0]); $('#hero').style.setProperty('--pf-fy', z[1]);
+  // 프로필 사진: 캐릭터 2D 그림 (기록 없는 날은 스트레스 구름)
+  const PF = { punchy: 'punchy', cozy: 'cozy', dopi: 'dopi', holly: 'molly' };
+  const img = $('#pfImg');
+  img.src = rec ? `assets/images/profile/${PF[c.kind]}.webp` : 'assets/images/char/stress/6.webp';
+  img.alt = rec ? `${info.name} 프로필` : '기록을 기다리는 스트레스 구름';
+  img.classList.toggle('is-empty', !rec);
+  // 증명사진처럼 얼굴 중심 확대: [배율(칸 폭 대비), 얼굴 가로 위치, 얼굴 세로 위치] (그림 크기 비율)
+  const FACE = { punchy: [1.25, .43, .4], cozy: [1.25, .5, .38], dopi: [1, .52, .29], holly: [1.12, .5, .35] };
+  const f = rec ? FACE[c.kind] : [.62, .5, .5];
+  img.style.setProperty('--pz', f[0]); img.style.setProperty('--px', f[1]); img.style.setProperty('--py', f[2]);
   const stage = $('#stage');
   stage.dataset.deco = rec ? info.deco[c.form] : 'q';
   const pill = $('#charName');
@@ -320,7 +326,7 @@ function renderHero(rec) {
   $('#stateWord').textContent = st.ko;
   $('#stateWord').style.setProperty('--sw', st.color);
   $('#stateWord').title = `${st.desc} · 추천 해소 ${st.release}`;
-  $('#bigScore').innerHTML = `<span id="scoreNum"></span><small>점</small>`;
+  $('#bigScore').innerHTML = `<span id="scoreNum"></span><small>점</small><em class="of">/ 10</em>`;   // 10점 만점
   const n = $('#scoreNum'); counters.set(n, state.prev.score || 0); countTo(n, rec.score);
   const pill = $('#railLv'); pill.hidden = false;
   pill.style.setProperty('--c', lv.color);
@@ -521,10 +527,10 @@ function renderSolutions(rec) {
       </button>
       <div class="sol-panel" id="sol-p${i}" role="region"><div>
         <div class="sol-detail">
-          <section><h5>추천하는 이유</h5><p>${s.reason}</p></section>
-          <section><h5>구체적인 실천 방법</h5><ol>${s.steps.map(t => `<li>${t}</li>`).join('')}</ol></section>
-          <section><h5>예상 소요 시간</h5><p class="time">${s.time}</p></section>
-          <section><h5>기대할 수 있는 변화</h5><p>${s.effect}</p></section>
+          <section class="sd-how"><h5>구체적인 실천 방법</h5><ol>${s.steps.map(t => `<li>${t}</li>`).join('')}</ol></section>
+          <section class="sd-why"><h5>추천하는 이유</h5><p>${s.reason}</p></section>
+          <section class="sd-time"><h5>예상 소요 시간</h5><p class="time">${s.time}</p></section>
+          <section class="sd-change"><h5>기대할 수 있는 변화</h5><p>${s.effect}</p></section>
         </div>
       </div></div>
     </li>`).join('');
@@ -542,7 +548,7 @@ function renderEmpty(key) {
   $('#hero').classList.add('is-empty');
   $('#stateWord').textContent = '기록 없음';
   $('#stateWord').style.setProperty('--sw', CHARACTER_STATES.empty.color);
-  $('#bigScore').innerHTML = '<span>?</span><small>점</small>';
+  $('#bigScore').innerHTML = '<span>?</span><small>점</small><em class="of">/ 10</em>';
   $('#railLv').hidden = true;
   state.prev = { score: 0 };
   const future = key > TODAY_KEY;

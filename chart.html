@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/chart.css?v=20261217b">
+<link rel="stylesheet" href="css/chart.css?v=20261217h">
 <script src="js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 </head>
 <body data-page="chart">
@@ -74,7 +74,7 @@
     <aside class="profile" id="hero" aria-label="이날 요약">
       <div class="pf-visual">
         <div class="stage" id="stage" data-deco="zzz">
-        <canvas id="charCanvas" aria-label="오늘의 스트레스 상태를 표현하는 3D 캐릭터" role="img"></canvas>
+        <img class="pf-img" id="pfImg" src="assets/images/profile/cozy.webp" alt="">   <!-- 프로필: 캐릭터 2D 그림 -->
         <div class="char-fallback"></div>
         <svg class="deco d-zig" viewBox="0 0 70 80"><polyline points="30,6 40,22 46,8 58,30"/><polyline points="8,40 18,58 24,44 34,66"/></svg>
         <svg class="deco d-zig-r" viewBox="0 0 46 70"><polyline points="12,6 34,18 10,32 36,46 14,62"/></svg>
@@ -90,7 +90,7 @@
       </div>
       <div class="pf-body fade">
         <p class="state-word"><span class="ok" id="stateWord">감각집중형</span></p>
-        <div class="big-score" id="bigScore"><span id="scoreNum">0</span><small>점</small></div>
+        <div class="big-score" id="bigScore"><span id="scoreNum">0</span><small>점</small><em class="of">/ 10</em></div>
         <div class="hero-copy" id="heroCopy"></div>
         <p class="rail-lv" id="railLv"><i></i><span>낮음</span></p>
       </div>
@@ -146,12 +146,18 @@
           <div class="morph-lbl r"><span>해소 후</span><b><em id="mAfter" style="font-style:normal">0</em><small>점</small></b></div>
         </div>
 
-        <h3 class="sub-title">잘 맞았던 해소 방법</h3>
-        <ul class="methods" id="methods"></ul>
-
-        <h3 class="sub-title">해소 기록</h3>
-        <ul class="logs" id="logs"></ul>
-        <button class="more-toggle" id="logsMore" type="button" aria-expanded="false" aria-controls="logs" hidden><span>나머지 기록 더 보기</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1.5 7 7.5l6-6"/></svg></button>
+        <!-- 잘 맞았던 해소 방법 | 해소 기록 : 양옆으로 -->
+        <div class="rel-cols">
+          <div class="rel-col">
+            <h3 class="sub-title">잘 맞았던 해소 방법</h3>
+            <ul class="methods" id="methods"></ul>
+          </div>
+          <div class="rel-col">
+            <h3 class="sub-title">해소 기록</h3>
+            <ul class="logs" id="logs"></ul>
+            <button class="more-toggle" id="logsMore" type="button" aria-expanded="false" aria-controls="logs" hidden><span>나머지 기록 더 보기</span><svg viewBox="0 0 14 9" aria-hidden="true"><path d="M1 1.5 7 7.5l6-6"/></svg></button>
+          </div>
+        </div>
         <div class="insight fade"><p class="copy" id="insight"></p></div>
       </section>
 
@@ -201,8 +207,8 @@
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
 <script src="js/snap.js?v=20261217a"></script>                 <!-- 파트별 스크롤 스냅 -->
-<script src="js/chart.js?v=20261217b"></script>                <!-- 캘린더 · 날짜별 분석 -->
-<script src="js/chart-sheet.js?v=20261217b"></script>          <!-- 결과지 저장 (이미지) -->
+<script src="js/chart.js?v=20261217h"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script src="js/chart-sheet.js?v=20261217h"></script>          <!-- 결과지 저장 (이미지) -->
 <script type="module" src="js/characters3d.js?v=20261214b"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261215b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
