@@ -90,6 +90,41 @@ function renderCalendar() {
   } else renderYear();
   stampAnim = false;
   markSelected();
+  updateWeekBar();
+}
+
+/* ---------- 주간 스크롤바: 이 달의 주 개수만큼 칸, 지금 보는 주에 손잡이 ---------- */
+const wkBar = $('#wkScroll');
+function monthWeeks() {
+  const out = []; let w = firstWeekOf(state.y, state.m);
+  while (addDays(w, 3).getMonth() === state.m) { out.push(w); w = addDays(w, 7); }
+  return out;
+}
+function updateWeekBar() {
+  wkBar.hidden = state.view !== 'week';
+  if (wkBar.hidden) return;
+  const weeks = monthWeeks(), i = Math.max(0, weeks.findIndex(w => w.getTime() === state.wk.getTime()));
+  const thumb = wkBar.querySelector('i');
+  thumb.style.width = 100 / weeks.length + '%';
+  thumb.style.left = i * 100 / weeks.length + '%';
+  wkBar.setAttribute('aria-valuemin', 1); wkBar.setAttribute('aria-valuemax', weeks.length); wkBar.setAttribute('aria-valuenow', i + 1);
+  wkBar.setAttribute('aria-valuetext', `${state.m + 1}월 ${i + 1}째 주`);
+}
+{
+  const pick = x => {                      // 누르거나 끈 위치의 주로 이동
+    const r = wkBar.getBoundingClientRect(), weeks = monthWeeks();
+    const i = Math.max(0, Math.min(weeks.length - 1, Math.floor((x - r.left) / r.width * weeks.length)));
+    if (weeks[i].getTime() !== state.wk.getTime()) { state.wk = weeks[i]; stampAnim = true; renderCalendar(); }
+  };
+  let drag = false;
+  wkBar.addEventListener('pointerdown', e => { drag = true; wkBar.setPointerCapture(e.pointerId); wkBar.classList.add('is-drag'); pick(e.clientX); });
+  wkBar.addEventListener('pointermove', e => { if (drag) pick(e.clientX); });
+  const end = () => { drag = false; wkBar.classList.remove('is-drag'); };
+  wkBar.addEventListener('pointerup', end); wkBar.addEventListener('pointercancel', end);
+  wkBar.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') { e.preventDefault(); shiftWeek(-1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); shiftWeek(1); }
+  });
 }
 
 /* ---------- 연간 : 12달 미니 달력 (달마다 가장 많이 나온 결과 도장) ---------- */
@@ -277,10 +312,10 @@ function setCharacter(rec) {
   img.src = rec ? `assets/images/profile/${PF[c.kind]}.webp` : 'assets/images/char/stress/6.webp';
   img.alt = rec ? `${info.name} 프로필` : '기록을 기다리는 스트레스 구름';
   img.classList.toggle('is-empty', !rec);
-  // 증명사진처럼 얼굴 중심 확대: [배율(칸 폭 대비), 얼굴 가로 위치, 얼굴 세로 위치] (그림 크기 비율)
-  const FACE = { punchy: [1.25, .43, .4], cozy: [1.25, .5, .38], dopi: [1, .52, .29], holly: [1.12, .5, .35] };
-  const f = rec ? FACE[c.kind] : [.62, .5, .5];
-  img.style.setProperty('--pz', f[0]); img.style.setProperty('--px', f[1]); img.style.setProperty('--py', f[2]);
+  // 증명사진: 머리 끝이 칸 위에서 6% 아래에 오게 놓고, 얼굴이 크게 보이도록 적당히 확대 [배율(칸 폭 대비), 가로 가운데]
+  const FACE = { punchy: [1, .44], cozy: [1.12, .5], dopi: [.86, .52], holly: [.86, .5] };
+  const f = rec ? FACE[c.kind] : [.62, .5];
+  img.style.setProperty('--pz', f[0]); img.style.setProperty('--px', f[1]); img.style.setProperty('--pt', rec ? '6%' : '18%');
   const stage = $('#stage');
   stage.dataset.deco = rec ? info.deco[c.form] : 'q';
   const pill = $('#charName');
@@ -397,7 +432,7 @@ function renderAreas(rec) {
   const monthSum = {};
   DataService.getMonth(d.getFullYear(), d.getMonth()).forEach(r => Object.entries(r.types).forEach(([k, v]) => monthSum[k] = (monthSum[k] || 0) + v));
   const monthTop = TYPE_INFO[Object.entries(monthSum).sort((a, b) => b[1] - a[1])[0][0]].label;
-  $('#bubbleCopy').innerHTML = `이날은 주로 <b>${top} 영역</b>에서 스트레스를 받았어요.<br>이번 달에는 <b>${monthTop} 영역</b>에서 스트레스를 가장 많이 받았어요.`;
+  $('#bubbleCopy').innerHTML = `<span>이날은 주로 <b>${top} 영역</b>에서 스트레스를 받았어요.</span><span>이번 달 전체로는 <b>${monthTop} 영역</b>이 가장 많았어요.</span>`;
 }
 /* 창 크기가 바뀌면 버블을 다시 맞춰요 */
 let bubbleRaf;

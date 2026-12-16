@@ -590,7 +590,7 @@
 
 /* 프로필 카드 사진: 캐릭터 2D 그림을 칸 가운데에 크게 (장식 · 이름표 · 3D 대체 그림은 숨김) */
 .pf-visual{overflow:hidden}
-.pf-img{position:absolute;left:50%;top:50%;width:calc(var(--pz,1.2) * 100%);height:auto;max-width:none;transform:translate(calc(var(--px,.5) * -100%),calc(var(--py,.4) * -100%))}   /* 얼굴 지점이 칸 가운데에 오게 (증명사진) */
+.pf-img{position:absolute;left:50%;top:var(--pt,6%);width:calc(var(--pz,1) * 100%);height:auto;max-width:none;transform:translateX(calc(var(--px,.5) * -100%))}   /* 머리 끝이 칸 위 6% 에서 시작 (증명사진) */
 .pf-img.is-empty{filter:grayscale(1)}
 .profile .deco,.profile .char-name,.profile .char-fallback{display:none!important}
 
@@ -648,3 +648,28 @@
 .sol-detail .sd-change p{font-size:1.8rem;line-height:1.6;color:var(--ink)}
 @media (max-width:1000px){.sol-panel>div{margin-left:0}.sol-detail{border-top:0}}
 .sol-title{font-weight:600}   /* 추천 제목: 세미볼드 */
+
+/* 날짜 · 저장 줄: 스크롤해도 상단 바 바로 아래에 딱 붙고(위 여백 6.6rem 만큼 올림), 위쪽 둥근 모서리로 마무리
+   모서리 바깥은 페이지 바탕색으로 덮어서 뒤로 지나가는 내용이 비치지 않아요 */
+.subbar{top:-6.6rem;margin:-1px -1px 0;border:1px solid var(--ink);border-radius:2.4rem 2.4rem 0 0}
+.subbar::before,.subbar::after{content:"";position:absolute;top:-1px;width:2.5rem;height:2.5rem;pointer-events:none}
+.subbar::before{left:-1px;background:radial-gradient(circle at 100% 100%,transparent 2.4rem,#F5F5F5 2.45rem)}
+.subbar::after{right:-1px;background:radial-gradient(circle at 0 100%,transparent 2.4rem,#F5F5F5 2.45rem)}
+@media (max-width:1000px){.subbar{top:var(--nav-h)}}
+
+/* 01 원인 : 버블(왼쪽) | 설명(오른쪽) 가로로 */
+#sec-type>.analysis-only{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:4.8rem;align-items:center}
+#sec-type .bubbles{height:36rem}
+#sec-type .note{margin:0;text-align:left;font-size:2rem;line-height:1.75;padding:3.2rem 3.6rem}
+@media (max-width:1000px){#sec-type>.analysis-only{display:block}#sec-type .note{margin-top:2.4rem}}
+#sec-type .note span{display:block;text-wrap:balance}
+#sec-type .note span+span{margin-top:1rem}
+
+/* 주간 스크롤바: 달력 아래 얇은 막대 (누르거나 끌어서 주 이동) */
+.wk-scroll{grid-column:3;position:relative;height:.6rem;margin-top:1.2rem;border-radius:99rem;background:#E4E2E8;cursor:pointer;touch-action:none}
+.wk-scroll::before{content:"";position:absolute;inset:-1rem 0}   /* 누르기 쉬운 영역 */
+.wk-scroll i{position:absolute;top:0;bottom:0;border-radius:99rem;background:var(--ink);transition:left .35s var(--ease),width .35s var(--ease)}
+.wk-scroll:hover,.wk-scroll.is-drag{height:.8rem;margin-top:1.1rem}
+.wk-scroll.is-drag i{transition:none}
+.wk-scroll:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+@media (max-width:1000px){.wk-scroll{margin-top:1rem}}
