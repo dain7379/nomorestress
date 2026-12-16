@@ -34,7 +34,7 @@ function countTo(el, to, { dur = 900, prefix = '', suffix = '' } = {}) {
 /* =========================================================
    CALENDAR — 위: 연도 · 월 / 오른쪽: 주간 · 월간 · 연간 달력
    칸 색 = 그날 스트레스 (높음 · 보통 · 낮음), 검사한 날에는 결과 유형 캐릭터 도장이 찍혀요
-   ◀ ▶ 는 보고 있는 기간(주 · 달 · 해)만큼 넘겨요
+   ◀ ▶ 는 월(연간은 해)을 넘기고, 주간 달력은 옆으로 밀어서 이전 · 다음 주로 넘겨요
    ========================================================= */
 const weekDaysEl = $('#weekDays'), yearEl = $('#yearView'), calBox = $('.cal-box'), leftEl = $('.cal');
 const LV_KO = { low: '낮음', mid: '보통', high: '높음' };
@@ -69,7 +69,7 @@ function renderCalendar() {
   const v = state.view;
   leftEl.dataset.view = v;
   document.querySelectorAll('.view-seg [data-view]').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
-  const lbl = { week: ['이전 주', '다음 주'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
+  const lbl = { week: ['이전 달', '다음 달'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
   $('#prevMonth').setAttribute('aria-label', lbl[0]); $('#nextMonth').setAttribute('aria-label', lbl[1]);
   weekDaysEl.hidden = v === 'year'; yearEl.hidden = v !== 'year';
   $('.ws-dow').hidden = v === 'year';
@@ -141,19 +141,89 @@ function setView(v) {
   renderCalendar();
 }
 document.querySelectorAll('.view-seg [data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
+/* 그 달의 '첫 주' = 수요일이 그 달에 들어가는 첫 주 (주간 제목이 수요일 기준이라 제목이 딱 그 달로 나와요) */
+function firstWeekOf(y, m) {
+  let s0 = weekStart(new Date(y, m, 1));
+  if (addDays(s0, 3).getMonth() !== m) s0 = addDays(s0, 7);
+  return s0;
+}
+/* ◀ ▶ (월 옆 화살표): 주간 · 월간은 한 달씩, 연간은 한 해씩 */
 function shiftPeriod(dir) {
-  if (state.view === 'week') state.wk = addDays(state.wk, 7 * dir);
-  else if (state.view === 'year') state.y += dir;
-  else { const d = new Date(state.y, state.m + dir, 1); state.y = d.getFullYear(); state.m = d.getMonth(); }
+  if (state.view === 'year') state.y += dir;
+  else {
+    const d = new Date(state.y, state.m + dir, 1); state.y = d.getFullYear(); state.m = d.getMonth();
+    if (state.view === 'week') {
+      // 고른 날이 그 달 안이면 그 주로, 아니면 그 달 첫 주로
+      const sel = keyToDate(state.selected);
+      state.wk = sel.getFullYear() === state.y && sel.getMonth() === state.m ? weekStart(sel) : firstWeekOf(state.y, state.m);
+    }
+  }
   stampAnim = true;
   renderCalendar();
+}
+/* 주간 달력을 옆으로 밀면(트랙패드 가로 스크롤 · Shift+휠 · 손가락 · 마우스 끌기) 이전 주 / 다음 주 */
+let weekBusy = false;
+function shiftWeek(dir, fromX = 0) {
+  if (weekBusy) return; weekBusy = true;
+  state.wk = addDays(state.wk, 7 * dir);
+  stampAnim = true;
+  renderCalendar();
+  const w = weekDaysEl.offsetWidth;
+  weekDaysEl.animate([{ transform: `translateX(${dir * w * .35 + fromX * 0}px)`, opacity: .2 }, { transform: 'none', opacity: 1 }],
+    { duration: 380, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  setTimeout(() => { weekBusy = false; }, 420);
+}
+{
+  const box = calBox;
+  // 1) 트랙패드 가로 스크롤 · Shift+휠
+  let acc = 0, accT = 0;
+  box.addEventListener('wheel', e => {
+    if (state.view !== 'week') return;
+    const dx = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+    if (!dx) return;
+    e.preventDefault();                         // 브라우저 '뒤로 가기' 스와이프 막기
+    const now = performance.now();
+    if (now - accT > 250) acc = 0;
+    accT = now; acc += dx;
+    if (Math.abs(acc) > 60 && !weekBusy) { shiftWeek(acc > 0 ? 1 : -1); acc = 0; }
+  }, { passive: false });
+  // 2) 손가락 · 마우스로 끌기 — 끄는 동안 칸이 따라오고, 충분히 밀면 넘어가요
+  let drag = null, dragged = false;
+  weekDaysEl.addEventListener('pointerdown', e => {
+    if (state.view !== 'week' || e.button) return;
+    drag = { x: e.clientX, y: e.clientY, id: e.pointerId, dx: 0, on: false }; dragged = false;
+  });
+  weekDaysEl.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 12) drag = null; return; }
+      drag.on = true; weekDaysEl.setPointerCapture(e.pointerId); weekDaysEl.classList.add('is-dragging');
+    }
+    drag.dx = dx;
+    weekDaysEl.style.transform = `translateX(${dx * .55}px)`;
+  });
+  const end = () => {
+    if (!drag) return;
+    const { dx, on } = drag; drag = null;
+    weekDaysEl.classList.remove('is-dragging');
+    if (!on) return;
+    dragged = true;
+    weekDaysEl.style.transform = '';
+    if (Math.abs(dx) > 70) shiftWeek(dx < 0 ? 1 : -1);
+    else weekDaysEl.animate([{ transform: `translateX(${dx * .55}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  };
+  weekDaysEl.addEventListener('pointerup', end);
+  weekDaysEl.addEventListener('pointercancel', end);
+  // 끌어서 넘긴 직후의 클릭은 날짜 선택으로 치지 않아요
+  weekDaysEl.addEventListener('click', e => { if (dragged) { e.stopPropagation(); e.preventDefault(); dragged = false; } }, true);
 }
 $('#prevMonth').addEventListener('click', () => shiftPeriod(-1));
 $('#nextMonth').addEventListener('click', () => shiftPeriod(1));
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea')) return;
-  if (e.key === 'ArrowLeft' && e.altKey) shiftPeriod(-1);
-  if (e.key === 'ArrowRight' && e.altKey) shiftPeriod(1);
+  if (e.key === 'ArrowLeft' && e.altKey) state.view === 'week' ? shiftWeek(-1) : shiftPeriod(-1);
+  if (e.key === 'ArrowRight' && e.altKey) state.view === 'week' ? shiftWeek(1) : shiftPeriod(1);
 });
 
 let toastTimer;
@@ -216,7 +286,7 @@ function renderPanel(rec, key) {
   document.querySelectorAll('.tab').forEach(t => { if (t.dataset.target !== 'sec-type') t.disabled = !rec; });
   if (!rec) { renderEmpty(key); return; }
   renderHero(rec);
-  renderBubbles(rec);
+  renderAreas(rec);
   renderRelease(rec);
   renderIndex(rec);
   renderSolutions(rec);
@@ -238,86 +308,37 @@ function monthCompare(rec) {
 function renderHero(rec) {
   const cs = CHARACTER_STATES[rec.state];
   $('#hero').classList.remove('is-empty');
-  const st = STRESS_TYPES[rec.stype];
+  const st = STRESS_TYPES[rec.stype], lv = riskLevel(rec.score);
   $('#stateWord').textContent = st.ko;
   $('#stateWord').style.setProperty('--sw', st.color);
   $('#stateWord').title = `${st.desc} · 추천 해소 ${st.release}`;
-  $('#bigScore').innerHTML = `<span id="scoreNum"></span><small>점</small>`;
+  $('#bigScore').innerHTML = `<span id="scoreNum"></span><small>/ 10</small>`;
   const n = $('#scoreNum'); counters.set(n, state.prev.score || 0); countTo(n, rec.score);
-  $('#heroCopy').innerHTML = `<p>${cs.message}</p><p style="margin-top:1.2rem">${monthCompare(rec)}</p>`;
+  const pill = $('#railLv'); pill.hidden = false;
+  pill.style.setProperty('--c', lv.color);
+  pill.querySelector('span').textContent = `스트레스 ${lv.ko}`;
+  $('#heroCopy').innerHTML = `<p>${cs.message}</p><p class="cmp">${monthCompare(rec).replace('<br>', ' ')}</p>`;
 }
 
-/* ---------- 01. BUBBLES ---------- */
-const bubbleEls = {};
-TYPE_ORDER.forEach(k => {
-  const b = document.createElement('div');
-  b.className = 'bubble'; b.dataset.k = k;
-  b.innerHTML = '<span class="b-label"></span><span class="b-val"></span>';
-  $('#bubbles').appendChild(b); bubbleEls[k] = b;
-});
-const BUBBLE_SLOTS = [192, 322, 34, 150, 258, 96];   // 큰 원 주변 배치 각도(도) — 시안 배치 기준
-function renderBubbles(rec) {
-  const box = $('#bubbles');
-  const W = box.clientWidth, H = box.clientHeight;
+/* ---------- 01. 원인 : 영역별 막대 (큰 순서) ---------- */
+function renderAreas(rec) {
   const entries = Object.entries(rec.types).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const max = entries[0][1];
-  /* 1) 기준 크기(큰 원 = 1)로 버블을 서로 맞닿게 배치 */
-  const GAP = 0.05, MIN = 0.3;
-  const items = entries.map(([k, v], i) => {
-    if (i === 0) return { k, v, i, d: 1, x: 0, y: 0 };
-    const d = Math.max(MIN, Math.sqrt(v / max) * 0.88);
-    return { k, v, i, d };
-  });
-  const placed = [items[0]];
-  items.slice(1).forEach(it => {
-    let a = BUBBLE_SLOTS[(it.i - 1) % BUBBLE_SLOTS.length] * Math.PI / 180;
-    let dist = 0.5 + it.d / 2 + GAP;
-    // 이미 놓인 원과 겹치면 바깥으로 조금씩 밀어냄
-    for (let tries = 0; tries < 60; tries++) {
-      it.x = Math.cos(a) * dist; it.y = Math.sin(a) * dist;
-      const hit = placed.some(o => Math.hypot(o.x - it.x, o.y - it.y) < (o.d + it.d) / 2 + GAP * 0.8);
-      if (!hit) break;
-      dist += 0.02; a += 0.03;
-    }
-    placed.push(it);
-  });
-  /* 2) 전체 묶음을 칸에 비율대로 맞춤 (가로·세로 여백 동일, 중앙 정렬) */
-  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-  placed.forEach(o => { x0 = Math.min(x0, o.x - o.d / 2); x1 = Math.max(x1, o.x + o.d / 2); y0 = Math.min(y0, o.y - o.d / 2); y1 = Math.max(y1, o.y + o.d / 2); });
-  const pad = rem(1);
-  const scale = Math.min((W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0), rem(26));
-  const ox = W / 2 - (x0 + x1) / 2 * scale, oy = H / 2 - (y0 + y1) / 2 * scale;
-  const cx = W / 2, cy = H / 2;
-  const used = new Set();
-  placed.forEach(o => {
-    const el = bubbleEls[o.k]; used.add(o.k);
-    const d = o.d * scale, x = ox + o.x * scale, y = oy + o.y * scale;
-    const info = TYPE_INFO[o.k];
-    const label = d >= rem(15) ? info.bubble : info.small;
-    const longest = Math.max(...label.split('<br>').map(t => t.length));
-    const fs = Math.min(d * (o.i === 0 ? 0.2 : 0.21), (d * 0.7) / longest);
-    el.dataset.rank = o.i;
-    el.classList.add('on');
-    Object.assign(el.style, { width: d + 'px', height: d + 'px', left: x + 'px', top: y + 'px' });
-    const lab = el.querySelector('.b-label');
-    lab.innerHTML = label; lab.style.fontSize = fs + 'px';
-    const val = el.querySelector('.b-val');
-    val.textContent = o.v + '%';
-    val.style.fontSize = Math.max(rem(1.2), Math.min(rem(1.6), d * 0.09)) + 'px';
-    el.title = `${info.label} ${o.v}%`;
-  });
-  TYPE_ORDER.filter(k => !used.has(k)).forEach(k => {
-    const el = bubbleEls[k];
-    el.classList.remove('on');
-    Object.assign(el.style, { width: '0px', height: '0px', left: cx + 'px', top: cy + 'px' });
-  });
-  // 분석 문장
+  $('#areas').innerHTML = entries.map(([k, v], i) => `
+    <li class="area${i === 0 ? ' is-top' : ''}">
+      <span class="a-name">${TYPE_INFO[k].label}</span>
+      <span class="a-track"><span class="a-fill" data-w="${v / max * 100}"></span></span>
+      <span class="a-val">${v}<small>%</small></span>
+    </li>`).join('');
+  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#areas .a-fill').forEach(f => f.style.width = f.dataset.w + '%')));
   const top = TYPE_INFO[entries[0][0]].label;
   const d = keyToDate(rec.date);
   const monthSum = {};
   DataService.getMonth(d.getFullYear(), d.getMonth()).forEach(r => Object.entries(r.types).forEach(([k, v]) => monthSum[k] = (monthSum[k] || 0) + v));
   const monthTop = TYPE_INFO[Object.entries(monthSum).sort((a, b) => b[1] - a[1])[0][0]].label;
-  $('#bubbleCopy').innerHTML = `이날은 주로 <b>${top} 영역</b>에서 스트레스를 받으셨어요.<br>이번 달에는 <b>${monthTop} 영역</b>에서 스트레스를 가장 많이 받으셨네요.`;
+  $('#bubbleCopy').innerHTML = top === monthTop
+    ? `이날도, 이번 달 전체로 봐도 <b>${top}</b> 때문에 받은 스트레스가 가장 컸어요.`
+    : `이날은 <b>${top}</b> 스트레스가 가장 컸어요. 이번 달 전체로 보면 <b>${monthTop}</b>이 가장 많았어요.`;
 }
 
 /* ---------- 02. RELEASE ---------- */
@@ -337,20 +358,14 @@ function renderRelease(rec) {
     ? `${USER.name}님은 <b>${st.ko}</b>이라 <b>${linked} 방식</b>이 잘 맞아요.<br>그중에서도 특히 <b>${josa(actName, '이', '가')}</b><br>스트레스 완화에 효과적이었어요.`
     : `${USER.name}님은 <b>${best} 방식</b>, 특히 <b>${josa(actName, '이', '가')}</b><br>스트레스 완화에 효과적이었어요.<br><b>${st.ko}</b>에게 맞는 <b>${linked} 방식</b>도 함께 시도해 보세요.`;
 
-  // BEFORE / AFTER
-  const G = $('#baGraphic'), gw = G.clientWidth, gh = G.clientHeight;
-  /* AFTER(해소 후)를 크게 강조하고, BEFORE는 작은 원으로 뒤에 배치 */
-  const dA = Math.min(gh * 0.94, gw * 0.7);
-  const dB = Math.max(rem(9), dA * (0.5 + 0.12 * Math.min(1, rec.before / SCORE_MAX)));
-  Object.assign($('#baBefore').style, { width: dB + 'px', height: dB + 'px', left: '0px', top: '0px' });
-  Object.assign($('#baAfter').style, { width: dA + 'px', height: dA + 'px', left: Math.min(gw - dA, dB * 0.62) + 'px', top: (gh - dA) + 'px' });
+  // 해소 전 · 후
   countTo($('#baBeforeVal'), rec.before);
   countTo($('#mBefore'), rec.before);
   countTo($('#mAfter'), rec.after);
   countTo($('#baAfterVal'), rec.after);
   const drop = rec.before - rec.after;
   countTo($('#baDrop'), drop, { prefix: '−' });
-  $('#baPct').textContent = `스트레스 ${Math.round(drop / rec.before * 100)}% 완화`;
+  $('#baPct').textContent = `${Math.round(drop / rec.before * 100)}% 줄었어요`;
   $('#segAfter').style.width = rec.after / SCORE_MAX * 100 + '%';
   Object.assign($('#segDrop').style, { left: rec.after / SCORE_MAX * 100 + '%', width: drop / SCORE_MAX * 100 + '%' });
 
@@ -359,10 +374,10 @@ function renderRelease(rec) {
   $('#methods').innerHTML = sorted.map(m => {
     const v = rec.methods[m], isBest = m === best && v > 0;
     return `<li class="method${isBest ? ' is-best' : ''}${v === 0 ? ' is-zero' : ''}">
-      <span class="en">${m}${isBest ? '<span class="best-pill">BEST</span>' : ''}</span>
-      <span class="kr">${METHOD_INFO[m].ko}</span>
+      <span class="kr">${METHOD_INFO[m].ko}${isBest ? '<span class="best-pill">가장 효과적</span>' : ''}</span>
+      <span class="en">${m}</span>
       <span class="track"><span class="fill" data-w="${v}"></span></span>
-      <span class="v">${v === 0 ? '이용 안 함' : `${v}<small>%</small>`}</span>
+      <span class="v">${v === 0 ? '안 했어요' : `${v}<small>%</small>`}</span>
     </li>`;
   }).join('');
   requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#methods .fill').forEach(f => f.style.width = f.dataset.w + '%')));
@@ -404,8 +419,8 @@ function renderIndex(rec) {
   $('#gaugeWrap').setAttribute('aria-label', `스트레스 위험 지수 ${fmt(rec.score)}점(10점 만점), ${lv.label}`);
   const name = $('#lvName');
   name.style.setProperty('--c', lv.color);
-  name.querySelector('span').textContent = lv.label;
-  $('#lvDesc').innerHTML = `<b>${lv.ko} 단계</b> · ${lv.desc}`;
+  name.querySelector('span').textContent = `${lv.ko} 단계`;
+  $('#lvDesc').textContent = lv.desc;
   $('#scaleMark').style.left = rec.score / SCORE_MAX * 100 + '%';
   const idx = RISK_LEVELS.indexOf(lv);
   document.querySelectorAll('#scaleBar span').forEach((s, i) => s.classList.toggle('on', i === idx));
@@ -450,10 +465,10 @@ function renderSolutions(rec) {
       </button>
       <div class="sol-panel" id="sol-p${i}" role="region"><div>
         <div class="sol-detail">
-          <section><h5><span class="ok">WHY</span>추천하는 이유</h5><p>${s.reason}</p></section>
-          <section><h5><span class="ok">HOW</span>구체적인 실천 방법</h5><ol>${s.steps.map(t => `<li>${t}</li>`).join('')}</ol></section>
-          <section><h5><span class="ok">TIME</span>예상 소요 시간</h5><p class="time">${s.time}</p></section>
-          <section><h5><span class="ok">CHANGE</span>기대할 수 있는 변화</h5><p>${s.effect}</p></section>
+          <section><h5>추천하는 이유</h5><p>${s.reason}</p></section>
+          <section><h5>구체적인 실천 방법</h5><ol>${s.steps.map(t => `<li>${t}</li>`).join('')}</ol></section>
+          <section><h5>예상 소요 시간</h5><p class="time">${s.time}</p></section>
+          <section><h5>기대할 수 있는 변화</h5><p>${s.effect}</p></section>
         </div>
       </div></div>
     </li>`).join('');
@@ -469,12 +484,13 @@ $('#sols').addEventListener('click', e => {
 function renderEmpty(key) {
   const d = keyToDate(key);
   $('#hero').classList.add('is-empty');
-  $('#stateWord').textContent = 'EMPTY';
+  $('#stateWord').textContent = '기록 없음';
   $('#stateWord').style.setProperty('--sw', CHARACTER_STATES.empty.color);
-  $('#bigScore').innerHTML = '<span>?</span><small>점</small>';
+  $('#bigScore').innerHTML = '<span>?</span><small>/ 10</small>';
+  $('#railLv').hidden = true;
   state.prev = { score: 0 };
   const future = key > TODAY_KEY;
-  $('#heroCopy').innerHTML = `<p><b>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일</b>은<br>아직 기록이 없는 날입니다.</p>`;
+  $('#heroCopy').innerHTML = `<p><b>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일</b>은 아직 기록이 없어요.</p>`;
   $('#emptyCopy').innerHTML = future
     ? '아직 오지 않은 날이에요.<br>이날 NO MORE STRESS을 이용하면 이곳에 분석 결과가 채워져요.'
     : '이날은 스트레스 기록이 남아 있지 않아요.<br>NO MORE STRESS에서 감정을 기록하면 분석 결과를 확인할 수 있어요.';
@@ -501,21 +517,11 @@ document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () =>
 function spy() {
   const line = $('.subbar').getBoundingClientRect().bottom + 40;
   let cur = 'sec-type';
-  ['sec-type', 'sec-release', 'sec-index'].forEach(id => { const s = document.getElementById(id); if (s.offsetParent && s.getBoundingClientRect().top <= line) cur = id; });
+  ['sec-type', 'sec-release', 'sec-index', 'sec-sol'].forEach(id => { const s = document.getElementById(id); if (s.offsetParent && s.getBoundingClientRect().top <= line) cur = id; });
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.target === cur));
 }
 $('.main').addEventListener('scroll', spy, { passive: true });
 window.addEventListener('scroll', spy, { passive: true });
-
-/* ---------- RESIZE ---------- */
-let rsz;
-window.addEventListener('resize', () => {
-  cancelAnimationFrame(rsz);
-  rsz = requestAnimationFrame(() => {
-    const rec = DataService.getRecord(state.selected);
-    if (rec) { renderBubbles(rec); renderRelease(rec); }
-  });
-});
 
 /* ---------- 해소 기록 : 더 보기 / 접기 ---------- */
 $('#logsMore').addEventListener('click', () => {
