@@ -130,8 +130,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gp-go:active{transform:scale(.985)}
 .gp-go[aria-disabled="true"]{background:#E2DFE6;color:#8B8693;border-color:#CFCBD3;pointer-events:none}
 .gp-go.is-locked[aria-disabled="true"]{background:#D9D7DD;color:var(--ink);border-color:var(--ink)}
-.gpanel .fade{transition:opacity .2s}
-.gpanel.swap .fade{opacity:0}
+.gpanel .fade{transition:opacity .18s ease}
+.gpanel.swap .fade{opacity:0;transition-duration:.12s}   /* 빨리 사라지고 → 다 바뀐 뒤 → 나타나요 (겹쳐 보이지 않게) */
 
 /* 스크롤 안내 (마지막 유형에서는 숨김) */
 .ghint{position:absolute;left:0;right:0;bottom:2.2rem;display:flex;flex-direction:column;align-items:center;gap:.6rem;font-family:var(--pre);font-size:max(12px,1.5rem);font-weight:500;color:#7E7886;letter-spacing:-.01em;pointer-events:none}
@@ -329,7 +329,10 @@ p.innerHTML = `
   <a class="gp-go" href="#">시작하기</a>`;
 gm.after(p);
 const sel = CATEGORIES.map(() => 0);   // 유형마다 고른 게임
-let shownCi = -1, swapT;
+let shownCi = -1, swapT, swapTok = 0;
+/* 게임 화면 이미지를 미리 불러 둬요 — 다른 게임을 눌렀을 때 글자만 먼저 바뀌고 그림이 늦게 바뀌지 않게 */
+const PRE = [];
+const preload = () => CATEGORIES.forEach(c => { if (!locked(c)) c.games.forEach(g => { const im = new Image(); im.decoding = "async"; im.src = img(g.shot || g.img); PRE.push(im); }); });
 function show(ci, gi, instant){
   if (gi == null) gi = sel[ci]; sel[ci] = gi;
   const sec = gm.children[ci], c = CATEGORIES[ci], g = c.games[gi];
@@ -352,18 +355,25 @@ function show(ci, gi, instant){
       p.classList.remove("swap"); return;
     }
     $(".gp-name", p).textContent = g.name;
-    const sh = $(".gp-shot img", p); sh.src = img(g.shot || g.img); sh.alt = `${g.name} 게임 화면`;
+    const sh = $(".gp-shot img", p), want = img(g.shot || g.img);
+    if (sh.getAttribute("src") !== want) sh.src = want;
+    sh.alt = `${g.name} 게임 화면`;
     $(".gp-desc", p).textContent = g.desc || "";
     $(".gp-detail", p).textContent = g.detail || g.sub || "";
     const src = $(".gp-src", p); src.textContent = srcLabel(g.source); src.title = g.source || ""; src.hidden = !g.source;
     const ln = $(".gp-link", p); ln.hidden = !g.link; if (g.link) ln.href = g.link;
     go.href = g.href || "#"; go.setAttribute("aria-disabled", g.href ? "false" : "true");
     go.textContent = g.href ? "시작하기" : "준비 중";
-    p.classList.remove("swap");
+    // 새 그림이 준비되면 글자와 함께 한 번에 나타나요 (늦어도 0.35초 안에는 보여요)
+    if (instant) { p.classList.remove("swap"); return; }
+    const tok = swapTok;
+    const reveal = () => { if (tok === swapTok) p.classList.remove("swap"); };
+    const ready = sh.complete && sh.naturalWidth ? Promise.resolve() : (sh.decode ? sh.decode() : new Promise(r => { sh.onload = r; }));
+    Promise.race([ready.catch(() => {}), new Promise(r => setTimeout(r, 350))]).then(reveal);
   };
-  clearTimeout(swapT);
+  clearTimeout(swapT); swapTok++;
   if (instant) return fill();
-  p.classList.add("swap"); swapT = setTimeout(fill, 150);
+  p.classList.add("swap"); swapT = setTimeout(fill, 130);   // 다 사라진 뒤(0.12초)에 내용을 바꿔요
 }
 CATEGORIES.forEach((c, ci) => { const sec = gm.children[ci]; $(`.gcard[data-gi="0"]`, sec).classList.add("on"); });
 
@@ -418,7 +428,7 @@ gm.addEventListener("scroll", () => {
   if (curSec !== shownCi) show(curSec);   // 유형이 바뀌면 패널은 그 자리에 두고 내용만 바꿔요
 }, { passive: true });
 addEventListener("resize", () => { placePanel(); if (hasPanel()) gm.scrollTop = gm.children[Math.min(curSec, gm.children.length - 1)].offsetTop; });
-addEventListener("load", placePanel);
+addEventListener("load", () => { placePanel(); setTimeout(preload, 300); });
 if (document.fonts) document.fonts.ready.then(placePanel);
 /* 유형별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 한 유형 화면에 붙어요 */
 SoftSnap({ el: gm, points: () => [...gm.children].map(el => el.offsetTop).concat(gm.scrollHeight - gm.clientHeight) });
