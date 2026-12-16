@@ -38,7 +38,7 @@ var CATEGORIES = [
     { name: '음식 먹기',          href: 'game/game-eat.html',     img: 'enjoy-01', desc: '먹고 싶은 메뉴를 골라 즐기며 기분을 바꾸는 활동' },
     { name: '노래 듣기',        href: 'game/game-rock.html',    img: 'enjoy-02', desc: '좋아하는 음악에 몸을 맡기는 활동' },
     { name: '쇼핑하기',         href: 'game/game-shop.html',    img: 'enjoy-03', desc: '구경하고 고르는 재미로 기분을 전환하는 활동' },
-    { name: '정리 및 청소하기', href: 'game/game-clean.html',   img: 'enjoy-04', desc: '주변을 깔끔하게 정리하며 개운함을 느끼는 활동' },
+    { name: '청소하기', href: 'game/game-clean.html',   img: 'enjoy-04', desc: '주변을 깔끔하게 정리하며 개운함을 느끼는 활동' },
     { name: '비눗방울 불기',    href: 'game/game-bubbles.html', img: 'enjoy-05', desc: '둥실 떠오르는 비눗방울을 불며 숨을 고르는 활동' },
     { name: '탁구',             href: 'game/game-tennis.html',  img: 'enjoy-06', desc: '통통 튀는 랠리로 가볍게 몸을 움직이는 활동' }
   ]},
@@ -46,7 +46,7 @@ var CATEGORIES = [
     { name: '명상',             href: 'game/game-meditation.html', img: 'restore-01', desc: '호흡에 집중하며 마음을 가라앉히는 활동' },
     { name: '백색소음',         href: 'game/game-noise.html',      img: 'restore-02', desc: '잔잔한 소리로 긴장을 천천히 푸는 활동' },
     { name: '스트레칭',         href: 'game/game-stretch.html',    img: 'restore-03', desc: '굳은 몸을 천천히 늘려 주는 활동' },
-    { name: '차 마시기 (다도)', href: 'game/game-tea.html',        img: 'restore-04', desc: '따뜻한 차를 우리며 천천히 쉬어 가는 활동' },
+    { name: '차 마시기', href: 'game/game-tea.html',        img: 'restore-04', desc: '따뜻한 차를 우리며 천천히 쉬어 가는 활동' },
     { name: '기도',             href: 'game/game-prayer.html',     img: 'restore-05', desc: '조용히 마음을 모으고 정리하는 활동' }
   ]}
 ];
