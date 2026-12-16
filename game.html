@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gcard.opening .gglow{opacity:1;animation:gGlowOut 1.1s ease-out .2s forwards}
 @keyframes gGlowOut{to{opacity:0;transform:scale(1.1)}}
 .gcard.revealed .gname{animation:gName .6s cubic-bezier(.2,.9,.3,1.4)}
-@keyframes gName{from{opacity:0;transform:translateY(.8rem) scale(.9)}}
+@keyframes gName{from{opacity:0;transform:rotate(-4.5deg) translateY(.8rem) scale(.9)}}
 
 /* 히든 게임 오픈 안내 창 */
 .hmodal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(36,30,46,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:hFade .3s ease both}
@@ -95,11 +95,17 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* 왼쪽 : 제목 + 3×2 썸네일 */
 .gcat-title{font-family:var(--ok);font-weight:700;font-size:6.6rem;line-height:1;letter-spacing:.01em;margin:1.4rem 0 3rem}
 .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4.8rem;row-gap:5.4rem}
-.gcard{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.gcard{position:relative;display:block;padding-top:3.4rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gthumb{display:block;padding:1rem;border-radius:2rem;background:var(--white);box-shadow:0 0 0 2px transparent;transition:box-shadow .25s,transform .3s var(--ease)}
 .gthumb img{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;border-radius:1.2rem;transition:transform .45s var(--ease)}
 .gthumb{overflow:hidden}
-.gname{display:block;margin-top:1.4rem;font-family:var(--ok);font-weight:700;font-size:4rem;white-space:nowrap;line-height:1.1;letter-spacing:.02em;transition:opacity .2s}
+/* 게임 이름 = 썸네일 왼쪽 위에 비스듬히 붙인 마스킹 테이프 (선택하면 검정 테이프 + 연두 글씨) */
+.gname{position:absolute;z-index:3;left:-2.8rem;top:.2rem;width:60%;min-width:max-content;padding:1.6rem 3.8rem 1.4rem;display:flex;justify-content:center;
+  font-family:var(--ok);font-weight:700;font-size:4rem;white-space:nowrap;line-height:1;letter-spacing:.04em;color:var(--ink);
+  transform:rotate(-4.5deg);transform-origin:20% 50%;filter:drop-shadow(0 .35rem .3rem rgba(58,51,69,.22));transition:color .2s}
+.gname::before{content:"";position:absolute;inset:0;z-index:-1;background:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23F8F5EC%22/%3E%3Cstop offset=%221%22 stop-color=%22%23EEEADD%22/%3E%3C/linearGradient%3E%3CclipPath id=%22c%22%3E%3Cpath d=%22M10,1 L1,8.5 L10,16 L1,23.5 L10,31 L1,38.5 L10,46 L1,53.5 L10,59 L230,59 L239,51.5 L230,44 L239,36.5 L230,29 L239,21.5 L230,14 L239,6.5 L230,1 Z%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d=%22M10,1 L1,8.5 L10,16 L1,23.5 L10,31 L1,38.5 L10,46 L1,53.5 L10,59 L230,59 L239,51.5 L230,44 L239,36.5 L230,29 L239,21.5 L230,14 L239,6.5 L230,1 Z%22 fill=%22url(%23g)%22 stroke=%22%23EEEADD%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3Cg clip-path=%22url(%23c)%22%3E%3Crect x=%220%22 y=%221%22 width=%22240%22 height=%223.2%22 fill=%22rgba(255,255,255,.85)%22/%3E%3Crect x=%220%22 y=%2254.5%22 width=%22240%22 height=%226%22 fill=%22rgba(150,135,105,.16)%22/%3E%3C/g%3E%3C/svg%3E") center/100% 100% no-repeat}
+.gcard.on .gname{color:var(--lime)}
+.gcard.on .gname::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23463D51%22/%3E%3Cstop offset=%221%22 stop-color=%22%23352E3F%22/%3E%3C/linearGradient%3E%3CclipPath id=%22c%22%3E%3Cpath d=%22M10,1 L1,8.5 L10,16 L1,23.5 L10,31 L1,38.5 L10,46 L1,53.5 L10,59 L230,59 L239,51.5 L230,44 L239,36.5 L230,29 L239,21.5 L230,14 L239,6.5 L230,1 Z%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d=%22M10,1 L1,8.5 L10,16 L1,23.5 L10,31 L1,38.5 L10,46 L1,53.5 L10,59 L230,59 L239,51.5 L230,44 L239,36.5 L230,29 L239,21.5 L230,14 L239,6.5 L230,1 Z%22 fill=%22url(%23g)%22 stroke=%22%23352E3F%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3Cg clip-path=%22url(%23c)%22%3E%3Crect x=%220%22 y=%221%22 width=%22240%22 height=%223.2%22 fill=%22rgba(255,255,255,.16)%22/%3E%3Crect x=%220%22 y=%2254.5%22 width=%22240%22 height=%226%22 fill=%22rgba(0,0,0,.22)%22/%3E%3C/g%3E%3C/svg%3E")}
 .gcard:hover .gthumb{transform:translateY(-.4rem)}
 .gcard:hover .gthumb img{transform:scale(1.04)}
 .gcard.on .gthumb{box-shadow:0 0 0 .5rem var(--ink)}
@@ -161,7 +167,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .gcat-title{font-size:5rem;margin:0 0 2.4rem}
   .ggrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.6rem;row-gap:2.6rem}
   .gthumb{padding:.6rem;border-radius:1.4rem}.gthumb img{border-radius:.9rem}
-  .gname{margin-top:.8rem;font-size:2.6rem}
+  .gcard{padding-top:2.4rem}
+  .gname{left:-.8rem;font-size:2.2rem;padding:1rem 2rem .9rem;width:66%}
+  .gcard.on .gname{color:var(--ink)}
+  .gcard.on .gname::before{background-image:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 240 60%22 preserveAspectRatio=%22none%22%3E%3Cdefs%3E%3ClinearGradient id=%22g%22 x1=%220%22 y1=%220%22 x2=%220%22 y2=%221%22%3E%3Cstop offset=%220%22 stop-color=%22%23F8F5EC%22/%3E%3Cstop offset=%221%22 stop-color=%22%23EEEADD%22/%3E%3C/linearGradient%3E%3CclipPath id=%22c%22%3E%3Cpath d=%22M10,1 L1,8.5 L10,16 L1,23.5 L10,31 L1,38.5 L10,46 L1,53.5 L10,59 L230,59 L239,51.5 L230,44 L239,36.5 L230,29 L239,21.5 L230,14 L239,6.5 L230,1 Z%22/%3E%3C/clipPath%3E%3C/defs%3E%3Cpath d=%22M10,1 L1,8.5 L10,16 L1,23.5 L10,31 L1,38.5 L10,46 L1,53.5 L10,59 L230,59 L239,51.5 L230,44 L239,36.5 L230,29 L239,21.5 L230,14 L239,6.5 L230,1 Z%22 fill=%22url(%23g)%22 stroke=%22%23EEEADD%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3Cg clip-path=%22url(%23c)%22%3E%3Crect x=%220%22 y=%221%22 width=%22240%22 height=%223.2%22 fill=%22rgba(255,255,255,.85)%22/%3E%3Crect x=%220%22 y=%2254.5%22 width=%22240%22 height=%226%22 fill=%22rgba(150,135,105,.16)%22/%3E%3C/g%3E%3C/svg%3E")}
   .ghint{bottom:3rem;font-size:13px}
 }
 </style>
@@ -228,7 +237,7 @@ const CATEGORIES = [
     { name: "슬랑이 왁뿌",    href: "game/game-slangi.html", img: "sensory-03", shot: "shot-sensory-03", desc: "바삭하게 부서지는 소리에 귀 기울이는 활동", detail: "누를 때마다 들리는 바삭한 소리와 손끝의 변화에 집중합니다. 청각과 촉각을 함께 자극해 지금 이 순간의 감각에 머무르도록 돕습니다.", source: "관련 연구 · Poerio et al. (2018), PLOS ONE" },
     { name: "동물 쓰다듬기",  href: "game/game-pet.html", img: "sensory-04", shot: "shot-sensory-04", desc: "부드러운 털을 쓰다듬으며 마음을 진정시키는 활동", detail: "부드러운 털을 쓰다듬으며 촉각적 안정감과 교감을 느낍니다. 실제 동물 교감 연구에서는 옥시토신 증가와 코르티솔 감소가 보고되었습니다.", source: "관련 연구 · 인간–개 상호작용 체계적 문헌고찰 (2022)" },
     { name: "팝잇",           href: "game/game-popit.html", img: "sensory-05", shot: "shot-sensory-05", desc: "하나씩 눌러 터뜨리며 리듬에 집중하는 활동", detail: "버튼을 하나씩 누르며 손끝의 압력과 터지는 소리에 집중합니다. 단순한 반복 자극이 주의를 한 동작에 머물게 해 긴장 전환을 돕습니다.", source: "관련 연구 · Poerio et al. (2018), PLOS ONE" },
-    { name: "종이접기 + ASMR", href: "game/game-origami.html", img: "sensory-06", shot: "shot-sensory-06", desc: "종이 소리를 들으며 차분히 접어 보는 활동", detail: "정해진 순서대로 접으며 손끝 움직임과 바스락 소리에 집중합니다. 차분한 소근육 활동은 불안한 생각에서 잠시 벗어나도록 돕습니다.", source: "관련 연구 · 종이접기와 불안 감소 연구" }
+    { name: "종이접기", href: "game/game-origami.html", img: "sensory-06", shot: "shot-sensory-06", desc: "종이 소리를 들으며 차분히 접어 보는 활동", detail: "정해진 순서대로 접으며 손끝 움직임과 바스락 소리에 집중합니다. 차분한 소근육 활동은 불안한 생각에서 잠시 벗어나도록 돕습니다.", source: "관련 연구 · 종이접기와 불안 감소 연구" }
   ]},
   { id: "ENJOY", no: "03", ko: "즐겁게 기분 전환", color: "#6E9A1E", char: "dopi", games: [
     { name: "음식 먹기",          href: "game/game-eat.html", img: "enjoy-01", shot: "shot-enjoy-01", desc: "먹고 싶은 메뉴를 골라 즐기며 기분을 바꾸는 활동", detail: "음식의 색과 향, 맛, 식감을 천천히 느끼며 감각에 집중합니다. 마음챙김 식사는 습관적인 행동에서 벗어나 현재에 머무르도록 돕습니다.", source: "관련 연구 · 마음챙김 식사(Mindful Eating) 연구" },
