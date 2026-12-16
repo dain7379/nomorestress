@@ -1,9 +1,13 @@
 /* =============================================================
    SUNPLEWE — CHART (chart.html 전용)
-   왼쪽: 스트레스 캘린더 / 오른쪽: 날짜별 분석 (01 TYPE · 02 RELEASE · 03 INDEX)
+   위: 연도 · 월 + 한 주 달력 / 아래 패널: 고른 날의 분석 (01 TYPE · 02 RELEASE · 03 INDEX)
    도우미(fmt · josa · riskLevel …)는 js/site.js, 기록 데이터는 js/data.js 에 있어요.
    ============================================================= */
 'use strict';
+
+/* 미리보기: chart.html?demo=1 이면 예시 기록(js/data.js 의 RAW_RECORDS)을 넣어서 도장 · 분석 화면을 확인할 수 있어요 (실제 기록은 그대로) */
+if (new URLSearchParams(location.search).has('demo') && typeof RAW_RECORDS !== 'undefined')
+  RAW_RECORDS.forEach(r => { const rec = buildRecord(r); if (!DataService.getRecord(rec.date)) DataService.put(rec); });
 
 const state = {
   y: TODAY.getFullYear(),
@@ -28,145 +32,86 @@ function countTo(el, to, { dur = 900, prefix = '', suffix = '' } = {}) {
 }
 
 /* =========================================================
-   CALENDAR — 주간 · 월간 · 연간
+   CALENDAR — 위: 연도 · 월 / 오른쪽: 주간 · 월간 · 연간 달력
+   칸 색 = 그날 스트레스 (높음 · 보통 · 낮음), 검사한 날에는 결과 유형 캐릭터 도장이 찍혀요
+   ◀ ▶ 는 보고 있는 기간(주 · 달 · 해)만큼 넘겨요
    ========================================================= */
-const daysEl = $('#days'), dayEl = $('#dayView'), weekEl = $('#weekView'), yearEl = $('#yearView'), leftEl = $('.left');
+const weekDaysEl = $('#weekDays'), yearEl = $('#yearView'), calBox = $('.cal-box'), leftEl = $('.cal');
 const LV_KO = { low: '낮음', mid: '보통', high: '높음' };
+const STAMP = t => `assets/images/stamps/${t}.webp`;               // smash · sensory · enjoy · restore
 const weekStart = d => new Date(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay());   // 그 주 일요일
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
-state.view = (() => { try { return localStorage.getItem('nms-chart-view') || 'month'; } catch (e) { return 'month'; } })();
-if (!['week', 'month', 'year'].includes(state.view)) state.view = 'month';   // 일간 보기는 없앴어요 (예전에 저장된 'day' 는 월간으로)
+state.view = (() => { try { return localStorage.getItem('nms-chart-view2') || 'week'; } catch (e) { return 'week'; } })();
+if (!['week', 'month', 'year'].includes(state.view)) state.view = 'week';
 state.wk = weekStart(keyToDate(state.selected));
+{ const d = keyToDate(state.selected); state.y = d.getFullYear(); state.m = d.getMonth(); }
+let stampAnim = true;   // 기간이 바뀌어 새로 그릴 때만 도장을 '쾅' 찍어요
 
-/* 제목(달 · 주 · 해) 폭에 맞춰 다음 화살표가 따라와요 — 폭이 부드럽게 바뀌어서 확 튀지 않아요 */
-/* 제목 글자 폭에 맞춰 오른쪽 화살표가 따라와요. 짧은 제목에서도 너무 붙지 않게 TITLE_MIN(rem) 은 유지 */
-const TITLE_MIN = 19;
-function fitTitle() {
-  const h = $('#monthName'), span = h.querySelector('span');
-  h.style.width = Math.max(rem(TITLE_MIN), Math.ceil(span.getBoundingClientRect().width)) + 'px';
+/* 도장: 날짜마다 기울기가 조금씩 달라요 (같은 날은 늘 같은 각도) */
+function stampHTML(rec, key, i) {
+  const n = Number(key.slice(-2)) + Number(key.slice(5, 7)) * 3;
+  const rot = ((n * 37) % 27) - 13;
+  return `<img class="stamp${stampAnim ? ' is-new' : ''}" src="${STAMP(rec.stype)}" alt="" style="--r:${rot}deg;--d:${i * 45}ms">`;
 }
-function setTitle(text) { $('#monthName').querySelector('span').textContent = text; fitTitle(); }
-document.fonts?.ready.then(fitTitle);
+function dayCell(d, i, opts = {}) {
+  const key = toKey(d), rec = DataService.getRecord(key), lv = rec ? calLevel(rec.score) : '';
+  const out = opts.month != null && d.getMonth() !== opts.month;
+  if (out && opts.hideOut) return '<span class="ws-blank" aria-hidden="true"></span>';
+  return `<button class="ws-day${out ? ' is-out' : ''}" data-key="${key}" ${lv ? `data-level="${lv}"` : ''} role="gridcell"
+    aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 ${rec ? `${STRESS_TYPES[rec.stype].ko} 스트레스 ${fmt(rec.score)}점 ${LV_KO[lv]}` : '기록 없음'}">
+    <span class="num">${out && d.getDate() === 1 ? `${d.getMonth() + 1}.` : ''}${d.getDate()}</span>
+    ${key === TODAY_KEY ? '<span class="today-dot">TODAY</span>' : ''}
+    ${rec ? `<span class="ws-score">${fmt(rec.score)}<small>점</small></span>${stampHTML(rec, key, i)}` : ''}
+  </button>`;
+}
 
 function renderCalendar() {
   const v = state.view;
   leftEl.dataset.view = v;
-  daysEl.hidden = v !== 'month'; dayEl.hidden = v !== 'day'; weekEl.hidden = v !== 'week'; yearEl.hidden = v !== 'year';
-  $('.weekdays').hidden = v === 'year' || v === 'day';
   document.querySelectorAll('.view-seg [data-view]').forEach(b => { const on = b.dataset.view === v; b.classList.toggle('is-active', on); b.setAttribute('aria-selected', on); });
-  const lbl = { day: ['전날', '다음 날'], week: ['이전 주', '다음 주'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
+  const lbl = { week: ['이전 주', '다음 주'], month: ['이전 달', '다음 달'], year: ['이전 해', '다음 해'] }[v];
   $('#prevMonth').setAttribute('aria-label', lbl[0]); $('#nextMonth').setAttribute('aria-label', lbl[1]);
-  if (v === 'day') renderDay(); else if (v === 'week') renderWeek(); else if (v === 'year') renderYear(); else renderMonth();
+  weekDaysEl.hidden = v === 'year'; yearEl.hidden = v !== 'year';
+  $('.ws-dow').hidden = v === 'year';
+  if (v === 'week') {
+    const s0 = state.wk, mid = addDays(s0, 3);
+    state.y = mid.getFullYear(); state.m = mid.getMonth();
+    $('#yearPill').textContent = state.y;
+    $('#monthName').textContent = `${state.m + 1}월`;
+    weekDaysEl.style.removeProperty('--rows');
+    weekDaysEl.innerHTML = [...Array(7)].map((_, i) => dayCell(addDays(s0, i), i, { month: state.m })).join('');
+  } else if (v === 'month') {
+    const { y, m } = state, first = new Date(y, m, 1), s0 = weekStart(first);
+    const rows = Math.ceil((first.getDay() + new Date(y, m + 1, 0).getDate()) / 7);
+    $('#yearPill').textContent = y;
+    $('#monthName').textContent = `${m + 1}월`;
+    weekDaysEl.style.setProperty('--rows', rows);
+    weekDaysEl.innerHTML = [...Array(rows * 7)].map((_, i) => dayCell(addDays(s0, i), i, { month: m, hideOut: true })).join('');
+  } else renderYear();
+  stampAnim = false;
   markSelected();
 }
 
-/* ---------- 월간 ---------- */
-function renderMonth() {
-  const { y, m } = state;
-  $('#yearPill').hidden = false;
-  $('#yearPill').textContent = y;
-  setTitle(MONTHS[m]);
-  const startDow = new Date(y, m, 1).getDay();
-  const total = new Date(y, m + 1, 0).getDate();
-  const rows = Math.ceil((startDow + total) / 7);
-  daysEl.style.setProperty('--rows', rows);
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < rows * 7; i++) {
-    const cell = document.createElement('div');
-    cell.className = 'cell';
-    cell.setAttribute('role', 'gridcell');
-    const d = i - startDow + 1;
-    if (d >= 1 && d <= total) {
-      const key = toKey(new Date(y, m, d));
-      const rec = DataService.getRecord(key);
-      const btn = document.createElement('button');
-      btn.className = 'day';
-      btn.dataset.key = key;
-      if (rec) btn.dataset.level = calLevel(rec.score);
-      btn.setAttribute('aria-label', `${m + 1}월 ${d}일 ${rec ? `스트레스 ${fmt(rec.score)}점` : '기록 없음'}`);
-      btn.innerHTML = `<span class="num">${d}</span>${key === TODAY_KEY ? '<span class="today-dot">TODAY</span>' : ''}`;
-      cell.appendChild(btn);
-    }
-    frag.appendChild(cell);
-  }
-  daysEl.replaceChildren(frag);
-  layoutCalendar();
-}
-
-/* ---------- 일간 : 그날 하루 (큰 원 · 해소 전후 · 해소 기록 · 앞뒤 날짜) ---------- */
-function renderDay() {
-  const key = state.selected, d = keyToDate(key), rec = DataService.getRecord(key);
-  $('#yearPill').hidden = false;
-  $('#yearPill').textContent = d.getFullYear();
-  setTitle(`${d.getMonth() + 1}.${d.getDate()} ${DOW_KO[d.getDay()]}요일`);
-  const lv = rec ? calLevel(rec.score) : '';
-  const strip = [-3, -2, -1, 0, 1, 2, 3].map(n => {
-    const dd = addDays(d, n), k = toKey(dd), r = DataService.getRecord(k);
-    return `<button class="dy-mini${n === 0 ? ' is-cur' : ''}" data-key="${k}" ${r ? `data-level="${calLevel(r.score)}"` : ''} aria-label="${dd.getMonth() + 1}월 ${dd.getDate()}일 ${r ? `스트레스 ${fmt(r.score)}점` : '기록 없음'}">
-      <i>${DOW_KO[dd.getDay()]}</i><b>${dd.getDate()}</b></button>`;
-  }).join('');
-  dayEl.innerHTML = `
-    <div class="dy-main">
-      <div class="dy-circle" ${lv ? `data-level="${lv}"` : ''}>
-        <span class="num">${d.getDate()}</span>${key === TODAY_KEY ? '<span class="today-dot">TODAY</span>' : ''}
-        <span class="dy-score">${rec ? `<b>${fmt(rec.score)}</b>점` : '기록 없음'}</span>
-      </div>
-      <div class="dy-info">
-        ${rec ? `
-        <p class="dy-lv"><i data-level="${lv}"></i>스트레스 ${LV_KO[lv]} · ${STRESS_TYPES[rec.stype].ko}</p>
-        <div class="dy-ba"><span>해소 전 <b>${fmt(rec.before)}</b></span><svg viewBox="0 0 40 14" aria-hidden="true"><path d="M1 7h36M31 1.5 37.5 7 31 12.5"/></svg><span>해소 후 <b>${fmt(rec.after)}</b></span><em>−${fmt(rec.before - rec.after)}점</em></div>
-        <ol class="dy-acts">${rec.activities.map(a => `<li><time>${a.time}</time><span>${ACTIVITY_INFO[a.id].name}</span><em>−${fmt(a.effect)}</em></li>`).join('')}</ol>`
-        : `<p class="dy-empty">이날은 스트레스 기록이 남아 있지 않아요.<br>게임으로 오늘의 감정을 풀면 여기에 기록돼요.</p>`}
-      </div>
-    </div>
-    <div class="dy-strip" aria-label="앞뒤 날짜">${strip}</div>`;
-}
-
-/* ---------- 주간 : 7일 원 + 점수 막대 ---------- */
-function renderWeek() {
-  const s0 = state.wk, s6 = addDays(s0, 6);
-  $('#yearPill').hidden = false;
-  $('#yearPill').textContent = s0.getFullYear();
-  setTitle(`${s0.getMonth() + 1}.${s0.getDate()} – ${s6.getMonth() + 1}.${s6.getDate()}`);
-  const days = [...Array(7)].map((_, i) => { const d = addDays(s0, i), key = toKey(d); return { d, key, rec: DataService.getRecord(key) }; });
-  const recs = days.filter(x => x.rec);
-  const avg = recs.length ? recs.reduce((t, x) => t + x.rec.score, 0) / recs.length : 0;
-  weekEl.innerHTML = `
-    <div class="wk-row">${days.map(({ d, key, rec }) => {
-      const lv = rec ? calLevel(rec.score) : '';
-      return `<div class="wk-col">
-        <button class="wk-day" data-key="${key}" ${lv ? `data-level="${lv}"` : ''} aria-label="${d.getMonth() + 1}월 ${d.getDate()}일 ${rec ? `스트레스 ${fmt(rec.score)}점` : '기록 없음'}">
-          <span class="num">${d.getDate()}</span>${key === TODAY_KEY ? '<span class="today-dot">TODAY</span>' : ''}
-        </button>
-        <p class="wk-score">${rec ? `<b>${fmt(rec.score)}</b>점 · ${LV_KO[lv]}` : '<span>기록 없음</span>'}</p>
-      </div>`; }).join('')}
-    </div>
-    <div class="wk-chart">
-      <p class="wk-sum">${recs.length ? `이번 주 기록 <b>${recs.length}일</b> · 평균 <b>${fmt(avg)}점</b>` : '이번 주에는 아직 기록이 없어요.'}</p>
-      <div class="wk-bars">
-        <div class="wk-grid" aria-hidden="true">${[10, 7.5, 5, 2.5, 0].map(v => `<span><i>${v}</i></span>`).join('')}</div>
-        ${days.map(({ key, rec }) => `<button class="wk-bar" data-key="${key}" tabindex="-1" aria-hidden="true">${rec ? `<span class="b" data-level="${calLevel(rec.score)}" style="--h:${rec.score / SCORE_MAX * 100}%"><em>${fmt(rec.score)}</em></span>` : ''}</button>`).join('')}
-      </div>
-    </div>`;
-}
-
-/* ---------- 연간 : 12달 미니 달력 ---------- */
+/* ---------- 연간 : 12달 미니 달력 (달마다 가장 많이 나온 결과 도장) ---------- */
 function renderYear() {
   const y = state.y;
-  $('#yearPill').hidden = true;
-  setTitle(`${y}`);
+  $('#yearPill').textContent = '연간';
+  $('#monthName').textContent = `${y}`;
   let html = '';
   for (let m = 0; m < 12; m++) {
     const startDow = new Date(y, m, 1).getDay(), total = new Date(y, m + 1, 0).getDate();
     let cnt = 0, sum = 0, cells = '';
+    const types = {};
     for (let i = 0; i < startDow; i++) cells += '<span></span>';
     for (let d = 1; d <= total; d++) {
       const key = toKey(new Date(y, m, d)), rec = DataService.getRecord(key);
-      if (rec) { cnt++; sum += rec.score; }
+      if (rec) { cnt++; sum += rec.score; types[rec.stype] = (types[rec.stype] || 0) + 1; }
       cells += `<button class="yr-dot${key === TODAY_KEY ? ' is-today' : ''}" data-key="${key}" ${rec ? `data-level="${calLevel(rec.score)}"` : ''} aria-label="${m + 1}월 ${d}일 ${rec ? `스트레스 ${fmt(rec.score)}점` : '기록 없음'}"></button>`;
     }
-    html += `<section class="yr-month">
+    const top = Object.entries(types).sort((a, b) => b[1] - a[1])[0];
+    html += `<section class="yr-month${m === TODAY.getMonth() && y === TODAY.getFullYear() ? ' is-now' : ''}">
       <button class="yr-head" data-month="${m}" aria-label="${m + 1}월 달력으로 보기"><b>${m + 1}월</b><span>${cnt ? `기록 ${cnt}일 · 평균 ${fmt(sum / cnt)}점` : '기록 없음'}</span></button>
+      ${top ? `<img class="yr-stamp${stampAnim ? ' is-new' : ''}" src="${STAMP(top[0])}" alt="${m + 1}월에 가장 많았던 결과: ${STRESS_TYPES[top[0]].ko}" title="${STRESS_TYPES[top[0]].ko}" style="--r:${(m * 29) % 21 - 10}deg;--d:${m * 40}ms">` : ''}
       <div class="yr-dow" aria-hidden="true">${DOW_KO.map(d => `<i>${d}</i>`).join('')}</div>
       <div class="yr-days">${cells}</div>
     </section>`;
@@ -175,52 +120,36 @@ function renderYear() {
 }
 
 function markSelected() {
-  document.querySelectorAll('.left [data-key]').forEach(b => {
+  calBox.querySelectorAll('[data-key]').forEach(b => {
     const on = b.dataset.key === state.selected;
     b.classList.toggle('is-selected', on);
-    if (!b.classList.contains('wk-bar')) b.setAttribute('aria-pressed', on);
+    b.setAttribute('aria-selected', on);
   });
 }
-/* 원 크기를 행 높이 / 열 너비에 맞춰 일정하게 유지 (월간) */
-function layoutCalendar() {
-  if (state.view !== 'month' || !daysEl.clientWidth) return;
-  const rows = Number(daysEl.style.getPropertyValue('--rows')) || 5;
-  const mobile = matchMedia('(max-width:1000px)').matches;
-  const colW = daysEl.clientWidth / 7;
-  let circ;
-  if (mobile) circ = Math.min(colW * 0.86, rem(10.2));
-  else {
-    const avail = daysEl.parentElement.clientHeight - daysEl.offsetTop - rem(3.2);
-    const rowH = Math.min(rem(14.8), avail / rows);
-    circ = Math.min(rem(10.2), rowH * 0.8, colW * 0.74);
-  }
-  daysEl.style.setProperty('--circ', circ + 'px');
-  daysEl.style.setProperty('--numsize', Math.min(rem(3.6), circ * 0.36) + 'px');
-}
-leftEl.addEventListener('click', e => {
+calBox.addEventListener('click', e => {
   const head = e.target.closest('.yr-head');
   if (head) { state.m = +head.dataset.month; setView('month'); return; }
-  const btn = e.target.closest('[data-key]');
-  if (btn && btn.closest('#days, #dayView, #weekView, #yearView')) selectDate(btn.dataset.key);
+  const b = e.target.closest('[data-key]'); if (b) selectDate(b.dataset.key);
 });
 function setView(v) {
   state.view = v;
-  try { localStorage.setItem('nms-chart-view', v); } catch (e) {}
-  if (v === 'week') state.wk = weekStart(keyToDate(state.selected));
+  try { localStorage.setItem('nms-chart-view2', v); } catch (e) {}
+  const d = keyToDate(state.selected);
+  const inCur = d.getFullYear() === state.y && d.getMonth() === state.m;   // 고른 날이 보고 있던 달 안이면 그 주, 아니면 그 달 첫 주
+  if (v === 'week') state.wk = weekStart(inCur ? d : new Date(state.y, state.m, 1));
+  stampAnim = true;
   renderCalendar();
 }
 document.querySelectorAll('.view-seg [data-view]').forEach(b => b.addEventListener('click', () => setView(b.dataset.view)));
-$('#prevMonth').addEventListener('click', () => shiftPeriod(-1));
-$('#nextMonth').addEventListener('click', () => shiftPeriod(1));
-$('#todayBtn').addEventListener('click', () => { state.y = TODAY.getFullYear(); state.m = TODAY.getMonth(); state.wk = weekStart(TODAY); renderCalendar(); selectDate(TODAY_KEY); });
 function shiftPeriod(dir) {
-  if (state.view === 'day') return selectDate(toKey(addDays(keyToDate(state.selected), dir)));
   if (state.view === 'week') state.wk = addDays(state.wk, 7 * dir);
   else if (state.view === 'year') state.y += dir;
   else { const d = new Date(state.y, state.m + dir, 1); state.y = d.getFullYear(); state.m = d.getMonth(); }
+  stampAnim = true;
   renderCalendar();
 }
-const shiftMonth = shiftPeriod;   // 예전 이름
+$('#prevMonth').addEventListener('click', () => shiftPeriod(-1));
+$('#nextMonth').addEventListener('click', () => shiftPeriod(1));
 document.addEventListener('keydown', e => {
   if (e.target.closest('input,textarea')) return;
   if (e.key === 'ArrowLeft' && e.altKey) shiftPeriod(-1);
@@ -243,15 +172,14 @@ let swapTimer;
 function selectDate(key, { instant = false } = {}) {
   state.selected = key;
   const d = keyToDate(key);
-  // 보고 있는 기간 밖의 날짜면 그 기간으로 이동 (주간 · 월간 · 연간)
-  const ws = weekStart(d), outside =
-    state.view === 'day' ? true :
-    state.view === 'week' ? ws.getTime() !== state.wk.getTime() :
-    state.view === 'year' ? d.getFullYear() !== state.y :
-    d.getFullYear() !== state.y || d.getMonth() !== state.m;
-  state.wk = state.view === 'week' && !outside ? state.wk : ws;
-  if (state.view !== 'year' || outside) { state.y = d.getFullYear(); state.m = d.getMonth(); }
-  if (outside) renderCalendar(); else markSelected();
+  // 보고 있는 기간(주 · 달 · 해) 밖의 날짜면 그 기간으로 이동
+  const ws = weekStart(d);
+  const outside = state.view === 'week' ? ws.getTime() !== state.wk.getTime()
+    : state.view === 'year' ? d.getFullYear() !== state.y
+    : d.getFullYear() !== state.y || d.getMonth() !== state.m;
+  state.wk = ws;
+  if (outside) { state.y = d.getFullYear(); state.m = d.getMonth(); stampAnim = true; renderCalendar(); } else markSelected();
+  $('#saveSheet').disabled = !DataService.getRecord(key);
   const rec = DataService.getRecord(key);
   if (!rec) toast();
   setCharacter(rec);
@@ -562,20 +490,21 @@ $('#emptyJump').addEventListener('click', e => { const b = e.target.closest('.ju
 /* =========================================================
    TABS · SCROLLSPY
    ========================================================= */
+/* 페이지 전체가 스크롤돼요 (PC: .main 이 스크롤 · 모바일: 창이 스크롤). 탭을 누르면 그 섹션이 날짜 줄 바로 아래로 */
+const scroller = () => matchMedia('(max-width:1000px)').matches ? null : $('.main');
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
-  const sec = document.getElementById(t.dataset.target);
-  const bar = $('.subbar').offsetHeight;
-  if (matchMedia('(max-width:1000px)').matches) window.scrollTo({ top: sec.getBoundingClientRect().top + scrollY - bar - rem(8) + 1, behavior: 'smooth' });
-  else right.scrollTo({ top: sec.offsetTop - bar + 1, behavior: 'smooth' });
+  const sec = document.getElementById(t.dataset.target), sc = scroller();
+  const bar = $('.subbar').getBoundingClientRect().height + (sc ? 0 : $('.nav').offsetHeight);
+  const top = sec.getBoundingClientRect().top - (sc ? sc.getBoundingClientRect().top : 0) - bar + 1;
+  if (sc) sc.scrollBy({ top, behavior: 'smooth' }); else window.scrollBy({ top, behavior: 'smooth' });
 }));
 function spy() {
-  const mobile = matchMedia('(max-width:1000px)').matches;
-  const line = (mobile ? 0 : right.getBoundingClientRect().top) + $('.subbar').offsetHeight + (mobile ? rem(8) : 0) + 40;
+  const line = $('.subbar').getBoundingClientRect().bottom + 40;
   let cur = 'sec-type';
   ['sec-type', 'sec-release', 'sec-index'].forEach(id => { const s = document.getElementById(id); if (s.offsetParent && s.getBoundingClientRect().top <= line) cur = id; });
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('is-active', t.dataset.target === cur));
 }
-right.addEventListener('scroll', spy, { passive: true });
+$('.main').addEventListener('scroll', spy, { passive: true });
 window.addEventListener('scroll', spy, { passive: true });
 
 /* ---------- RESIZE ---------- */
@@ -583,7 +512,6 @@ let rsz;
 window.addEventListener('resize', () => {
   cancelAnimationFrame(rsz);
   rsz = requestAnimationFrame(() => {
-    layoutCalendar(); fitTitle();
     const rec = DataService.getRecord(state.selected);
     if (rec) { renderBubbles(rec); renderRelease(rec); }
   });
@@ -597,44 +525,8 @@ $('#logsMore').addEventListener('click', () => {
   more.querySelector('span').textContent = open ? '접기' : `나머지 기록 ${rest}개 더 보기`;
 });
 
-/* ---------- 세로선 끌어서 달력 · 결과 영역 크기 조절 ----------
-   SPLIT : 왼쪽(달력) 폭 % — 기본값 · 최소 · 최대. 두 번 누르면 기본값으로, 키보드 ← → 로도 조절 */
-const SPLIT = { def: 61, min: 38, max: 72 };
-{
-  const main = $('.main'), bar = $('#splitter');
-  const apply = (pct, save) => {
-    pct = Math.max(SPLIT.min, Math.min(SPLIT.max, pct));
-    main.style.setProperty('--split', pct + '%');
-    bar.setAttribute('aria-valuenow', Math.round(pct));
-    if (save) try { localStorage.setItem('nms-chart-split', pct); } catch (e) {}
-    cancelAnimationFrame(apply.raf);
-    apply.raf = requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  };
-  bar.setAttribute('aria-valuemin', SPLIT.min); bar.setAttribute('aria-valuemax', SPLIT.max);
-  let saved = NaN; try { saved = parseFloat(localStorage.getItem('nms-chart-split')); } catch (e) {}
-  apply(isNaN(saved) ? SPLIT.def : saved, false);
-  let drag = null;
-  bar.addEventListener('pointerdown', e => {
-    e.preventDefault(); bar.setPointerCapture(e.pointerId);
-    drag = main.getBoundingClientRect(); document.body.classList.add('is-splitting');
-  });
-  bar.addEventListener('pointermove', e => { if (drag) apply((e.clientX - drag.left) / drag.width * 100, false); });
-  const end = e => {
-    if (!drag) return; drag = null; document.body.classList.remove('is-splitting');
-    apply(parseFloat(main.style.getPropertyValue('--split')), true);
-  };
-  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
-  bar.addEventListener('dblclick', () => apply(SPLIT.def, true));
-  bar.addEventListener('keydown', e => {
-    const cur = parseFloat(main.style.getPropertyValue('--split')) || SPLIT.def;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); apply(cur - 2, true); }
-    if (e.key === 'ArrowRight') { e.preventDefault(); apply(cur + 2, true); }
-  });
-}
-
 /* ---------- INIT ---------- */
 renderCalendar();
-document.fonts.ready.then(layoutCalendar);
 selectDate(state.selected, { instant: true });
 /* 3D가 로드되지 않으면 2D 대체 캐릭터 표시 */
 setTimeout(() => { if (!window.__3D_READY) document.documentElement.classList.add('no-3d'); }, 7000);
