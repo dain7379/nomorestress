@@ -1,12 +1,12 @@
 /* =============================================================
    CHART — 결과지 저장 (chart.html 전용 · chart.js 다음에 불러와요)
-   고른 날의 분석을 '스트레스 기록지' 한 장(PNG, 1080×1690)으로 그려서 내려받아요.
+   고른 날의 분석을 '스트레스 기록지' 한 장(PNG, 1080×1716)으로 그려서 내려받아요.
    서류 양식처럼 칸을 나누고, 맨 아래 담당 캐릭터 이름 옆 (인) 자리에 결과 도장을 찍어요.
    그림은 화면을 찍는 게 아니라 기록 데이터로 새로 그려요 → 어느 브라우저에서나 같은 모양
    ============================================================= */
 'use strict';
 (() => {
-  const W = 1080, H = 1690;
+  const W = 1080, H = 1716;
   const X0 = 56, X1 = W - 56;                     // 양식 테두리 좌우
   const LAB = 196;                                // 왼쪽 항목 칸 폭
   const PAPER = '#FBFAF6', LABBG = '#F0EEE7';
@@ -34,6 +34,11 @@
     const ch = CHARACTERS[st.char];
     const name = (typeof window.getNickname === 'function' && window.getNickname()) || USER.name;
     const stamp = await loadImg(`assets/images/stamps/${rec.stype}.webp`).catch(() => null);
+    // 증명사진 칸: 캐릭터 그림 (1 = 스트레스 가장 큼 … 6 = 가장 편안함, 점수에 맞춰 고름)
+    const folder = { punchy: 'punchy', cozy: 'cozy', dopi: 'dopi', holly: 'molly' }[st.char];
+    const lvImg = Math.min(6, Math.max(1, 6 - Math.floor(rec.score / 2)));
+    const photo = await loadImg(`assets/images/char/${folder}/${lvImg}.webp`).catch(() => null);
+    const TINT = { punchy: ['#F9D6DC', '#F2AEBB'], cozy: ['#E6DDF6', '#C9B8EC'], dopi: ['#F1F8C4', '#D9EC8C'], holly: ['#DAE7F8', '#A6C6EC'] }[st.char];
     const T = (t, x, y, font, color = ink, align = 'left') => { ctx.font = font; ctx.fillStyle = color; ctx.textAlign = align; ctx.fillText(t, x, y); ctx.textAlign = 'left'; };
     const hline = (y, w = 1.5) => { ctx.fillStyle = ink; ctx.fillRect(X0, y, X1 - X0, w); };
     const row = (y, h, label) => {              // 항목 칸 (왼쪽 회색 칸 + 세로선)
@@ -58,7 +63,8 @@
     ctx.fillStyle = ink; ctx.fillRect(X0, y, X1 - X0, 4);       // 굵은 윗선
     y += 4;
     // 이름 · 담당
-    const half = (X1 - X0) / 2;
+    const photoTop = y, PW = 212;                 // 오른쪽 증명사진 칸 (이름 · 유형 두 줄 높이)
+    const half = (X1 - X0 - PW) / 2;
     ctx.fillStyle = LABBG; ctx.fillRect(X0, y, LAB, 76); ctx.fillRect(X0 + half, y, LAB, 76);
     ctx.fillStyle = ink; ctx.fillRect(X0 + LAB, y, 1.5, 76); ctx.fillRect(X0 + half, y, 1.5, 76); ctx.fillRect(X0 + half + LAB, y, 1.5, 76);
     T('이름', X0 + LAB / 2, y + 47, `700 25px ${PRE}`, ink, 'center');
@@ -68,11 +74,27 @@
     hline(y + 76); y += 76;
 
     // 유형
-    row(y, 150, '유형');
+    row(y, 176, '유형');
     T(st.ko, C0, y + 72, `700 50px ${OK}`, st.color);
     ctx.font = `500 25px ${PRE}`; ctx.fillStyle = ink;
-    wrap(ctx, st.desc, CW).slice(0, 2).forEach((t, i) => ctx.fillText(t, C0, y + 114 + i * 34));
-    y += 150;
+    wrap(ctx, st.desc, CW - PW).slice(0, 2).forEach((t, i) => ctx.fillText(t, C0, y + 116 + i * 34));
+    y += 176;
+    // 증명사진 칸 그리기
+    {
+      const px = X1 - PW, ph = y - photoTop;
+      const g = ctx.createRadialGradient(px + PW / 2, photoTop + ph * .55, 10, px + PW / 2, photoTop + ph * .55, PW * .9);
+      g.addColorStop(0, '#FFFFFF'); g.addColorStop(.45, TINT[0]); g.addColorStop(1, TINT[1]);
+      ctx.fillStyle = g; ctx.fillRect(px, photoTop, PW, ph);
+      if (photo) {                              // 증명사진처럼 얼굴 쪽만 잘라서 칸을 꽉 채워요
+        const crop = { punchy: [.5, .08], cozy: [.5, .1], dopi: [.53, .05], holly: [.5, .18] }[st.char];   // [가로 가운데, 위에서 자를 높이] (그림 크기 비율)
+        const sw = photo.width * .5, sh = sw * ph / PW;
+        const sx = photo.width * crop[0] - sw / 2, sy = photo.height * crop[1];
+        ctx.save(); ctx.beginPath(); ctx.rect(px, photoTop, PW, ph); ctx.clip();
+        ctx.drawImage(photo, sx, sy, sw, sh, px, photoTop, PW, ph); ctx.restore();
+      }
+      ctx.fillStyle = ink; ctx.fillRect(px, photoTop, 1.5, ph);
+      hline(y);
+    }
 
     // 지수 : 큰 숫자 + 네모 체크
     row(y, 224, '스트레스 지수');

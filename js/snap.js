@@ -1,6 +1,6 @@
 /* =============================================================
    SUNPLEWE — 파트별 스크롤 스냅 + 오른쪽 가운데 이동 버튼 (solution · analyze · game 공통)
-   사용: const snap = SoftSnap({ el: 스크롤되는요소, points: () => [멈출 scrollTop 들], busy: () => 지금 스냅하면 안 되는지 })
+   사용: const snap = SoftSnap({ el: 스크롤되는요소, points: () => [멈출 scrollTop 들], busy: () => 지금 스냅하면 안 되는지, free: y => 이 위치는 그냥 둘지 })
    - 스크롤을 멈추면 반드시 파트 하나에 붙어요.
        · 조금만 움직였으면(BACK, 화면 높이 비율) 원래 파트로 되돌아가고
        · 그보다 더 움직였으면 움직인 방향의 다음 파트로 넘어가요.
@@ -19,7 +19,7 @@
 .snapnav svg{width:1.4rem;height:1.4rem;min-width:11px;min-height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 @media (prefers-reduced-motion:reduce){.snapnav button{transition:none}}`;
 
-  window.SoftSnap = function ({ el, points, busy = () => false }) {
+  window.SoftSnap = function ({ el, points, busy = () => false, free = () => false }) {   // free(y): 긴 파트 안을 읽는 중이면 true → 그 자리에 둬요
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
     let lastY = el.scrollTop, holdUntil = 0, timer = 0;
     const list = () => {
@@ -32,7 +32,7 @@
       el.scrollTo({ top: y, behavior: reduced() ? 'auto' : 'smooth' });
     };
     function settle() {
-      if (performance.now() < holdUntil || busy()) { lastY = el.scrollTop; update(); return; }
+      if (performance.now() < holdUntil || busy() || free(el.scrollTop)) { lastY = el.scrollTop; update(); return; }
       const y = el.scrollTop, p = list(), vh = el.clientHeight, dir = Math.sign(y - lastY);
       if (!p.length) return;
       const fwd = dir >= 0 ? 1 : -1;

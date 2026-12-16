@@ -267,6 +267,14 @@ function setCharacter(rec) {
   const info = CHARACTERS[c.kind];
   window.__CHAR = { ...c, empty: !rec };
   window.dispatchEvent(new CustomEvent('character:state', { detail: window.__CHAR }));
+  // 프로필 카드 배경: 캐릭터마다 다른 색 (게임 목록 그라데이션 색 기준)
+  const TINT = { punchy: ['#F9D6DC', '#F2AEBB'], cozy: ['#E6DDF6', '#C9B8EC'], dopi: ['#F1F8C4', '#D9EC8C'], holly: ['#DAE7F8', '#A6C6EC'] };
+  const tint = rec ? TINT[c.kind] : ['#ECEBEE', '#CFCDD4'];
+  $('#hero').style.setProperty('--pf-l', tint[0]); $('#hero').style.setProperty('--pf-d', tint[1]);
+  // 증명사진처럼 얼굴 쪽 확대: [배율, 확대 기준 높이] — 캐릭터마다 얼굴 위치가 달라요
+  const ZOOM = { punchy: [1.85, '36%'], cozy: [1.9, '40%'], dopi: [1.7, '24%'], holly: [1.8, '36%'] };
+  const z = rec ? ZOOM[c.kind] : [1.5, '45%'];
+  $('#hero').style.setProperty('--pf-zoom', z[0]); $('#hero').style.setProperty('--pf-fy', z[1]);
   const stage = $('#stage');
   stage.dataset.deco = rec ? info.deco[c.form] : 'q';
   const pill = $('#charName');
@@ -312,34 +320,82 @@ function renderHero(rec) {
   $('#stateWord').textContent = st.ko;
   $('#stateWord').style.setProperty('--sw', st.color);
   $('#stateWord').title = `${st.desc} · 추천 해소 ${st.release}`;
-  $('#bigScore').innerHTML = `<span id="scoreNum"></span><small>/ 10</small>`;
+  $('#bigScore').innerHTML = `<span id="scoreNum"></span><small>점</small>`;
   const n = $('#scoreNum'); counters.set(n, state.prev.score || 0); countTo(n, rec.score);
   const pill = $('#railLv'); pill.hidden = false;
   pill.style.setProperty('--c', lv.color);
   pill.querySelector('span').textContent = `스트레스 ${lv.ko}`;
-  $('#heroCopy').innerHTML = `<p>${cs.message}</p><p class="cmp">${monthCompare(rec).replace('<br>', ' ')}</p>`;
+  $('#heroCopy').innerHTML = cs.message.split(/(?<=[.!?])\s+/).map(t => `<span>${t}</span>`).join('');   // 문장마다 한 줄
 }
 
-/* ---------- 01. 원인 : 영역별 막대 (큰 순서) ---------- */
+/* ---------- 01. 원인 : 스트레스 영역 버블 (큰 원 = 가장 큰 영역) ---------- */
+const bubbleEls = {};
+TYPE_ORDER.forEach(k => {
+  const b = document.createElement('div');
+  b.className = 'bubble'; b.dataset.k = k;
+  b.innerHTML = '<span class="b-label"></span><span class="b-val"></span>';
+  $('#bubbles').appendChild(b); bubbleEls[k] = b;
+});
+const BUBBLE_SLOTS = [192, 322, 34, 150, 258, 96];   // 큰 원 주변 배치 각도(도)
 function renderAreas(rec) {
+  const box = $('#bubbles');
+  const W = box.clientWidth, H = box.clientHeight;
   const entries = Object.entries(rec.types).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const max = entries[0][1];
-  $('#areas').innerHTML = entries.map(([k, v], i) => `
-    <li class="area${i === 0 ? ' is-top' : ''}">
-      <span class="a-name">${TYPE_INFO[k].label}</span>
-      <span class="a-track"><span class="a-fill" data-w="${v / max * 100}"></span></span>
-      <span class="a-val">${v}<small>%</small></span>
-    </li>`).join('');
-  requestAnimationFrame(() => requestAnimationFrame(() => document.querySelectorAll('#areas .a-fill').forEach(f => f.style.width = f.dataset.w + '%')));
+  /* 1) 기준 크기(큰 원 = 1)로 버블을 서로 맞닿게 배치 */
+  const GAP = 0.05, MIN = 0.3;
+  const items = entries.map(([k, v], i) => i === 0 ? { k, v, i, d: 1, x: 0, y: 0 } : { k, v, i, d: Math.max(MIN, Math.sqrt(v / max) * 0.88) });
+  const placed = [items[0]];
+  items.slice(1).forEach(it => {
+    let a = BUBBLE_SLOTS[(it.i - 1) % BUBBLE_SLOTS.length] * Math.PI / 180;
+    let dist = 0.5 + it.d / 2 + GAP;
+    for (let tries = 0; tries < 60; tries++) {
+      it.x = Math.cos(a) * dist; it.y = Math.sin(a) * dist;
+      if (!placed.some(o => Math.hypot(o.x - it.x, o.y - it.y) < (o.d + it.d) / 2 + GAP * 0.8)) break;
+      dist += 0.02; a += 0.03;
+    }
+    placed.push(it);
+  });
+  /* 2) 전체 묶음을 칸 가운데에 비율대로 맞춤 */
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  placed.forEach(o => { x0 = Math.min(x0, o.x - o.d / 2); x1 = Math.max(x1, o.x + o.d / 2); y0 = Math.min(y0, o.y - o.d / 2); y1 = Math.max(y1, o.y + o.d / 2); });
+  const pad = rem(1);
+  const scale = Math.min((W - pad * 2) / (x1 - x0), (H - pad * 2) / (y1 - y0), rem(32));
+  const ox = W / 2 - (x0 + x1) / 2 * scale, oy = H / 2 - (y0 + y1) / 2 * scale;
+  const used = new Set();
+  placed.forEach(o => {
+    const el = bubbleEls[o.k]; used.add(o.k);
+    const d = o.d * scale, x = ox + o.x * scale, y = oy + o.y * scale;
+    const info = TYPE_INFO[o.k];
+    const label = d >= rem(15) ? info.bubble : info.small;
+    const longest = Math.max(...label.split('<br>').map(t => t.length));
+    const fs = Math.min(d * (o.i === 0 ? 0.2 : 0.21), (d * 0.7) / longest);
+    el.dataset.rank = o.i;
+    el.classList.add('on');
+    Object.assign(el.style, { width: d + 'px', height: d + 'px', left: x + 'px', top: y + 'px' });
+    const lab = el.querySelector('.b-label');
+    lab.innerHTML = label; lab.style.fontSize = fs + 'px';
+    const val = el.querySelector('.b-val');
+    val.textContent = o.v + '%';
+    val.style.fontSize = Math.max(rem(1.4), Math.min(rem(2), d * 0.09)) + 'px';
+    el.title = `${info.label} ${o.v}%`;
+  });
+  TYPE_ORDER.filter(k => !used.has(k)).forEach(k => {
+    const el = bubbleEls[k];
+    el.classList.remove('on');
+    Object.assign(el.style, { width: '0px', height: '0px', left: W / 2 + 'px', top: H / 2 + 'px' });
+  });
+  // 분석 문장
   const top = TYPE_INFO[entries[0][0]].label;
   const d = keyToDate(rec.date);
   const monthSum = {};
   DataService.getMonth(d.getFullYear(), d.getMonth()).forEach(r => Object.entries(r.types).forEach(([k, v]) => monthSum[k] = (monthSum[k] || 0) + v));
   const monthTop = TYPE_INFO[Object.entries(monthSum).sort((a, b) => b[1] - a[1])[0][0]].label;
-  $('#bubbleCopy').innerHTML = top === monthTop
-    ? `이날도, 이번 달 전체로 봐도 <b>${top}</b> 때문에 받은 스트레스가 가장 컸어요.`
-    : `이날은 <b>${top}</b> 스트레스가 가장 컸어요. 이번 달 전체로 보면 <b>${monthTop}</b>이 가장 많았어요.`;
+  $('#bubbleCopy').innerHTML = `이날은 주로 <b>${top} 영역</b>에서 스트레스를 받았어요.<br>이번 달에는 <b>${monthTop} 영역</b>에서 스트레스를 가장 많이 받았어요.`;
 }
+/* 창 크기가 바뀌면 버블을 다시 맞춰요 */
+let bubbleRaf;
+window.addEventListener('resize', () => { cancelAnimationFrame(bubbleRaf); bubbleRaf = requestAnimationFrame(() => { const r = DataService.getRecord(state.selected); if (r) renderAreas(r); }); });
 
 /* ---------- 02. RELEASE ---------- */
 function bestMethod(rec) { return METHOD_ORDER.slice().sort((a, b) => rec.methods[b] - rec.methods[a])[0]; }
@@ -420,7 +476,7 @@ function renderIndex(rec) {
   const name = $('#lvName');
   name.style.setProperty('--c', lv.color);
   name.querySelector('span').textContent = `${lv.ko} 단계`;
-  $('#lvDesc').textContent = lv.desc;
+  $('#lvDesc').innerHTML = `${lv.desc}<br><span class="cmp">${monthCompare(rec).replace('<br>', ' ')}</span>`;
   $('#scaleMark').style.left = rec.score / SCORE_MAX * 100 + '%';
   const idx = RISK_LEVELS.indexOf(lv);
   document.querySelectorAll('#scaleBar span').forEach((s, i) => s.classList.toggle('on', i === idx));
@@ -486,11 +542,11 @@ function renderEmpty(key) {
   $('#hero').classList.add('is-empty');
   $('#stateWord').textContent = '기록 없음';
   $('#stateWord').style.setProperty('--sw', CHARACTER_STATES.empty.color);
-  $('#bigScore').innerHTML = '<span>?</span><small>/ 10</small>';
+  $('#bigScore').innerHTML = '<span>?</span><small>점</small>';
   $('#railLv').hidden = true;
   state.prev = { score: 0 };
   const future = key > TODAY_KEY;
-  $('#heroCopy').innerHTML = `<p><b>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일</b>은 아직 기록이 없어요.</p>`;
+  $('#heroCopy').innerHTML = `<span>${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일은</span><span>아직 기록이 없어요.</span>`;
   $('#emptyCopy').innerHTML = future
     ? '아직 오지 않은 날이에요.<br>이날 NO MORE STRESS을 이용하면 이곳에 분석 결과가 채워져요.'
     : '이날은 스트레스 기록이 남아 있지 않아요.<br>NO MORE STRESS에서 감정을 기록하면 분석 결과를 확인할 수 있어요.';
@@ -508,10 +564,27 @@ $('#emptyJump').addEventListener('click', e => { const b = e.target.closest('.ju
    ========================================================= */
 /* 페이지 전체가 스크롤돼요 (PC: .main 이 스크롤 · 모바일: 창이 스크롤). 탭을 누르면 그 섹션이 날짜 줄 바로 아래로 */
 const scroller = () => matchMedia('(max-width:1000px)').matches ? null : $('.main');
+/* 파트(원인 · 해소 · 상태 · 추천)마다 스크롤이 멈춰요 — PC 만.
+   화면보다 긴 파트는 그 안에서는 자유롭게 읽고, 파트 끝이 화면 아래에 닿으면 다음 파트로 넘어가요 */
+const SNAP_SECS = ['sec-type', 'sec-release', 'sec-index', 'sec-sol'];
+function snapRanges() {
+  const el = $('.main'), top0 = el.getBoundingClientRect().top - el.scrollTop, bar = $('.subbar').offsetHeight, vh = el.clientHeight;
+  return SNAP_SECS.map(id => document.getElementById(id)).filter(sec => sec && sec.offsetParent).map(sec => {
+    const r = sec.getBoundingClientRect();
+    const S = Math.round(r.top - top0 - bar - rem(2.4)), E = Math.round(r.bottom - top0 - vh);   // 파트 제목이 날짜 줄 아래로 조금 띄워져 보이게
+    return { S, E: Math.max(S, E) };
+  });
+}
+const chartSnap = !matchMedia('(max-width:1000px)').matches && window.SoftSnap ? SoftSnap({
+  el: $('.main'),
+  points: () => [0, ...snapRanges().flatMap(r => r.E > r.S + 4 ? [r.S, r.E] : [r.S])],
+  free: y => snapRanges().some(r => y > r.S + 4 && y < r.E - 4)
+}) : null;
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   const sec = document.getElementById(t.dataset.target), sc = scroller();
   const bar = $('.subbar').getBoundingClientRect().height + (sc ? 0 : $('.nav').offsetHeight);
   const top = sec.getBoundingClientRect().top - (sc ? sc.getBoundingClientRect().top : 0) - bar + 1;
+  chartSnap && chartSnap.hold(1000);
   if (sc) sc.scrollBy({ top, behavior: 'smooth' }); else window.scrollBy({ top, behavior: 'smooth' });
 }));
 function spy() {

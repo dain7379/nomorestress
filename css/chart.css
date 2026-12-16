@@ -431,22 +431,25 @@
 .tabs{gap:.4rem}
 .tab{font-family:var(--pre);font-size:1.6rem;font-weight:600;letter-spacing:0;padding:.7rem 1.6rem;color:var(--sub)}
 .tab.is-active{color:var(--ink);border-color:var(--ink)}
-.rp{display:grid;grid-template-columns:46rem minmax(0,1fr)}
-.rail{border-right:1px solid var(--line2)}
-.rail-in{position:sticky;top:3rem;padding:4rem 4.8rem 5.6rem;display:flex;flex-direction:column;align-items:center;text-align:center}
-.rail .stage{width:32rem;height:32rem;margin:0}
-.rail-text{margin-top:2.4rem;width:100%;display:flex;flex-direction:column;align-items:center}
-.state-word{margin:0;justify-content:center}
-.state-word .ok{font-size:4rem;letter-spacing:.02em}
-.big-score{margin:1.2rem 0 0;font-size:11.2rem;line-height:.9}
-.big-score small{font-size:3.2rem;color:var(--muted);margin-left:.8rem;letter-spacing:.02em}
-.hero.is-empty .big-score,.rail.is-empty .big-score{font-size:11.2rem}
-.rail-lv{display:inline-flex;align-items:center;gap:.8rem;margin-top:2rem;padding:.6rem 1.6rem .6rem 1rem;border:1px solid var(--ink);border-radius:99rem;font-size:1.7rem;font-weight:700}
-.rail-lv i{width:1.4rem;height:1.4rem;border-radius:50%;background:var(--c,var(--lime));border:1px solid var(--ink)}
-.hero-copy{margin-top:2.8rem;padding-top:2.4rem;border-top:1px solid var(--line2);font-size:1.8rem;line-height:1.7;text-align:left;width:100%}
-.hero-copy .cmp{margin-top:1.2rem;color:var(--sub);font-size:1.7rem}
-
-.flow{padding:0 8rem 2rem 7.2rem;min-width:0}
+/* ---------- 아래: 왼쪽 프로필 카드(고정) + 오른쪽 패널 ---------- */
+.board{display:grid;grid-template-columns:41.2rem minmax(0,1fr);gap:5.3rem;align-items:start;margin-top:3.1rem}
+.right{margin-top:0;overflow:clip}                  /* 둥근 모서리 밖으로 날짜 줄이 삐져나오지 않게 (clip 은 스크롤을 막지 않아요) */
+.subbar{border-radius:0}
+.profile{position:sticky;top:-3.4rem;border:1px solid var(--ink);border-radius:1.6rem;overflow:hidden;background:var(--white);--pf-l:#E6DDF6;--pf-d:#C9B8EC}   /* 스크롤해도 상단 바 아래 3.2rem 에 고정 */
+.pf-visual{position:relative;height:35rem;border-bottom:1px solid var(--ink);
+  background:radial-gradient(115% 95% at 50% 58%,#FFFFFF 0%,var(--pf-l) 46%,var(--pf-d) 100%);transition:background .5s}
+.profile .stage{position:absolute;inset:0;width:100%;height:100%;margin:0}
+.profile .char-name{bottom:1.6rem;background:rgba(255,255,255,.78)}
+.pf-body{padding:3.6rem 4.4rem 4rem}
+.pf-body .state-word{margin:0;justify-content:flex-start}
+.pf-body .state-word .ok{font-size:2.6rem;letter-spacing:.02em}
+.pf-body .big-score{margin:1rem 0 0 -.4rem;font-size:10rem;line-height:1}
+.pf-body .big-score small{font-size:1em;color:inherit;margin:0;letter-spacing:0}
+.pf-body .hero-copy{margin-top:2.4rem;padding:0;border:0;font-size:2rem;font-weight:600;line-height:1.55;text-align:left}
+.pf-body .hero-copy span{display:block}
+.pf-body .rail-lv{margin-top:2.4rem}
+.lv-desc .cmp{display:inline-block;margin-top:1rem;color:var(--sub);font-size:1.7rem}
+.flow{padding:0 6.4rem 2rem;min-width:0}
 .flow .sec{display:block;padding:6.4rem 0 7.2rem;border-bottom:1px solid var(--line2)}
 .flow .sec:last-child{border-bottom:0}
 .sec-title{display:flex;align-items:center;gap:1.6rem;margin:0 0 4rem;font-family:var(--ok);font-size:3.4rem;line-height:1.2;letter-spacing:.01em}
@@ -455,7 +458,9 @@
 .sub-title{margin:6.4rem 0 2rem;font-size:2.2rem;font-weight:700;letter-spacing:-.01em}
 .note{margin-top:3.2rem;padding:2.2rem 2.8rem;background:var(--soft);border-radius:1.4rem}
 
-/* 01 원인 */
+/* 01 원인 : 버블 */
+#sec-type .bubbles{height:40rem}
+#sec-type .note{text-align:center}
 .areas{list-style:none;display:flex;flex-direction:column;gap:1.6rem;margin:0;padding:0}
 .area{display:grid;grid-template-columns:15rem minmax(0,1fr) 8rem;align-items:center;gap:2.4rem}
 .a-name{font-size:2rem;font-weight:700}
@@ -548,8 +553,10 @@
 
 /* 좁은 화면 */
 @media (max-width:1280px){
-  .rp{grid-template-columns:38rem minmax(0,1fr)}
-  .rail .stage{width:28rem;height:28rem}
+  .board{grid-template-columns:34rem minmax(0,1fr);gap:3.2rem}
+  .pf-visual{height:30rem}
+  .pf-body{padding:3rem 3.2rem 3.2rem}
+  .pf-body .big-score{font-size:8rem}
   .flow{padding:0 4.8rem 2rem}
   .method{grid-template-columns:16rem minmax(0,1fr) 7.6rem}
   .method .en{display:none}
@@ -561,9 +568,11 @@
   .save-btn{margin:0 0 0 auto;height:30px;white-space:nowrap}
   .tabs{flex:none}
   .tab{padding:.6rem 1rem;font-size:13px}
-  .rp{display:block}
-  .rail{border-right:0;border-bottom:1px solid var(--line2)}
-  .rail-in{position:static;padding:3.2rem 2.4rem 4rem}
+  .board{display:block;margin-top:2.4rem}
+  .profile{position:static;margin-bottom:2.4rem}
+  .pf-visual{height:30rem}
+  .pf-body{padding:2.8rem 2.4rem 3.2rem}
+  .pf-body .big-score{font-size:8rem}
   .flow{padding:0 2.4rem}
   .flow .sec{padding:4.8rem 0 5.6rem}
   .sec-title{font-size:2.6rem;margin-bottom:2.8rem}
@@ -578,3 +587,8 @@
   .method{grid-template-columns:13rem minmax(0,1fr) 6.4rem;padding:0 .8rem}
   .log{grid-template-columns:6rem minmax(0,1fr) auto;gap:1.2rem}
 }
+
+/* 프로필 카드 = 증명사진: 캐릭터 얼굴 쪽을 크게 확대 (장식 · 이름표는 숨김) */
+.pf-visual{overflow:hidden}
+.profile .stage canvas{transform:scale(var(--pf-zoom,1.9));transform-origin:50% var(--pf-fy,40%)}
+.profile .deco,.profile .char-name{display:none!important}
