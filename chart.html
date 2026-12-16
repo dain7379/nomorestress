@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/chart.css?v=20261217zc">
+<link rel="stylesheet" href="css/chart.css?v=20261217zp">
 <script src="js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 </head>
 <body data-page="chart">
@@ -136,7 +136,7 @@
             <p class="copy" id="relCopy"></p>
           </div>
           <div class="morph" id="morph">
-            <canvas id="morphCanvas" role="img" aria-label="스트레스 해소 전후 캐릭터 변화"></canvas>
+            <div class="morph-stage"><canvas id="morphCanvas" role="img" aria-label="스트레스 해소 전후 캐릭터 변화"></canvas></div>   <!-- 캔버스 비율은 이 칸 크기를 따라가요 -->
             <p class="morph-cap"><b id="morphName">코지</b>해소 전과 후</p>
             <svg class="morph-arrow" viewBox="0 0 52 32" aria-hidden="true"><path d="M4 16h42M32 4l14 12-14 12"/></svg>
             <div class="morph-lbl l"><span>해소 전</span><b><em id="mBefore" style="font-style:normal">0</em><small>점</small></b></div>
@@ -211,8 +211,8 @@
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
 <script src="js/snap.js?v=20261217a"></script>                 <!-- 파트별 스크롤 스냅 -->
-<script src="js/chart.js?v=20261217zc"></script>                <!-- 캘린더 · 날짜별 분석 -->
-<script src="js/chart-sheet.js?v=20261217zc"></script>          <!-- 결과지 저장 (이미지) -->
+<script src="js/chart.js?v=20261217zp"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script src="js/chart-sheet.js?v=20261217zp"></script>          <!-- 결과지 저장 (이미지) -->
 <script type="module" src="js/characters3d.js?v=20261214b"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261215b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>

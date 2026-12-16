@@ -72,8 +72,8 @@
     const TOP = 64, LOGO_W = 300, logoH = logo ? LOGO_W * logo.height / logo.width : 120;
     const headBase = TOP + logoH;                  // 로고 아래끝 = 날짜 글자 아래끝
     if (logo) ctx.drawImage(logo, X0 - 6, TOP, LOGO_W, logoH);
-    T('스트레스 기록지', X1, headBase - 50, `700 58px ${OK}`, ink, 'right');
-    T(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일 · No.${rec.date.replace(/-/g, '')}`, X1, headBase - 4, `600 24px ${PRE}`, sub, 'right');
+    T('스트레스 기록지', X1, headBase - 40, `700 58px ${OK}`, ink, 'right');
+    T(`${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 ${DOW_KO[d.getDay()]}요일 · No.${rec.date.replace(/-/g, '')}`, X1, headBase - 4, `500 19px ${PRE}`, sub, 'right');
 
     // ── 양식
     let y = headBase + 32;
@@ -116,21 +116,21 @@
     // 스트레스 지수 : 큰 숫자 · 2×2 체크 · 설명(문장마다 한 줄)
     ctx.font = `500 24px ${PRE}`;
     const lvLines = sentences(lv.desc).flatMap(t => balance(ctx, t, CW));
-    const SH = PAD + 104 + 22 + lvLines.length * 34 + PAD - 6;
+    const SH = PAD + 120 + 22 + lvLines.length * 34 + PAD - 6;
     row(y, SH, '스트레스 지수');
-    ctx.font = `700 104px ${OK}`; const nw = ctx.measureText(fmt(rec.score)).width;
-    T(fmt(rec.score), C0, y + PAD + 92, `700 104px ${OK}`);
-    T('/ 10', C0 + nw + 16, y + PAD + 92, `700 32px ${OK}`, sub);
+    ctx.font = `700 128px ${OK}`; const nw = ctx.measureText(fmt(rec.score)).width;
+    T(fmt(rec.score), C0, y + PAD + 110, `700 128px ${OK}`);
+    T('/ 10', C0 + nw + 16, y + PAD + 110, `700 34px ${OK}`, sub);
     const steps = ['낮음', '보통', '높음', '매우 높음'], cur = RISK_LEVELS.indexOf(lv);
     steps.forEach((t, i) => {
-      const cx = C0 + 330 + (i % 2) * 220, by = y + PAD + 6 + Math.floor(i / 2) * 50;
+      const cx = C0 + 340 + (i % 2) * 220, by = y + PAD + 16 + Math.floor(i / 2) * 52;
       ctx.lineWidth = 2.5; ctx.strokeStyle = ink;
       if (i === cur) { ctx.fillStyle = lime; ctx.fillRect(cx, by, 30, 30); }
       ctx.strokeRect(cx, by, 30, 30);
       if (i === cur) { ctx.beginPath(); ctx.moveTo(cx + 6, by + 15); ctx.lineTo(cx + 13, by + 23); ctx.lineTo(cx + 25, by + 7); ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke(); }
       T(t, cx + 44, by + 25, `${i === cur ? 800 : 500} 26px ${PRE}`, i === cur ? ink : sub);
     });
-    lvLines.forEach((t, i) => T(t, C0, y + PAD + 104 + 22 + 20 + i * 34, `500 24px ${PRE}`, sub));
+    lvLines.forEach((t, i) => T(t, C0, y + PAD + 120 + 22 + 20 + i * 34, `500 24px ${PRE}`, sub));
     y += SH;
 
     // 원인 : 칸 자체를 비율대로 나눠 우리 색으로 칠해요 (큰 순서: 남색 · 연보라 · 라임 · 그 외는 빗금)
@@ -156,7 +156,12 @@
         if (i) { ctx.fillStyle = ink; ctx.fillRect(ax, y, 1.5, RH); }
         const color = etc ? ink : TXT[i];
         const lx = ax + (w >= 150 ? 26 : w / 2), al = w >= 150 ? 'left' : 'center';
-        if (w >= 110) T(label, lx, y + 58, `${i ? 700 : 800} ${w >= 150 ? 26 : 20}px ${PRE}`, color, al);
+        if (w >= 110) {                              // 이름이 칸보다 길면 글씨를 줄여서 칸 안에 (최소 17px)
+          let fs = w >= 150 ? 26 : 20;
+          ctx.font = `${i ? 700 : 800} ${fs}px ${PRE}`;
+          while (fs > 17 && ctx.measureText(label).width > w - 44) { fs--; ctx.font = `${i ? 700 : 800} ${fs}px ${PRE}`; }
+          T(label, lx, y + 58, `${i ? 700 : 800} ${fs}px ${PRE}`, color, al);
+        }
         T(`${v}%`, lx, y + (w >= 110 ? 106 : 82), `700 ${w >= 150 ? 40 : 28}px ${OK}`, color, al);
         ctx.restore();
         ax += w;
@@ -166,19 +171,19 @@
     y += RH;
 
     // 해소 : 숫자 뒤에 원 (점수만큼 크기 차이)
-    const BH = 244;
+    const BH = 216;
     row(y, BH, '해소');
     {
-      const cy = y + 106, rOf = v => 22 + 56 * Math.min(1, v / SCORE_MAX);   // 점수가 클수록 큰 원
+      const cy = y + 92, rOf = v => 22 + 42 * Math.min(1, v / SCORE_MAX);   // 점수가 클수록 큰 원
       const rb = rOf(rec.before), ra = rOf(rec.after);
-      const bx = C0 + 74, axx = bx + rb + 120 + ra;
+      const bx = C0 + 66, axx = bx + rb + 104 + ra;
       ctx.fillStyle = LAV; ctx.beginPath(); ctx.arc(bx, cy, rb, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = lime; ctx.beginPath(); ctx.arc(axx, cy, ra, 0, Math.PI * 2); ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = ink;
       ctx.beginPath(); ctx.arc(bx, cy, rb, 0, Math.PI * 2); ctx.stroke();
       ctx.beginPath(); ctx.arc(axx, cy, ra, 0, Math.PI * 2); ctx.stroke();
-      T(fmt(rec.before), bx, cy + 20, `700 54px ${OK}`, ink, 'center');
-      T(fmt(rec.after), axx, cy + 20, `700 54px ${OK}`, ink, 'center');
+      T(fmt(rec.before), bx, cy + 17, `700 46px ${OK}`, ink, 'center');
+      T(fmt(rec.after), axx, cy + 17, `700 46px ${OK}`, ink, 'center');
       const m0 = bx + rb + 22, m1 = axx - ra - 22;    // 화살표
       ctx.strokeStyle = ink; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
       ctx.beginPath(); ctx.moveTo(m0, cy); ctx.lineTo(m1, cy); ctx.moveTo(m1 - 13, cy - 13); ctx.lineTo(m1, cy); ctx.lineTo(m1 - 13, cy + 13); ctx.stroke();
@@ -188,10 +193,10 @@
       const drop = rec.before - rec.after, pct = rec.before ? Math.round(drop / rec.before * 100) : 0;
       const best = METHOD_ORDER.slice().sort((a, b) => rec.methods[b] - rec.methods[a])[0];
       // 오른쪽 글: 원이 가장 클 때의 오른쪽 끝(C0+428) 뒤 고정 위치, 두 줄 묶음의 가운데 = 원의 가운데
-      const tx = C0 + 476;
-      ctx.fillStyle = '#E4E2E8'; ctx.fillRect(tx - 40, cy - 52, 1.5, 104);   // 얇은 구분선
-      T(`${fmt(drop)}점 줄었어요 (${pct}%)`, tx, cy - 8, `800 30px ${PRE}`);
-      T(rec.methods[best] > 0 ? `잘 맞은 방법 · ${METHOD_INFO[best].ko}` : `추천 방식 · ${st.release}`, tx, cy + 34, `500 24px ${PRE}`, sub);
+      const tx = C0 + 404;   // 원 묶음(가장 클 때 C0+360) 뒤 · 오른쪽 여백도 넉넉하게
+      ctx.fillStyle = '#E4E2E8'; ctx.fillRect(tx - 32, cy - 52, 1.5, 104);   // 얇은 구분선
+      T(`${fmt(drop)}점 줄었어요 (${pct}%)`, tx, cy - 8, `800 28px ${PRE}`);
+      T(rec.methods[best] > 0 ? `잘 맞은 방법 · ${METHOD_INFO[best].ko}` : `추천 방식 · ${st.release}`, tx, cy + 32, `500 23px ${PRE}`, sub);
     }
     y += BH;
 
@@ -218,23 +223,25 @@
     y += XH;
     ctx.fillStyle = ink; ctx.fillRect(X0, y - 1.5, X1 - X0, 4);
 
-    // ── 맺음: 가운데 문구 · 날짜, 그 아래 한 줄에 SUNPLEWE(왼쪽) | 담당 캐릭터 + 도장(오른쪽)
-    const now = new Date();
-    y += 76;
-    T('위와 같이 기록합니다.', W / 2, y, `600 28px ${PRE}`, ink, 'center');
-    T(`${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`, W / 2, y + 42, `500 24px ${PRE}`, sub, 'center');
-    const sy = y + 150;                            // 서명 줄 글자 아래끝
-    T('SUNPLEWE', X0, sy, `700 22px ${OK}`, sub);
+    // ── 맺음: 아래 기준선 = 도장 아래끝 = SUNPLEWE 글자 아래끝
+    //    '위와 같이 기록합니다' 묶음은 양식 아랫선 ~ 기준선 사이 가운데
+    const now = new Date(), formEnd = y, baseLine = formEnd + 250;
+    const mid = (formEnd + baseLine) / 2;
+    T('위와 같이 기록합니다.', W / 2, mid - 6, `600 28px ${PRE}`, ink, 'center');
+    T(`${now.getFullYear()}년 ${now.getMonth() + 1}월 ${now.getDate()}일`, W / 2, mid + 34, `500 23px ${PRE}`, sub, 'center');
+    const SR = 84, scy = baseLine - SR;            // 도장 가운데
+    const sy = scy + 12;                           // 서명 글자 아래끝 (도장 가운데 높이)
+    T('SUNPLEWE', X0, baseLine, `700 22px ${OK}`, sub);
     T('(인)', X1 - 56, sy, `600 26px ${PRE}`, sub, 'right');
     ctx.font = `700 36px ${OK}`; const nmW = ctx.measureText(ch.name).width;
     T(ch.name, X1 - 170, sy, `700 36px ${OK}`, ink, 'right');
     T('담당', X1 - 170 - nmW - 18, sy, `600 26px ${PRE}`, sub, 'right');
     if (stamp) {
-      ctx.save(); ctx.translate(X1 - 78, sy - 12); ctx.rotate(-12 * Math.PI / 180); ctx.globalAlpha = .88;
-      ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(stamp, -84, -84, 168, 168); ctx.restore();
+      ctx.save(); ctx.translate(X1 - 78, scy); ctx.rotate(-12 * Math.PI / 180); ctx.globalAlpha = .88;
+      ctx.globalCompositeOperation = 'multiply'; ctx.drawImage(stamp, -SR, -SR, SR * 2, SR * 2); ctx.restore();
     }
     // 내용 높이에 맞춰 자르기 (아래 여백 = 위 여백과 같게)
-    const Hn = Math.round(sy + 84 + TOP - 10);
+    const Hn = Math.round(baseLine + TOP);   // 아래 여백 = 위 여백
     const out = document.createElement('canvas'); out.width = W; out.height = Hn;
     out.getContext('2d').drawImage(cv, 0, 0);
     return out;

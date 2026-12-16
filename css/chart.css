@@ -652,7 +652,11 @@
 /* 날짜 · 저장 줄: 스크롤해도 상단 바 바로 아래에 딱 붙고(위 여백 6.6rem 만큼 올림), 위쪽 둥근 모서리로 마무리
    모서리 바깥은 페이지 바탕색으로 덮어서 뒤로 지나가는 내용이 비치지 않아요 */
 .subbar{top:-3.4rem;margin:-1px -1px 0;border:1px solid var(--ink);border-radius:2.4rem 2.4rem 0 0}   /* 왼쪽 프로필 카드와 같은 높이(상단 바 아래 3.2rem)에 붙어요 */
-.subbar.is-stuck{border-radius:0;box-shadow:0 calc(-3.2rem - 1px) 0 0 #F5F5F5}   /* 붙었을 때: 네모 + 위 빈 틈을 바탕색으로 덮어서 지나가는 내용이 안 비쳐요 */
+.subbar.is-stuck{box-shadow:0 calc(-3.2rem - 1px) 0 0 #F5F5F5}   /* 붙었을 때: 위 빈 틈을 바탕색으로 덮어서 지나가는 내용이 안 비쳐요 */
+/* 붙었을 때도 위쪽 둥근 모서리 유지: 모서리 바깥만 바탕색으로 덮어요 */
+.subbar.is-stuck::before,.subbar.is-stuck::after{content:"";position:absolute;top:-1px;width:2.4rem;height:2.4rem;pointer-events:none}
+.subbar.is-stuck::before{left:-1px;background:radial-gradient(circle at 100% 100%,transparent calc(2.4rem - .6px),#F5F5F5 2.4rem)}
+.subbar.is-stuck::after{right:-1px;background:radial-gradient(circle at 0 100%,transparent calc(2.4rem - .6px),#F5F5F5 2.4rem)}
 @media (max-width:1000px){.subbar{top:var(--nav-h)}}
 
 /* 01 원인 : 버블(왼쪽) | 설명(오른쪽) 가로로 */
@@ -681,7 +685,8 @@
 .rel-top .morph-lbl.l{left:28%}.rel-top .morph-lbl.r{left:72%}
 @media (max-width:1280px){.rel-top{grid-template-columns:1fr}.rel-top .morph{min-height:26rem}}
 .rel-top .morph{min-height:32rem}
-.rel-top .morph canvas{top:5.2rem!important;height:calc(100% - 5.2rem)!important}   /* 캐릭터는 이름표 아래부터 */
+.morph-stage{position:absolute;inset:0}
+.rel-top .morph-stage{top:5.2rem}   /* 캐릭터는 이름표 아래부터 (3D 화면 비율도 이 칸에 맞춰서 찌그러지지 않아요) */
 .rel-top .morph-arrow{top:calc(5.2rem + (100% - 5.2rem) * .42)}
 .idx .lv-name{font-size:5.6rem;gap:1.6rem}   /* '높음 단계' 크게 */
 .idx .lv-name i{width:3.6rem;height:3.6rem}
@@ -745,3 +750,39 @@
   .sols .sol-detail .sd-time{border-left:0!important}
 }
 @media (max-width:1000px){.sols .sol-detail{grid-template-columns:1fr;grid-template-areas:"how" "why" "time" "change"}}
+#sec-type .note{line-height:1.6}
+#sec-type .note span+span{margin-top:.4rem}   /* 두 문장 사이 행간 좁게 */
+
+/* 펼친 내용은 그 카드 칸 안에서만: 왼쪽 = 구체적인 실천 방법 / 오른쪽 위에서부터 추천 이유 · 소요 시간 · 기대 변화 */
+.sols{grid-auto-flow:row}
+.sols .sol{display:block;grid-column:auto}
+.sols .sol-panel{grid-column:auto;margin-top:0}
+.sols .sol-detail{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"how why" "how time" "how change"}
+.sols .sol-detail section{padding:2.6rem 2.6rem 2.8rem}
+.sols .sol-detail .sd-why,.sols .sol-detail .sd-time,.sols .sol-detail .sd-change{border-left:var(--line)!important}
+.sols .sol-detail .sd-time,.sols .sol-detail .sd-change{border-top:var(--line)!important}
+.sols .sol-detail .sd-how li{font-size:1.9rem}
+.sols .sol-detail .sd-why p{font-size:1.8rem}
+.sols .sol-detail .sd-time .time{font-size:2.6rem}
+.sols .sol-detail .sd-change p{font-size:1.7rem}
+@media (max-width:1280px){.sols .sol-detail{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);grid-template-areas:"how why" "how time" "how change"}.sols .sol-detail .sd-time{border-left:var(--line)!important}}
+@media (max-width:1000px){.sols .sol-detail{grid-template-columns:1fr;grid-template-areas:"how" "why" "time" "change"}.sols .sol-detail section{border-left:0!important}.sols .sol-detail .sd-why{border-top:var(--line)!important}}
+.rel-top .morph-stage{transform:translateY(-2rem)}   /* 캐릭터를 살짝 위로 → 아래 '해소 전/후' 글씨와 간격 */
+.rel-top .morph-arrow{margin-top:-2rem}
+/* 추천 펼침: 줄바꿈 · 글씨 */
+.sols .sol-detail{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.sols .sol-detail .sd-how li{font-size:2.1rem;line-height:1.5}
+.sols .sol-detail .sd-how li span{text-wrap:balance}
+.sols .sol-detail .sd-how li+li{margin-top:1.2rem}
+.sols .sol-detail li::before{margin-top:.15rem}
+.sol-detail .sent{display:block;text-wrap:balance}
+.sol-detail .sent+.sent{margin-top:.4rem}
+.sols .sol-detail{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+.sol-detail .sd-why .sent,.sol-detail .sd-change .sent{text-wrap:pretty}   /* 좁은 칸은 줄을 꽉 채우고 마지막 줄만 외톨이 안 되게 */
+.sols .sol-detail .sd-why p{font-size:1.7rem}
+.sols .sol-detail .sd-change p{font-size:1.6rem}
+.sols .sol-detail .sd-how li span{text-wrap:pretty}
+.sols .sol-detail .sd-how li{font-size:2rem}
+.wk-scroll{background:#ECEBEF}
+.wk-scroll i{background:#ACA0CC}   /* 손잡이: 연보라로 연하게 */
+.wk-scroll:hover i,.wk-scroll.is-drag i{background:#8F82B8}

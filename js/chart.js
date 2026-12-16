@@ -545,6 +545,19 @@ function renderIndex(rec) {
 }
 $('#recentRow').addEventListener('click', e => { const b = e.target.closest('.dot-btn'); if (b) selectDate(b.dataset.key); });
 
+/* ---------- 줄바꿈 도우미 ----------
+   '끝낼 수 있는' · '쉬운 것' 처럼 떨어지면 어색한 말은 붙여 두고(줄바꿈 안 되는 띄어쓰기),
+   문장마다 새 줄에서 시작해요 */
+function keepKo(t) {
+  return String(t)
+    .replace(/ (수|것|때|줄|만큼|뿐) /g, '\u00A0$1\u00A0')   // 앞뒤 낱말과 붙이기: '끝낼 수 있는', '쉬운 것 하나'
+    .replace(/(^|\s)(\S) /g, '$1$2\u00A0')                  // 한 글자 낱말은 다음 낱말과
+    .replace(/ (\S+)$/, '\u00A0$1');                         // 마지막 낱말이 혼자 줄에 남지 않게
+}
+function sentenceSpans(t) {
+  return String(t).trim().split(/(?<=[.!?])\s+/).map(x => `<span class="sent">${keepKo(x)}</span>`).join('');
+}
+
 /* ---------- 03. SOLUTIONS ---------- */
 function renderSolutions(rec) {
   const topType = Object.entries(rec.types).sort((a, b) => b[1] - a[1])[0][0];
@@ -562,10 +575,10 @@ function renderSolutions(rec) {
       </button>
       <div class="sol-panel" id="sol-p${i}" role="region"><div>
         <div class="sol-detail">
-          <section class="sd-how"><h5>구체적인 실천 방법</h5><ol>${s.steps.map(t => `<li>${t}</li>`).join('')}</ol></section>
-          <section class="sd-why"><h5>추천하는 이유</h5><p>${s.reason}</p></section>
+          <section class="sd-how"><h5>구체적인 실천 방법</h5><ol>${s.steps.map(t => `<li><span>${keepKo(t)}</span></li>`).join('')}</ol></section>
+          <section class="sd-why"><h5>추천하는 이유</h5><p>${sentenceSpans(s.reason)}</p></section>
           <section class="sd-time"><h5>예상 소요 시간</h5><p class="time">${s.time}</p></section>
-          <section class="sd-change"><h5>기대할 수 있는 변화</h5><p>${s.effect}</p></section>
+          <section class="sd-change"><h5>기대할 수 있는 변화</h5><p>${sentenceSpans(s.effect)}</p></section>
         </div>
       </div></div>
     </li>`).join('');
