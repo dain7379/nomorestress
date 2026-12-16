@@ -786,3 +786,43 @@
 .wk-scroll{background:#ECEBEF}
 .wk-scroll i{background:#ACA0CC}   /* 손잡이: 연보라로 연하게 */
 .wk-scroll:hover i,.wk-scroll.is-drag i{background:#8F82B8}
+
+/* 04 추천 : 다시 한 줄에 하나씩 (위 → 아래) · 펼치면 실천 방법 | 추천 이유 | 소요 시간 · 기대 변화 */
+.sols{display:flex;flex-direction:column;gap:2rem}
+.sols .sol-detail{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,.66fr);grid-template-areas:"how why time" "how why change"}
+.sols .sol-detail .sd-why{border-top:0!important}
+.sols .sol-detail .sd-time{border-top:0!important}
+.sols .sol-detail .sd-change{border-top:var(--line)!important}
+.sols .sol-detail .sd-how li{font-size:2.1rem}
+.sols .sol-detail .sd-why p{font-size:1.9rem}
+.sols .sol-detail .sd-change p{font-size:1.7rem}
+.sols .sol-detail .sd-time .time{font-size:2.8rem}
+@media (max-width:1280px){.sols .sol-detail{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);grid-template-areas:"how why" "how time" "how change"}.sols .sol-detail .sd-time{border-top:var(--line)!important}}
+@media (max-width:1000px){.sols .sol-detail{grid-template-columns:1fr;grid-template-areas:"how" "why" "time" "change"}.sols .sol-detail .sd-why{border-top:var(--line)!important}}
+.sols{align-items:stretch}
+/* 01 원인 오른쪽: 큰 제목 + 설명 상자 */
+.area-text{display:flex;flex-direction:column;gap:3.2rem}
+.area-head{font-family:var(--ok);font-size:4.4rem;line-height:1.25;letter-spacing:.01em;font-weight:700;margin:0}
+.area-head span{display:block}
+@media (max-width:1000px){.area-text{margin-top:2.4rem}.area-head{font-size:3rem}}
+/* 날짜 줄이 위에 붙었을 때: 위 빈 틈(::before)과 둥근 모서리 바깥(::after)을 바탕색으로 덮어요
+   (그림자로 덮으면 그림자 모서리도 둥글어서 패널 세로선이 비쳐 보였어요) */
+.subbar.is-stuck{box-shadow:none}
+.subbar.is-stuck::before{left:-2px;right:-2px;top:calc(-3.2rem - 2px);width:auto;height:calc(3.2rem + 2px);background:#F5F5F5}
+.subbar.is-stuck::after{left:-1px;right:-1px;top:-1px;width:auto;height:2.4rem;
+  background:radial-gradient(circle at 100% 100%,transparent calc(2.4rem - .6px),#F5F5F5 2.4rem) left top/2.4rem 2.4rem no-repeat,
+             radial-gradient(circle at 0 100%,transparent calc(2.4rem - .6px),#F5F5F5 2.4rem) right top/2.4rem 2.4rem no-repeat}
+/* 03 상태: 원형 게이지 크게 */
+.idx{grid-template-columns:32rem minmax(0,1fr);gap:6.4rem}
+.gauge{width:32rem;height:32rem}
+.g-center .ok{font-size:11rem}
+.g-center small{font-size:1.9rem;margin-top:.8rem}
+@media (max-width:1000px){.idx{grid-template-columns:1fr}.gauge{width:26rem;height:26rem;margin:0 auto}.g-center .ok{font-size:9rem}}
+.sec-title{font-size:3.6rem;margin-bottom:4rem}   /* 파트 제목 한 단계 작게 */
+.sec-title .sec-no{width:4.6rem;height:4.6rem;font-size:1.7rem}
+@media (max-width:1000px){.sec-title{font-size:2.6rem}.sec-title .sec-no{width:3.8rem;height:3.8rem;font-size:1.4rem}}
+/* 해소 유형 이름: 오른쪽 캐릭터 칸 윗선에 맞추고 크게 */
+.rel-top .rel-lead{align-self:start}
+.rel-top .rel-type{margin-top:-.6rem}
+.rel-top .rel-type b{font-size:8.8rem;line-height:.86;margin-left:-.4rem}
+@media (max-width:1000px){.rel-top .rel-type b{font-size:5.6rem}}
