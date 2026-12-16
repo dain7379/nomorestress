@@ -826,3 +826,12 @@
 .rel-top .rel-type{margin-top:-.6rem}
 .rel-top .rel-type b{font-size:8.8rem;line-height:.86;margin-left:-.4rem}
 @media (max-width:1000px){.rel-top .rel-type b{font-size:5.6rem}}
+.area-head span:first-child{font-size:3rem;line-height:1.2;margin-bottom:.6rem}   /* ○○님은 : 작게 */
+.area-head span:last-child{font-size:5.2rem;line-height:1.15}                       /* 주로 ○○ 고민이 있으시네요 : 크게 */
+@media (max-width:1000px){.area-head span:first-child{font-size:2.2rem}.area-head span:last-child{font-size:3.4rem}}
+.area-head span:first-child{font-size:3rem;line-height:1.3}    /* ○○님은 : 작게 */
+.area-head span:last-child{font-size:5.4rem;line-height:1.2}   /* 주로 ○○ 고민이 있으시네요 : 크게 */
+@media (max-width:1000px){.area-head span:first-child{font-size:2.2rem}.area-head span:last-child{font-size:3.4rem}}
+.sec-title{font-size:2.8rem;gap:1.4rem;margin-bottom:3.6rem}   /* 파트 제목 더 작게 */
+.sec-title .sec-no{width:4rem;height:4rem;font-size:1.5rem}
+@media (max-width:1000px){.sec-title{font-size:2.2rem}.sec-title .sec-no{width:3.4rem;height:3.4rem;font-size:1.3rem}}
