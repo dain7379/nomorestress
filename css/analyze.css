@@ -8,8 +8,8 @@
 body[data-page="analyze"]{overflow:hidden}
 #analyze{position:fixed;top:var(--nav-h);left:0;right:0;bottom:0;z-index:44;overflow-y:auto;overflow-x:hidden;background:#F2F0E8;color:var(--ink);font-family:var(--pre);
   scrollbar-width:thin;scrollbar-color:var(--ink) transparent;
-  --an-lav:#ACA0CC; --an-lav-soft:#E4DFF0; --an-opt:#EEEEEE; --an-opt-line:#B9B5C0; --an-dot:#A39DB5;
-  --an-col-l:21.5rem; --an-col-r:114rem; --an-card-w:56.5rem; --an-head:6.8rem}
+  --an-lav:#ACA0CC; --an-lav-soft:#E4DFF0; --an-opt:#FFFFFF; --an-opt-line:#B9B5C0; --an-dot:#A39DB5;
+  --an-col-l:21rem; --an-col-r:111.6rem; --an-card-w:59.4rem; --an-head:5.4rem}   /* 좌우 여백 21rem 대칭 · 클립보드 폭 59.4rem (원본 594px) */
 #analyze *,#analyze *::before,#analyze *::after{box-sizing:border-box}
 #analyze button{font-family:inherit;color:inherit;cursor:pointer}
 #analyze :focus-visible{outline:2px solid var(--ink);outline-offset:3px}
@@ -41,20 +41,25 @@ body[data-page="analyze"]{overflow:hidden}
 
 /* ---------- 질문 카드 ---------- */
 #analyze .an-flow{position:relative;z-index:2}
-#analyze .step{position:absolute;width:var(--an-card-w);transition:opacity .55s var(--ease),transform .55s var(--ease)}
+/* 클립보드 : 이미지 한 장을 9칸으로 나눠 위(집게 · 별) · 아래(별 · 접힌 종이)는 그대로, 가운데만 세로로 늘려요
+   원본 594×974px · 나누는 선 위 228 / 좌우 40 / 아래 138 (px) — 폭이 594px 일 때 1px = 0.1rem */
+#analyze .step{position:absolute;width:var(--an-card-w);transition:opacity .55s var(--ease),transform .55s var(--ease);
+  border-style:solid;border-width:22.8rem 4rem 13.8rem;border-image:url("../assets/images/analyze/clipboard.webp") 228 40 138 40 fill / 22.8rem 4rem 13.8rem stretch;
+  padding:0 2.4rem;margin-top:0;filter:drop-shadow(0 1.6rem 2.4rem rgba(57,51,68,.12))}
+#analyze .step-head{margin-top:1.9rem}   /* 내용은 집게 · 별 아래(위에서 24.7rem)부터 */
 #analyze .step.side-l{left:var(--an-col-l)}
 #analyze .step.side-r{left:var(--an-col-r)}
 #analyze .step.pending{opacity:0;transform:translateY(3rem);pointer-events:none}
-#analyze .step-head{display:flex;align-items:center;gap:1.8rem;height:var(--an-head);margin-bottom:2.9rem}
+#analyze .step-head{display:flex;align-items:center;gap:1.4rem;height:var(--an-head);margin-bottom:3.4rem}
 #analyze .num{flex:none;width:var(--an-head);height:var(--an-head);border-radius:50%;background:var(--ink);color:var(--white);display:grid;place-items:center;font-family:var(--ok);font-weight:700;font-size:2.4rem;letter-spacing:.04em;padding-top:.2rem}
 #analyze .en{font-family:var(--ok);font-weight:700;font-size:3rem;line-height:1;letter-spacing:.06em;white-space:nowrap}
-#analyze .card{position:relative;background:var(--white);border:1.5px solid var(--ink);border-radius:2rem;padding:4.2rem 4.8rem 4.4rem;display:flex;flex-direction:column;max-height:calc(100vh - var(--nav-h) - 13rem)}
+#analyze .card{position:relative;display:flex;flex-direction:column;max-height:calc(100vh - var(--nav-h) - 45rem)}   /* 종이 위에 바로 (테두리 없음) · 화면보다 길면 선택지만 스크롤 */
 #analyze .card h2{font-size:3.2rem;font-weight:600;line-height:1.3;letter-spacing:-.02em;word-break:keep-all}
 #analyze .card .sub{margin-top:.8rem;font-size:max(12px,2.1rem);color:var(--muted);line-height:1.45;word-break:keep-all}
 
 /* 선택지 : 왼쪽 카드 = 라벤더, 오른쪽 카드 = 연두 */
-#analyze .opts{margin:3rem -1rem 0;padding:.2rem 1rem .4rem;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:1.2rem;scrollbar-width:thin;scrollbar-color:var(--an-lav) transparent;overscroll-behavior:contain}
-#analyze .opt{flex:none;min-height:5.6rem;width:100%;text-align:left;padding:1.2rem 2.4rem;border:1px solid var(--an-opt-line);border-radius:1.2rem;background:var(--an-opt);font-size:max(13px,2.1rem);font-weight:500;line-height:1.35;word-break:keep-all;transition:background .2s,border-color .2s,color .2s,transform .15s}
+#analyze .opts{margin:2.6rem -1rem 0;padding:.2rem 1rem .4rem;flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:.9rem;scrollbar-width:thin;scrollbar-color:var(--an-lav) transparent;overscroll-behavior:contain}
+#analyze .opt{flex:none;min-height:4.6rem;width:100%;text-align:left;padding:1.2rem 2.4rem;border:1px solid var(--an-opt-line);border-radius:1.2rem;background:var(--an-opt);font-size:max(13px,2.1rem);font-weight:500;line-height:1.35;word-break:keep-all;transition:background .2s,border-color .2s,color .2s,transform .15s}
 #analyze .opt:hover{border-color:var(--ink);background:var(--white)}
 #analyze .opt:active{transform:scale(.99)}
 #analyze .opt[aria-pressed=true]{border-color:var(--ink)}
@@ -117,11 +122,15 @@ body[data-page="analyze"]{overflow:hidden}
   #analyze .an-hero-sub{margin-top:2rem;font-size:15px}
   #analyze .reset-link{font-size:13px}
   #analyze .step,#analyze .final{position:relative;left:auto!important;right:auto;top:auto!important;width:auto;margin-top:12rem}
+  /* 모바일 클립보드 : 폭에 맞춰 같은 비율로 (cqw = 목록 폭의 1%) */
+  #analyze .an-flow{container-type:inline-size}
+  #analyze .step{border-width:calc(228 / 594 * 100cqw) calc(40 / 594 * 100cqw) calc(138 / 594 * 100cqw);border-image-width:calc(228 / 594 * 100cqw) calc(40 / 594 * 100cqw) calc(138 / 594 * 100cqw);padding:0 calc(24 / 594 * 100cqw)}
+  #analyze .step-head{margin-top:calc(19 / 594 * 100cqw)}
   #analyze .an-flow > :first-child{margin-top:4rem}
   #analyze .step-head{gap:1.2rem;margin-bottom:1.6rem}
   #analyze .num{font-size:1.7rem}
   #analyze .en{font-size:2.2rem}
-  #analyze .card{padding:2.8rem 2.4rem;max-height:none;border-radius:1.6rem}
+  #analyze .card{max-height:none}
   #analyze .card h2{font-size:2.3rem}
   #analyze .card .sub{font-size:14px}
   #analyze .opts,#analyze .zone-list{margin-top:2.2rem;gap:1rem;overflow:visible}

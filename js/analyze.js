@@ -171,11 +171,13 @@ const COMFORT = {
 
 /* ===== 화면 배치 (데스크톱, rem 단위 · 1920px 에서 1rem = 10px) ===== */
 const LAYOUT = {
-  firstTop: 24,      // 01 질문 머리(번호) 위치 (히어로 왼쪽 옆)
-  stepGap: 47,       // 다음 질문까지 세로 간격 (왼쪽 · 오른쪽 번갈아)
+  firstTop: 14.5,    // 01 클립보드 위쪽 끝 위치 (히어로 왼쪽 옆)
+  stepGap: 53,       // 다음 클립보드까지 세로 간격 (왼쪽 · 오른쪽 번갈아)
+  lineY: 12,         // 선이 클립보드에 닿는 높이 (클립보드 위쪽 끝에서)
+  colGap: 4,         // 같은 열 클립보드 사이 최소 간격
   finalTop: 388,     // 마지막 '리셋 시작' 문구 위치 (배경의 길 위)
   pageEnd: 464,      // 마지막까지 보이면 페이지 높이 (배경 이미지 높이 - 푸터)
-  gutterL: 84, gutterR: 108, bendL: 92, bendR: 100,   // 선이 꺾여 내려가는 x 위치
+  gutterL: 86, gutterR: 106, bendL: 94, bendR: 98,    // 선이 꺾여 내려가는 x 위치 (두 열 사이 통로)
   speed: 1.25        // 캐릭터 걷는 속도 (px / ms)
 };
 // 선을 따라 걷는 캐릭터 (질문을 넘길 때마다 차례로)
@@ -358,10 +360,21 @@ function bindScale(el, st){
 function markCurrent(){ resetTop.classList.toggle("on", Object.keys(answers).length > 0); }
 
 /* --- 배치 : 데스크톱은 지그재그 절대 위치, 모바일은 한 줄 --- */
+// 기본은 firstTop + i × stepGap. 같은 열의 바로 위 클립보드가 길면 그 아래로 colGap 만큼 띄워서 겹치지 않게 내려요
 function place(el){
   if (isMobile()) { el.style.top = ""; return; }
-  const i = +el.dataset.i;
-  el.style.top = (STEPS[i].type === "final" ? LAYOUT.finalTop : LAYOUT.firstTop + i * LAYOUT.stepGap) + "rem";
+  const i = +el.dataset.i, r = rem();
+  const bottomOf = n => n ? n.offsetTop + n.offsetHeight : 0;
+  if (STEPS[i].type === "final"){
+    const last = stepNode(i - 1);
+    el.style.top = Math.max(LAYOUT.finalTop * r, bottomOf(last) + 10 * r) + "px";
+    return;
+  }
+  let top = (LAYOUT.firstTop + i * LAYOUT.stepGap) * r;
+  const sameCol = stepNode(i - 2), prev = stepNode(i - 1);
+  if (sameCol) top = Math.max(top, bottomOf(sameCol) + LAYOUT.colGap * r);
+  if (prev) top = Math.max(top, prev.offsetTop + LAYOUT.stepGap * r * 0.6);
+  el.style.top = top + "px";
 }
 function fitPage(){
   if (isMobile()) { page.style.minHeight = ""; return; }
@@ -386,22 +399,22 @@ function rounded(pts, rad){
 function pathFor(i){
   const A = stepNode(i), B = stepNode(i + 1), r = rem();
   if (!A || !B) return null;
+  const a = box(A), b = box(B);
   if (isMobile()){
-    const card = box(A.querySelector(".card")), nb = box(B.querySelector(".num, h2"));
-    const x = B.classList.contains("final") ? nb.cx : box(B.querySelector(".num")).cx;
-    return `M${x} ${card.b + 1.6*r} L${x} ${(B.classList.contains("final") ? nb.t : nb.t) - 1.6*r}`;
+    const x = b.cx;
+    return `M${x} ${a.b + 1*r} L${x} ${b.t - 1*r}`;
   }
-  const aNum = box(A.querySelector(".num")), aEn = box(A.querySelector(".en")), y0 = aNum.cy;
-  const left = A.classList.contains("side-l");
-  const sx = left ? aEn.r + 2.2*r : aNum.l - 2.2*r;
+  // 클립보드 옆면(위에서 lineY)에서 나와 → 두 열 사이 통로에서 꺾여 내려가 → 다음 클립보드 옆면으로
+  const left = A.classList.contains("side-l"), y0 = a.t + LAYOUT.lineY*r;
+  const sx = left ? a.r + 1.2*r : a.l - 1.2*r;
   if (B.classList.contains("final")){
     const t = box(B.querySelector("h2")), gx = 96*r;
     return rounded([[sx,y0],[gx,y0],[gx,t.t - 3*r]], 3*r);
   }
-  const bNum = box(B.querySelector(".num")), bEn = box(B.querySelector(".en")), y1 = bNum.cy;
+  const y1 = b.t + LAYOUT.lineY*r;
   const pts = left
-    ? [[sx,y0],[LAYOUT.gutterL*r,y0],[LAYOUT.bendL*r,y1],[bNum.l - 6.4*r,y1]]    // 캐릭터가 번호 · 라벨을 가리지 않게 캐릭터 폭만큼 띄워서 멈춰요
-    : [[sx,y0],[LAYOUT.gutterR*r,y0],[LAYOUT.bendR*r,y1],[bEn.r + 6.4*r,y1]];
+    ? [[sx,y0],[LAYOUT.gutterL*r,y0],[LAYOUT.bendL*r,y1],[b.l - 5.4*r,y1]]    // 캐릭터가 클립보드를 가리지 않게 캐릭터 폭만큼 띄워서 멈춰요
+    : [[sx,y0],[LAYOUT.gutterR*r,y0],[LAYOUT.bendR*r,y1],[b.r + 5.4*r,y1]];
   return rounded(pts, 3*r);
 }
 function lineEl(i){ return svg.querySelector(`[data-line="${i}"]`); }
@@ -488,7 +501,7 @@ async function advance(i){
     if (!reduced()) await wait(120);
     if (token !== runToken) return;
     el.classList.remove("pending");
-    scrollCenter(centerOf(el));
+    snap.hold(1000); scroller.scrollTo({ top: scroller.scrollHeight - scroller.clientHeight, behavior: reduced() ? "auto" : "smooth" });   // 마지막은 페이지 맨 아래로
     return;
   }
   // 선이 끝나는 곳(다음 질문 머리)이 화면에 안 보이면 그만큼만 아래로 — 위로는 절대 움직이지 않아요
@@ -634,7 +647,8 @@ $("#anName").textContent = (typeof USER !== "undefined" && USER.name) || "회원
 /* --- 질문별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 질문 하나가 화면 가운데에 붙어요 --- */
 const snap = SoftSnap({
   el: scroller,
-  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
+  // 질문은 화면 가운데에, 마지막 '리셋 시작'은 페이지 맨 아래(제목 · 버튼 · 길 그림 · 푸터가 한 화면에)
+  points: () => [0, ...[...flow.children].filter(el => !el.classList.contains("pending") && !el.classList.contains("final")).map(el => centerOf(el) - scroller.clientHeight / 2), scroller.scrollHeight - scroller.clientHeight],
   busy: () => !!document.querySelector(".an-walker.walking")
 });
 { const orig = scrollCenter; scrollCenter = (y, behavior) => { snap.hold(1000); orig(y, behavior); }; }
