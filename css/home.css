@@ -20,28 +20,83 @@ body[data-page="home"]{overflow:hidden}
 .sound .w{display:none}
 @keyframes soundPulse{50%{box-shadow:0 0 0 0.6rem rgba(190,240,95,.55)}}
 .skip:hover{color:var(--ink);background:rgba(255,255,255,.6)}
-.title{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:8.6rem 0 2rem}
-.t-head{display:flex;flex-direction:column;align-items:center;font-family:var(--ok);font-weight:700;text-align:center;color:var(--ink);line-height:.86}
-.t-head span{display:block;white-space:nowrap}
-.t-1{font-size:7.4rem;letter-spacing:0.04em;margin-right:-0.04em}
-.t-2{font-size:11.4rem;letter-spacing:0.02em;margin-right:-0.02em;margin-top:.6rem}
-.start{margin-top:3.4rem;min-width:17.3rem;height:6.3rem;padding:0 3.4rem;border-radius:0.8rem;background:var(--ink);color:var(--bg);font-size:3.4rem;font-weight:700;letter-spacing:.04em;transition:transform .3s var(--spring),background .2s}
-.start:hover{transform:translateY(-0.3rem) scale(1.03);background:#2A2533}
-.t-art{position:relative;margin-top:1.6rem}
-.t-art::after{content:"";position:absolute;left:12%;right:12%;bottom:-1.6rem;height:4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.18),rgba(57,51,68,0));z-index:-1}
-.t-chars{display:block;width:139rem;max-width:94vw;height:auto;max-height:calc(100vh - var(--nav-h) - 37rem);object-fit:contain}
-/* 타이틀 페이드 인 */
-.title>*{opacity:0;transform:translateY(2rem);transition:opacity .9s var(--ease),transform .9s var(--ease)}
-.title.show>*{opacity:1;transform:none}
-.title.show>:nth-child(2){transition-delay:.2s}
-.title.show>:nth-child(3){transition-delay:.4s}
+/* =========================================================
+   TITLE : 배경 · NO MORE STRESS 로고 · 검정 구름 · START
+   .t-stage 는 시안(2697×1519) 비율 그대로 화면을 꽉 채우는 틀이라
+   안에 % 로 놓은 로고·버튼이 배경 그림과 항상 같은 자리에 와요
+   ========================================================= */
+.title{position:absolute;inset:0;overflow:hidden;container-type:size;background:#9DB8FA}
+.t-shake{position:absolute;inset:0}
+.t-stage{position:absolute;left:50%;top:50%;translate:-50% -50%;width:max(100cqw,calc(100cqh * 2697 / 1519));aspect-ratio:2697/1519}
+.t-bg{display:block;width:100%;height:100%;object-fit:cover;transform-origin:50% 60%}
+.t-ui{z-index:2}
+/* 로고 묶음 = 구름 위끝 ~ 로고 아래끝 (시안 x 666 · y 125 · 폭 1254) */
+.t-mark{position:absolute;left:24.69%;top:8.23%;width:46.5%;aspect-ratio:1254/730;margin:0}
+.t-mark img{position:absolute;display:block;height:auto;user-select:none;-webkit-user-drag:none}
+.t-logo{left:0;top:21.51%;width:100%;z-index:2;transform-origin:50% 60%}
+.t-cloud,.t-paws{left:51.99%;top:0;width:25.84%;transform-origin:50% 100%}
+.t-cloud{z-index:1}
+.t-paws{z-index:3}                 /* 앞발만 로고 위에 걸쳐요 */
+.start{position:absolute;left:42.57%;top:59.12%;width:11.09%;padding:0;background:none;border-radius:1.2rem;transition:transform .3s var(--spring),filter .2s}
+.start img{display:block;width:100%;height:auto;pointer-events:none}
+.start:hover{transform:translateY(-.4rem) scale(1.05);filter:drop-shadow(0 .8rem 1.6rem rgba(57,51,68,.28))}
+.start:active{transform:scale(.95);transition-duration:.08s}
+.start:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+.start:disabled{cursor:default}
+.t-fx{position:absolute;inset:0;z-index:4;pointer-events:none}
+.t-fx>*{position:absolute;left:0;top:0;pointer-events:none;will-change:transform,opacity}
+.t-puff{border-radius:50%;background:radial-gradient(circle at 38% 34%,#6E6872 0%,#4A4550 45%,#2F2B33 100%);box-shadow:inset -.6rem -.8rem 1.6rem rgba(0,0,0,.25)}
+.t-spark{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.t-ring{border-radius:50%;border:1.2rem solid var(--lime);box-sizing:border-box}
+.t-line{height:.9rem;border-radius:1rem;background:#fff;transform-origin:0 50%}
+.t-flash{position:absolute;inset:0;z-index:6;background:#fff;opacity:0;pointer-events:none}
+.t-out{position:absolute;inset:0;z-index:7;background:var(--bg);opacity:0;pointer-events:none;transition:opacity .35s var(--ease)}
+.title.leaving .t-out{opacity:1}
+
+/* ---------- 등장 : 배경 줌아웃 → 로고 쾅 → 구름 빼꼼 → 앞발 탁 → START 톡 ---------- */
+.t-bg,.t-logo,.t-cloud,.t-paws,.start{opacity:0}
+.title.show .t-bg{animation:tBg 1.5s var(--ease) both}
+.title.show .t-logo{animation:tSlam .72s cubic-bezier(.5,0,.2,1) .4s both}
+.title.show .t-cloud{animation:tPeek .62s var(--spring) 1.3s both,tBreath 2.6s ease-in-out 2.2s infinite}
+.title.show .t-paws{animation:tPaw .42s var(--spring) 1.62s both}
+.title.show .start{animation:tPop .6s var(--spring) 1.95s both}
+.title.show .start img{animation:tPulse 2.4s ease-in-out 3s infinite}
+.title.grab .t-logo{animation:tGrab .4s var(--ease) both;opacity:1}
+@keyframes tBg{from{opacity:0;transform:scale(1.14);filter:blur(8px)}40%{opacity:1}to{opacity:1;transform:none;filter:none}}
+@keyframes tSlam{
+  0%{opacity:0;transform:scale(3.4) rotate(-14deg);filter:blur(14px)}
+  55%{opacity:1;transform:scale(.86) rotate(2deg);filter:blur(0)}
+  70%{opacity:1;transform:scale(1.1,.9) rotate(-1deg)}
+  84%{opacity:1;transform:scale(.97,1.04)}
+  100%{opacity:1;transform:none}}
+@keyframes tPeek{from{opacity:0;transform:translateY(62%) scale(.7)}30%{opacity:1}to{opacity:1;transform:none}}
+@keyframes tBreath{50%{transform:scale(1.03,.97)}}
+@keyframes tPaw{from{opacity:0;transform:translateY(-38%) scale(1.2)}to{opacity:1;transform:none}}
+@keyframes tGrab{0%{transform:none}30%{transform:translateY(1.4%) scale(1.01,.97)}100%{transform:none}}
+@keyframes tPop{from{opacity:0;transform:scale(.2) rotate(-10deg)}to{opacity:1;transform:none}}
+@keyframes tPulse{0%,70%,100%{transform:none}80%{transform:scale(1.07) rotate(-2deg)}90%{transform:scale(.98) rotate(1deg)}}
+@keyframes tShake{
+  0%,100%{transform:none}10%{transform:translate(-1.4rem,.9rem) rotate(-.4deg)}20%{transform:translate(1.2rem,-1rem) rotate(.4deg)}
+  32%{transform:translate(-.9rem,-.6rem)}44%{transform:translate(.8rem,.7rem)}58%{transform:translate(-.5rem,.3rem)}72%{transform:translate(.3rem,-.2rem)}86%{transform:translate(-.1rem,.1rem)}}
+.title.shake .t-shake{animation:tShake .5s linear both}
+.title.shake-big .t-shake{animation:tShake .62s linear both}
+.title.go .start img,.title.go .t-cloud{animation:none}
+.title.go .t-cloud{opacity:1}
+.title.go .start{opacity:1}
+
+@media (prefers-reduced-motion:reduce){
+  .title.show .t-bg,.title.show .t-logo,.title.show .t-cloud,.title.show .t-paws,.title.show .start{animation:none;opacity:1}
+  .title.show .start img{animation:none}
+}
 
 /* ---------- RESPONSIVE ---------- */
 @media (max-width:1000px){
   .skip{left:2.4rem;bottom:4rem}
   .sound{right:2.4rem;bottom:4rem}
-  .t-1{font-size:5.6rem}
-  .t-2{font-size:8.6rem;margin-top:.6rem}
-  .t-chars{max-width:96vw}
-  .t-chars{max-height:calc(100vh - var(--nav-h) - 40rem)}
+}
+/* 세로 화면: 배경은 가운데를 꽉 채우고, 로고·START 는 화면 폭 기준으로 가운데 */
+@media (max-aspect-ratio:1/1){
+  .t-ui{left:0;top:0;translate:none;width:100cqw;height:100cqh;aspect-ratio:auto}
+  .t-mark{left:6cqw;width:88cqw;top:calc(50cqh - 88cqw * 730 / 1254 * .72)}
+  .start{left:50%;width:42cqw;translate:-50% 0;top:calc(50cqh + 88cqw * 730 / 1254 * .38)}
 }
