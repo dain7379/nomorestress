@@ -32,7 +32,7 @@ var CATEGORIES = [
     { name: '슬랑이 왁뿌',     href: 'game/game-slangi.html',     img: 'sensory-03', desc: '바삭하게 부서지는 소리에 귀 기울이는 활동' },
     { name: '동물 쓰다듬기',   href: 'game/game-pet.html',        img: 'sensory-04', desc: '부드러운 털을 쓰다듬으며 마음을 진정시키는 활동' },
     { name: '팝잇',            href: 'game/game-popit.html',      img: 'sensory-05', desc: '하나씩 눌러 터뜨리며 리듬에 집중하는 활동' },
-    { name: '종이접기 + ASMR', href: 'game/game-origami.html',    img: 'sensory-06', desc: '종이 소리를 들으며 차분히 접어 보는 활동' }
+    { name: '종이접기', href: 'game/game-origami.html',    img: 'sensory-06', desc: '종이 소리를 들으며 차분히 접어 보는 활동' }
   ]},
   { id: 'ENJOY', no: '03', ko: '즐겁게 기분 전환', color: '#6E9A1E', char: 'dopi', games: [
     { name: '음식 먹기',          href: 'game/game-eat.html',     img: 'enjoy-01', desc: '먹고 싶은 메뉴를 골라 즐기며 기분을 바꾸는 활동' },
