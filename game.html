@@ -71,7 +71,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gcard.opening .gglow{opacity:1;animation:gGlowOut 1.1s ease-out .2s forwards}
 @keyframes gGlowOut{to{opacity:0;transform:scale(1.1)}}
 .gcard.revealed .gname{animation:gName .6s cubic-bezier(.2,.9,.3,1.4)}
-@keyframes gName{from{opacity:0;transform:translateY(.8rem) scale(.9)}}
+@keyframes gName{from{opacity:0;transform:rotate(-4.8deg) translateY(.8rem) scale(.9)}}
 
 /* 히든 게임 오픈 안내 창 */
 .hmodal{position:fixed;inset:0;z-index:70;display:grid;place-items:center;padding:20px;background:rgba(36,30,46,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:hFade .3s ease both}
@@ -95,12 +95,19 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* 왼쪽 : 제목 + 3×2 썸네일 */
 .gcat-title{font-family:var(--ok);font-weight:700;font-size:6.6rem;line-height:1;letter-spacing:.01em;margin:1.4rem 0 3rem}
 .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4.8rem;row-gap:5.4rem}
-.gcard{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.msel{display:none}   /* 모바일 전용 (아래 @media) */
+.gcard{position:relative;display:block;padding-top:3.4rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gthumb{display:block;padding:1rem;border-radius:2rem;background:var(--white);box-shadow:0 0 0 2px transparent;transition:box-shadow .25s,transform .3s var(--ease)}
 .gthumb img{display:block;width:100%;height:auto;aspect-ratio:5/3;object-fit:cover;border-radius:1.2rem;transition:transform .45s var(--ease)}
 .gthumb{overflow:hidden}
-.gname{display:block;margin-top:3rem;font-family:var(--ok);font-weight:700;font-size:4rem;white-space:nowrap;line-height:1.1;letter-spacing:.02em;transition:opacity .2s}
+/* 게임 이름 = 썸네일 왼쪽 위에 붙인 마스킹 테이프 이미지 (선택하면 검정 테이프 + 연두 글씨)
+   테이프 그림: assets/images/games/tape-light.png · tape-dark.png (그림 자체가 4.8° 기울어져 있어서 글자도 같은 각도로 기울여요) */
+.gname{position:absolute;z-index:3;left:-3rem;top:-.6rem;width:60%;aspect-ratio:260/87;display:flex;align-items:center;justify-content:center;padding:0 2.6rem .3rem 3rem;
+  font-family:var(--ok);font-weight:700;font-size:3.7rem;white-space:nowrap;line-height:1;letter-spacing:.04em;color:var(--ink);
+  transform:rotate(-4.8deg);transition:color .2s}
+.gname::before{content:"";position:absolute;inset:0;z-index:-1;transform:rotate(4.8deg);background:url("assets/images/games/tape-light.png") center/100% 100% no-repeat}
+.gcard.on .gname{color:var(--lime)}
+.gcard.on .gname::before{background-image:url("assets/images/games/tape-dark.png")}
+body::after{content:url("assets/images/games/tape-dark.png");position:absolute;width:0;height:0;overflow:hidden;opacity:0;pointer-events:none}   /* 검정 테이프 미리 불러오기 (선택할 때 깜빡이지 않게) */
 .gcard:hover .gthumb{transform:translateY(-.4rem)}
 .gcard:hover .gthumb img{transform:scale(1.04)}
 .gcard.on .gthumb{box-shadow:0 0 0 .5rem var(--ink)}
@@ -131,8 +138,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gp-go:active{transform:scale(.985)}
 .gp-go[aria-disabled="true"]{background:#E2DFE6;color:#8B8693;border-color:#CFCBD3;pointer-events:none}
 .gp-go.is-locked[aria-disabled="true"]{background:#D9D7DD;color:var(--ink);border-color:var(--ink)}
-.gpanel .fade{transition:opacity .2s}
-.gpanel.swap .fade{opacity:0}
+.gpanel .fade{transition:opacity .18s ease}
+.gpanel.swap .fade{opacity:0;transition-duration:.12s}   /* 빨리 사라지고 → 다 바뀐 뒤 → 나타나요 (겹쳐 보이지 않게) */
 
 /* 스크롤 안내 (마지막 유형에서는 숨김) */
 .ghint{position:absolute;left:0;right:0;bottom:2.2rem;display:flex;flex-direction:column;align-items:center;gap:.6rem;font-family:var(--pre);font-size:max(12px,1.5rem);font-weight:500;color:#7E7886;letter-spacing:-.01em;pointer-events:none}
@@ -147,7 +154,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;animation:none!important}}
 /* 세로가 아주 짧은 화면: 한 화면에 다 안 들어가면 스냅을 느슨하게 */
 
-/* ── 태블릿 · 모바일 : 오른쪽 패널 대신 제목 아래 '선택한 게임' 줄 — 썸네일을 누르면 고르고, 시작하기로 게임에 들어가요 ── */
+/* ── 태블릿 · 모바일 : 패널 없이 목록만, 누르면 바로 게임으로 ── */
 @media (max-width:1023px){
   html{font-size:clamp(7px,calc(100vw / 54),10px)}
   .nav{padding:0 2.4rem;grid-template-columns:auto 1fr auto;gap:1rem}
@@ -155,35 +162,22 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .gnb a{width:auto;height:3.6rem;font-size:1.4rem;padding:0 1rem}
   .login{font-size:0;gap:0}
   .logo{font-size:1.5rem}
-  /* 모바일: 유형 하나가 한 화면(사파리 아래 막대를 뺀 높이)을 꽉 채워요 — 제목 → 선택한 게임 → 게임 6개 */
-  .gcat{min-height:calc(100vh - var(--nav-h));display:block;padding:2.6rem 2.4rem 5.4rem}
-  @supports (height:100svh){.gcat{min-height:calc(100svh - var(--nav-h))}}
+  .gcat{min-height:0;display:block;padding:5rem 2.4rem 9rem}
   .gcat-inner{grid-template-columns:1fr}
   .gpanel,.gpanel-slot{display:none}
-  .gcard.on .gthumb{box-shadow:0 0 0 .4rem var(--ink)}
-  .gcat-title{font-size:4.4rem;margin:0 0 1.6rem}
-  /* 선택한 게임 : 이름 · 한 줄 설명 · 시작하기 */
-  .msel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.6rem;margin:0 0 2rem;padding:1.2rem 1.2rem 1.2rem 2rem;background:var(--white);border:1px solid var(--ink);border-radius:1.6rem}
-  .msel-txt{display:flex;flex-direction:column;gap:.4rem;min-width:0}
-  .msel-name{font-family:var(--ok);font-weight:700;font-size:2.6rem;line-height:1.15;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .msel-desc{font-size:13px;line-height:1.4;color:#6F6A77;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .msel-go{flex:none;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 1.8rem;border:1.5px solid var(--ink);border-radius:1.2rem;background:var(--lime);color:var(--ink);font-family:var(--ok);font-weight:700;font-size:2.2rem;letter-spacing:.04em;white-space:nowrap}
-  .msel-go:active,.msel-go.is-pressed{background:var(--ink);color:var(--lime)}
-  .msel-go[aria-disabled="true"]{background:#E2DFE6;color:#8B8693;border-color:#CFCBD3}
-  .ggrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.6rem;row-gap:1.8rem}
+  .gcard.on .gthumb{box-shadow:none}
+  .gcat-title{font-size:5rem;margin:0 0 2.4rem}
+  .ggrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.6rem;row-gap:2.6rem}
   .gthumb{padding:.6rem;border-radius:1.4rem}.gthumb img{border-radius:.9rem}
-  .gname{margin-top:.8rem;font-size:2.5rem}
-  .ghint{bottom:1.4rem;font-size:12px}
+  .gcard{padding-top:2.4rem}
+  .gname{left:-1rem;top:-.4rem;width:68%;font-size:2.2rem;padding:0 1.6rem .2rem 2rem}
+  .gcard.on .gname{color:var(--ink)}
+  .gcard.on .gname::before{background-image:url("assets/images/games/tape-light.png")}
+  .ghint{bottom:3rem;font-size:13px}
 }
 </style>
-<script src="js/snap.js?v=20261217b"></script>   <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->
-<script src="js/nav-slide.js?v=20261218b"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="SUNPLEWE">
+<script src="js/snap.js?v=20261214m"></script>   <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->
+<script src="js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 </head>
 <body>
 <header class="nav">
@@ -245,7 +239,7 @@ const CATEGORIES = [
     { name: "슬랑이 왁뿌",    href: "game/game-slangi.html", img: "sensory-03", shot: "shot-sensory-03", desc: "바삭하게 부서지는 소리에 귀 기울이는 활동", detail: "누를 때마다 들리는 바삭한 소리와 손끝의 변화에 집중합니다. 청각과 촉각을 함께 자극해 지금 이 순간의 감각에 머무르도록 돕습니다.", source: "관련 연구 · Poerio et al. (2018), PLOS ONE" },
     { name: "동물 쓰다듬기",  href: "game/game-pet.html", img: "sensory-04", shot: "shot-sensory-04", desc: "부드러운 털을 쓰다듬으며 마음을 진정시키는 활동", detail: "부드러운 털을 쓰다듬으며 촉각적 안정감과 교감을 느낍니다. 실제 동물 교감 연구에서는 옥시토신 증가와 코르티솔 감소가 보고되었습니다.", source: "관련 연구 · 인간–개 상호작용 체계적 문헌고찰 (2022)" },
     { name: "팝잇",           href: "game/game-popit.html", img: "sensory-05", shot: "shot-sensory-05", desc: "하나씩 눌러 터뜨리며 리듬에 집중하는 활동", detail: "버튼을 하나씩 누르며 손끝의 압력과 터지는 소리에 집중합니다. 단순한 반복 자극이 주의를 한 동작에 머물게 해 긴장 전환을 돕습니다.", source: "관련 연구 · Poerio et al. (2018), PLOS ONE" },
-    { name: "종이접기 + ASMR", href: "game/game-origami.html", img: "sensory-06", shot: "shot-sensory-06", desc: "종이 소리를 들으며 차분히 접어 보는 활동", detail: "정해진 순서대로 접으며 손끝 움직임과 바스락 소리에 집중합니다. 차분한 소근육 활동은 불안한 생각에서 잠시 벗어나도록 돕습니다.", source: "관련 연구 · 종이접기와 불안 감소 연구" }
+    { name: "종이접기", href: "game/game-origami.html", img: "sensory-06", shot: "shot-sensory-06", desc: "종이 소리를 들으며 차분히 접어 보는 활동", detail: "정해진 순서대로 접으며 손끝 움직임과 바스락 소리에 집중합니다. 차분한 소근육 활동은 불안한 생각에서 잠시 벗어나도록 돕습니다.", source: "관련 연구 · 종이접기와 불안 감소 연구" }
   ]},
   { id: "ENJOY", no: "03", ko: "즐겁게 기분 전환", color: "#6E9A1E", char: "dopi", games: [
     { name: "음식 먹기",          href: "game/game-eat.html", img: "enjoy-01", shot: "shot-enjoy-01", desc: "먹고 싶은 메뉴를 골라 즐기며 기분을 바꾸는 활동", detail: "음식의 색과 향, 맛, 식감을 천천히 느끼며 감각에 집중합니다. 마음챙김 식사는 습관적인 행동에서 벗어나 현재에 머무르도록 돕습니다.", source: "관련 연구 · 마음챙김 식사(Mindful Eating) 연구" },
@@ -267,7 +261,7 @@ const CATEGORIES = [
   { id: "HIDDEN", no: "05", ko: "히든 게임", color: "#3A3345", char: "stress", hidden: true, games: [
     { name: "코털뽑기", href: "game/game-nosehair.html", img: "hidden-01", lockImg: "hidden-01-lock", shot: "shot-hidden-01", desc: "콧속 숨어있는 코털을 찾아\n하나씩 뽑아내는 활동", detail: "마우스, 손가락으로 코털을 집고 시원하게 당겨보세요.\n하나 둘 뽑아낼수록 깔끔해집니다!" },
     { name: "압출하기", href: "game/game-pimple.html", img: "hidden-02", lockImg: "hidden-02-lock", shot: "shot-hidden-02", desc: "피부 위에 오돌토돌 올라온\n여드름과 블랙헤드를\n하나씩 제거해 보세요!", detail: "작은 압출부터 시원한 피지 제거까지,\n쾌감있는 압출하기를 즐겨보세요." },
-    { name: "귀파기", href: "game/game-ear.html", img: "hidden-03", lockImg: "hidden-03-lock", shot: "shot-hidden-03", desc: "귓속 깊숙이 숨어있는 귀지를 찾아\n조심스럽게 제거해 보세요!", detail: "작은 귀지부터 커다란 덩어리까지,\n귓속을 깨끗하게 정리하고 개운함을 느껴보세요." }
+    { name: "귀파기", href: "", img: "hidden-03", lockImg: "hidden-03-lock", desc: "귓속 깊숙이 숨어있는 귀지를 찾아\n조심스럽게 제거해 보세요!", detail: "작은 귀지부터 커다란 덩어리까지,\n귓속을 깨끗하게 정리하고 개운함을 느껴보세요." }
   ]}
 ];
 /* 히든 게임 잠금 화면 문구 */
@@ -319,7 +313,6 @@ gm.innerHTML = CATEGORIES.map((c, ci) => `
     <div class="gcat-inner">
       <div class="gcat-list">
         <h2 class="gcat-title" id="h-${c.id}">${c.id}</h2>
-        <div class="msel" data-ci="${ci}" aria-live="polite"><div class="msel-txt"><b class="msel-name"></b><span class="msel-desc"></span></div><a class="msel-go" href="#">시작하기</a></div>
         <div class="ggrid">${c.games.map((g, gi) => `
           <a class="gcard" href="${esc(locked(c) ? "#" : g.href || "#")}" data-ci="${ci}" data-gi="${gi}">
             <span class="gthumb"><span class="gimg">${c.hidden && PENDING
@@ -347,7 +340,10 @@ p.innerHTML = `
   <a class="gp-go" href="#">시작하기</a>`;
 gm.after(p);
 const sel = CATEGORIES.map(() => 0);   // 유형마다 고른 게임
-let shownCi = -1, swapT;
+let shownCi = -1, swapT, swapTok = 0;
+/* 게임 화면 이미지를 미리 불러 둬요 — 다른 게임을 눌렀을 때 글자만 먼저 바뀌고 그림이 늦게 바뀌지 않게 */
+const PRE = [];
+const preload = () => CATEGORIES.forEach(c => { if (!locked(c)) c.games.forEach(g => { const im = new Image(); im.decoding = "async"; im.src = img(g.shot || g.img); PRE.push(im); }); });
 function show(ci, gi, instant){
   if (gi == null) gi = sel[ci]; sel[ci] = gi;
   const sec = gm.children[ci], c = CATEGORIES[ci], g = c.games[gi];
@@ -370,18 +366,25 @@ function show(ci, gi, instant){
       p.classList.remove("swap"); return;
     }
     $(".gp-name", p).textContent = g.name;
-    const sh = $(".gp-shot img", p); sh.src = img(g.shot || g.img); sh.alt = `${g.name} 게임 화면`;
+    const sh = $(".gp-shot img", p), want = img(g.shot || g.img);
+    if (sh.getAttribute("src") !== want) sh.src = want;
+    sh.alt = `${g.name} 게임 화면`;
     $(".gp-desc", p).textContent = g.desc || "";
     $(".gp-detail", p).textContent = g.detail || g.sub || "";
     const src = $(".gp-src", p); src.textContent = srcLabel(g.source); src.title = g.source || ""; src.hidden = !g.source;
     const ln = $(".gp-link", p); ln.hidden = !g.link; if (g.link) ln.href = g.link;
     go.href = g.href || "#"; go.setAttribute("aria-disabled", g.href ? "false" : "true");
     go.textContent = g.href ? "시작하기" : "준비 중";
-    p.classList.remove("swap");
+    // 새 그림이 준비되면 글자와 함께 한 번에 나타나요 (늦어도 0.35초 안에는 보여요)
+    if (instant) { p.classList.remove("swap"); return; }
+    const tok = swapTok;
+    const reveal = () => { if (tok === swapTok) p.classList.remove("swap"); };
+    const ready = sh.complete && sh.naturalWidth ? Promise.resolve() : (sh.decode ? sh.decode() : new Promise(r => { sh.onload = r; }));
+    Promise.race([ready.catch(() => {}), new Promise(r => setTimeout(r, 350))]).then(reveal);
   };
-  clearTimeout(swapT);
+  clearTimeout(swapT); swapTok++;
   if (instant) return fill();
-  p.classList.add("swap"); swapT = setTimeout(fill, 150);
+  p.classList.add("swap"); swapT = setTimeout(fill, 130);   // 다 사라진 뒤(0.12초)에 내용을 바꿔요
 }
 CATEGORIES.forEach((c, ci) => { const sec = gm.children[ci]; $(`.gcard[data-gi="0"]`, sec).classList.add("on"); });
 
@@ -413,36 +416,11 @@ p.addEventListener("click", e => {
 
 const toast = $("#toast"); let toastT;
 const hasPanel = () => matchMedia("(min-width:1024px)").matches;
-/* 모바일 '선택한 게임' 줄 : 유형마다 하나 (제목 아래) */
-function mshow(ci, gi){
-  if (gi == null) gi = sel[ci]; sel[ci] = gi;
-  const sec = gm.children[ci], c = CATEGORIES[ci], g = c.games[gi], box = $(".msel", sec); if (!box) return;
-  sec.querySelectorAll(".gcard.on").forEach(e => e.classList.remove("on"));
-  $(`.gcard[data-gi="${gi}"]`, sec).classList.add("on");
-  const lk = locked(c), go = $(".msel-go", box);
-  $(".msel-name", box).textContent = lk ? HIDDEN_LOCK.name : g.name;
-  $(".msel-desc", box).textContent = (lk ? HIDDEN_LOCK.desc : g.desc || "").replace(/\n/g, " ");
-  go.href = lk ? "#" : (g.href || "#");
-  go.textContent = lk ? "잠금 해제 필요" : (g.href ? "시작하기" : "준비 중");
-  go.setAttribute("aria-disabled", lk || !g.href ? "true" : "false");
-}
-CATEGORIES.forEach((c, ci) => mshow(ci, 0));
-gm.addEventListener("click", e => {
-  const go = e.target.closest(".msel-go"); if (!go) return;
-  e.preventDefault();
-  if (go.getAttribute("aria-disabled") === "true") {
-    const ci = +go.closest(".msel").dataset.ci;
-    toast.textContent = locked(CATEGORIES[ci]) ? HIDDEN_LOCK.toast : "준비 중이에요.";
-    toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2200); return;
-  }
-  go.classList.add("is-pressed"); setTimeout(() => { location.href = go.href; }, 180);
-});
 /* 썸네일 : 데스크톱은 패널에 표시, 태블릿·모바일은 바로 게임으로 */
 gm.addEventListener("click", e => {
   const a = e.target.closest(".gcard"); if (!a) return;
   const ci = +a.dataset.ci, gi = +a.dataset.gi, g = CATEGORIES[ci].games[gi];
   if (hasPanel()) { e.preventDefault(); show(ci, gi); return; }
-  if (!e.target.closest(".msel-go")) { e.preventDefault(); mshow(ci, gi); return; }   // 모바일: 썸네일을 누르면 위 '선택한 게임' 줄에 표시
   if (locked(CATEGORIES[ci])) { e.preventDefault(); toast.textContent = HIDDEN_LOCK.toast; toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2200); return; }
   if (!g.href) { e.preventDefault(); toast.textContent = `‘${g.name}’은(는) 준비 중이에요.`; toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 1800); }
 });
@@ -461,7 +439,7 @@ gm.addEventListener("scroll", () => {
   if (curSec !== shownCi) show(curSec);   // 유형이 바뀌면 패널은 그 자리에 두고 내용만 바꿔요
 }, { passive: true });
 addEventListener("resize", () => { placePanel(); if (hasPanel()) gm.scrollTop = gm.children[Math.min(curSec, gm.children.length - 1)].offsetTop; });
-addEventListener("load", placePanel);
+addEventListener("load", () => { placePanel(); setTimeout(preload, 300); });
 if (document.fonts) document.fonts.ready.then(placePanel);
 /* 유형별 스크롤 스냅 + 오른쪽 가운데 ↑↓ 버튼 (js/snap.js) : 멈추면 한 유형 화면에 붙어요 */
 SoftSnap({ el: gm, points: () => [...gm.children].map(el => el.offsetTop).concat(gm.scrollHeight - gm.clientHeight) });
@@ -502,7 +480,6 @@ if (PENDING) {
       PENDING = false; try { localStorage.setItem(REVEAL_KEY, "1"); } catch (e) {}
       hsec.classList.add("is-open");
       if (shownCi === hci) show(hci, sel[hci]);
-      mshow(hci, sel[hci]);   // 모바일 '선택한 게임' 줄도 새 이름으로
       toast.textContent = HIDDEN_LOCK.opened; toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2600);
     };
     if (reduce){
