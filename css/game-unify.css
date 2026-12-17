@@ -1,0 +1,352 @@
+/* =============================================================
+   NO MORE STRESS — 게임 시작 화면 통일 (모든 게임 페이지가 같이 써요)
+   -------------------------------------------------------------
+   js/game-unify.js 와 짝꿍이에요. 게임마다 장면 · 배경은 그대로 두고,
+   그 위의 "틀"만 하나로 맞춰요.
+
+   모든 게임의 시작 화면 순서
+     ← 게임 목록 (왼쪽 위)
+     제목 (옥단단체 · 진한 보라 글자 + 라벤더 그림자)
+     태그라인 (연두 띠)
+     한 줄 설명
+     (게임마다 고르는 것: 물건 · 종이 · 장소 …)
+     [ NORMAL MODE | WEBCAM MODE ]
+     [          START          ]
+     (WEBCAM 을 골랐을 때만) 카메라 안내 한 줄
+
+   스트레스 게이지(오른쪽 위)는 자리를 바꾸지 않고, 어떤 화면에도 가려지지 않게 맨 위로 올려요.
+
+   목차
+   1. 글꼴 · 색
+   2. 공통 부품 (.gx-*)
+   3. 공통 시작창(#gameStart)을 시작 화면으로 — SENSORY · ENJOY
+   4. 기존 시작 화면 맞추기 — SMASH · HIDDEN · RESTORE
+   5. 게이지 가리지 않기
+   ============================================================= */
+
+
+/* ---------- 1. 글꼴 · 색 ---------- */
+@font-face { font-family: 'GX Display'; src: url('../assets/fonts/OkDanDan.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'GX Body'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-Regular.woff2') format('woff2'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'GX Body'; src: url('https://cdn.jsdelivr.net/gh/projectnoonnu/pretendard@1.0/Pretendard-SemiBold.woff2') format('woff2'); font-weight: 600; font-display: swap; }
+
+:root {
+  --gx-ink: #3A3345;
+  --gx-cream: #F2F0E8;
+  --gx-lav: #ACA0CC;
+  --gx-lime: #BDF162;
+  --gx-display: 'GX Display', 'NMS Display', 'OkDandan', 'OkDanDan', sans-serif;
+  --gx-body: 'GX Body', 'NMS Body', 'Pretendard', -apple-system, 'Apple SD Gothic Neo', sans-serif;
+  --gx-w: min(440px, calc(100vw - 40px));     /* 모드 버튼 · START 폭 */
+}
+
+
+/* ---------- 2. 공통 부품 ---------- */
+/* 제목 · 태그라인 · 설명 */
+.gx-title {
+  margin: 0; font-family: var(--gx-display); font-weight: 400;
+  font-size: clamp(60px, 8.4vw, 128px); line-height: 1; letter-spacing: .02em;
+  color: var(--gx-ink); text-shadow: 0 6px 0 var(--gx-lav);
+}
+.gx-tag {
+  display: inline-block; margin: 18px 0 0; padding: 6px 14px 5px;
+  background: var(--gx-lime); color: var(--gx-ink);
+  font-family: var(--gx-display); font-size: clamp(14px, 1.25vw, 18px); letter-spacing: .06em; line-height: 1.2;
+}
+.gx-desc { margin: 14px 0 0; font-family: var(--gx-body); font-size: clamp(14px, 1.1vw, 16px); line-height: 1.6; color: rgb(58 51 69 / .78); word-break: keep-all; }
+
+/* START */
+.gx-play { display: grid; grid-template-columns: auto 1fr; align-items: start; column-gap: 10px; row-gap: 12px; width: var(--gx-w); margin: 26px auto 0; font-family: var(--gx-body); }
+.gx-play > .gx-start { grid-column: 2; }
+.gx-play > .gx-cam + .gx-start { grid-column: 2; }
+.gx-play > .gx-start:first-child { grid-column: 1 / -1; }
+.gx-play > .gx-privacy { grid-column: 1 / -1; }
+.gx-start {
+  width: 100%; height: 64px; margin: 4px 0 5px; padding: 0;
+  background: var(--gx-lime); color: var(--gx-ink);
+  border: 2px solid var(--gx-ink); border-radius: 12px; box-shadow: 0 5px 0 var(--gx-ink);
+  font-family: var(--gx-display); font-size: 28px; letter-spacing: .06em; line-height: 1;
+  cursor: pointer; transition: transform .12s, box-shadow .12s;
+}
+.gx-start:hover { transform: translateY(-1px); box-shadow: 0 6px 0 var(--gx-ink); }
+.gx-start:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gx-ink); }
+.gx-start:disabled { opacity: .45; box-shadow: none; transform: none; cursor: not-allowed; }
+.gx-privacy { margin: 0; font-size: 12.5px; line-height: 1.5; color: rgb(58 51 69 / .62); text-align: center; word-break: keep-all; }
+.gx-privacy[hidden] { display: none; }
+
+/* 조작 방법 (접어 두기) */
+.gx-how { width: min(520px, calc(100vw - 40px)); margin: 14px auto 0; font-family: var(--gx-body); font-size: 13.5px; color: rgb(58 51 69 / .78); text-align: left; }
+.gx-how summary { width: max-content; margin: 0 auto; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+.gx-how summary::-webkit-details-marker { display: none; }
+.gx-how ul { margin: 10px 0 0; padding: 12px 14px 12px 30px; display: grid; gap: 4px; line-height: 1.55; background: rgb(255 255 255 / .6); border-radius: 10px; word-break: keep-all; }
+
+/* ← 게임 목록 */
+.gx-back {
+  position: absolute; z-index: 5; top: 18px; left: clamp(14px, 2.4vw, 36px);
+  display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px;
+  background: rgb(242 240 232 / .9); color: var(--gx-ink);
+  border: 1.5px solid var(--gx-ink); border-radius: 999px;
+  font-family: var(--gx-body); font-size: 13.5px; font-weight: 600; text-decoration: none; line-height: 1;
+  transition: background .2s;
+}
+.gx-back:hover { background: var(--gx-lime); }
+
+/* 어두운 장면 위에서는 제목 · 설명을 밝게 */
+.gx-dark .gx-title { color: var(--gx-cream) !important; }
+.gx-intro .gx-title { color: var(--gx-ink) !important; }   /* 크림색 막 위에서는 항상 진하게 */
+html.gx-dark .hero .gx-privacy { color: rgb(242 240 232 / .85); }
+
+
+/* 게임 쪽 CSS 가 button 전체를 꾸미는 경우가 있어서, 공통 부품은 항상 이 모양을 지켜요 */
+html .gx-start, html .gx-back, html .gx-cam {
+  box-sizing: border-box !important; text-transform: none !important; min-width: 0 !important; min-height: 0 !important;
+  border-style: solid !important; border-color: var(--gx-ink) !important; outline-offset: 3px;
+}
+html body .gx-play .gx-start { width: 100% !important; height: 64px !important; padding: 0 !important; border-width: 2px !important; border-radius: 12px !important; background: var(--gx-lime) !important; color: var(--gx-ink) !important; box-shadow: 0 5px 0 var(--gx-ink) !important; font-family: var(--gx-display) !important; font-size: 28px !important; letter-spacing: .06em !important; }
+html .gx-start:active { box-shadow: 0 1px 0 var(--gx-ink) !important; }
+html .gx-start:disabled { box-shadow: none !important; }
+html .gx-back { height: 36px !important; padding: 0 14px !important; border-width: 1.5px !important; border-radius: 999px !important; background: rgb(242 240 232 / .9) !important; color: var(--gx-ink) !important; font-family: var(--gx-body) !important; font-size: 13.5px !important; }
+html .gx-back:hover { background: var(--gx-lime) !important; }
+html .gx-title { font-family: var(--gx-display) !important; }
+html .gx-tag { font-family: var(--gx-display) !important; }
+
+
+/* ---------- CAM 버튼 (모든 게임 같은 자리: 시작 화면은 START 왼쪽, 게임 중은 화면 아래 가운데) ----------
+   꺼져 있을 때: 흰 바탕 "CAM ON"   /   켜져 있을 때: 진한 바탕 "CAM OFF" + 빨간 점 */
+:root { --gx-cam-bottom: 56px; --gx-cam-w: 132px; --gx-cam-h: 44px; }
+html .gx-cam {
+  position: fixed; z-index: 2147481000; left: 50%; bottom: var(--gx-cam-bottom); transform: translateX(-50%);
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: var(--gx-cam-w); height: var(--gx-cam-h); margin: 0; padding: 0;
+  background: #fff; color: var(--gx-ink);
+  border: 1.5px solid var(--gx-ink); border-radius: 12px; box-shadow: 0 4px 14px rgb(20 16 30 / .14);
+  font-family: var(--gx-body); font-size: 16px; font-weight: 600; letter-spacing: .02em; line-height: 1;
+  cursor: pointer; transition: background .2s, color .2s, transform .15s;
+}
+html .gx-cam:hover { background: var(--gx-lime); }
+html .gx-cam:active { transform: translateX(-50%) translateY(1px); }
+html .gx-cam[aria-pressed="true"] { background: var(--gx-ink); color: var(--gx-cream); }
+html .gx-cam__dot { display: none; width: 7px; height: 7px; border-radius: 50%; background: #FF5A4E; animation: gx-blink 1.6s infinite; }
+html .gx-cam[aria-pressed="true"] .gx-cam__dot { display: block; }
+@keyframes gx-blink { 50% { opacity: .25; } }
+/* 시작 화면에서는 START 아래 넉넉히 떨어지게 (START 와 겹치지 않도록 시작 화면 아래쪽 여백 확보) */
+/* 시작 화면 안 (START 왼쪽): START 와 같은 높이 · 같은 바닥선 */
+html body .gx-play > .gx-cam {
+  position: static; transform: none; grid-column: 1; grid-row: 1;
+  width: 132px; height: 64px; margin: 4px 0 5px; box-shadow: 0 5px 0 var(--gx-ink);
+}
+html body .gx-play > .gx-cam:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gx-ink); }
+
+/* 소리지르기 + 좁은 화면: 마이크 버튼은 CAM 바로 위에 (왼쪽 정렬 맞춤) */
+html.gx-cam-side.gx-playing[data-gx="scream"] #micBtn { left: clamp(14px, 2.4vw, 36px) !important; bottom: calc((var(--nmsm-tab-h, 50px) - var(--gx-cam-h)) / 2 + var(--gx-cam-h) + 8px) !important; }
+
+/* 좁은 화면: MENU 와 겹치면 왼쪽 아래로 (MENU 탭과 같은 높이, "← 게임 목록" 과 같은 왼쪽 여백) */
+html.gx-cam-side body > .gx-cam { left: clamp(14px, 2.4vw, 36px); transform: none; bottom: calc((var(--nmsm-tab-h, 50px) - var(--gx-cam-h)) / 2); }
+html.gx-cam-side body > .gx-cam:active { transform: translateY(1px); }
+html.gx-cam-hidden body > .gx-cam { visibility: hidden; }
+
+/* 소리지르기: 마이크 버튼과 CAM 버튼을 같은 모양으로 나란히 (둘 묶음이 가운데) */
+html.gx-playing:not(.gx-cam-side)[data-gx="scream"] body > .gx-cam { left: calc(50% - var(--gx-cam-w) - 5px) !important; transform: none !important; }
+html.gx-playing[data-gx="scream"] #micBtn {
+  position: fixed !important; z-index: 2147481000; left: calc(50% + 5px) !important; right: auto !important; top: auto !important;
+  bottom: var(--gx-cam-bottom) !important; transform: none !important; translate: none !important; margin: 0 !important;
+  width: var(--gx-cam-w) !important; height: var(--gx-cam-h) !important; padding: 0 !important;
+  align-items: center; justify-content: center; gap: 8px;
+  background: #fff !important; color: var(--gx-ink) !important; border: 1.5px solid var(--gx-ink) !important; border-radius: 12px !important;
+  box-shadow: 0 4px 14px rgb(20 16 30 / .14) !important;
+  font-family: var(--gx-body) !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: .02em !important;
+}
+
+/* CAM 버튼 자리(아래 가운데)를 비워 주는 게임별 조정 — 게임 요소를 위로 살짝 올려요 */
+html.gx-playing[data-gx="pimple"] #dock { padding-bottom: calc(var(--gx-cam-bottom) + var(--gx-cam-h) + 12px) !important; }
+html[data-gx="origami"] #orSetup { bottom: calc(var(--gx-cam-bottom) + var(--gx-cam-h) + 12px) !important; }
+/* 슬라임: 아래쪽 조작 안내 줄을 CAM 버튼 위로 */
+html.gx-playing[data-gx="slime"] .slime__bottom { translate: 0 calc(-1 * (var(--gx-cam-h) + 16px)); }
+/* 차 마시기: 게임 안의 카메라 상태 표시는 CAM 버튼이 대신해요 */
+html[data-gx="tea"] .tea-camstate { display: none !important; }
+/* 귀파기 테마 고르기의 "← 타이틀로" 는 다른 게임의 "← 게임 목록" 과 같은 자리 · 모양으로 */
+html[data-gx="ear"] #ecThemeBack {
+  position: absolute !important; z-index: 5; top: 18px; left: clamp(14px, 2.4vw, 36px); margin: 0 !important;
+  height: 36px !important; padding: 0 14px !important; background: rgb(242 240 232 / .9) !important; color: var(--gx-ink) !important;
+  border: 1.5px solid var(--gx-ink) !important; border-radius: 999px !important;
+  font-family: var(--gx-body) !important; font-size: 13.5px !important; font-weight: 600 !important;
+}
+
+
+/* ---------- 진행 바 (위쪽 가운데) — 청소하기 등 "얼마나 했는지" 보여 줄 때 ----------
+   CAM 버튼과 같은 높이 · 테두리 · 모서리. 왼쪽부터 이름 · 바 · % · 단계 */
+.gx-progress {
+  position: absolute; z-index: 12; left: 50%; top: 20px; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 12px;
+  width: min(420px, calc(100vw - 2 * var(--nms-reserve, 150px))); min-width: 260px;
+  height: var(--gx-cam-h, 44px); padding: 0 16px;
+  background: #fff; color: var(--gx-ink);
+  border: 1.5px solid var(--gx-ink); border-radius: 12px; box-shadow: 0 4px 14px rgb(20 16 30 / .14);
+  font-family: var(--gx-body); font-size: 14px; font-weight: 600; line-height: 1; white-space: nowrap;
+  pointer-events: none;
+}
+.gx-progress__label { flex: none; }
+.gx-progress__bar { position: relative; flex: 1; height: 10px; border-radius: 999px; background: rgb(58 51 69 / .12); overflow: hidden; }
+.gx-progress__bar i { position: absolute; left: 0; top: 0; bottom: 0; width: 0; border-radius: inherit; background: var(--gx-lime); box-shadow: inset 0 0 0 1px rgb(58 51 69 / .25); transition: width .35s cubic-bezier(.2,.8,.2,1); }
+.gx-progress__num { flex: none; min-width: 3.2em; text-align: right; font-variant-numeric: tabular-nums; }
+.gx-progress__step { flex: none; padding-left: 12px; border-left: 1px solid rgb(58 51 69 / .2); color: rgb(58 51 69 / .6); font-weight: 500; font-variant-numeric: tabular-nums; }
+.gx-progress.is-done .gx-progress__bar i { background: var(--gx-lime); box-shadow: inset 0 0 0 1px var(--gx-ink); }
+@media (max-width: 600px) {
+  .gx-progress { top: 12px; left: 12px; transform: none; width: calc(100vw - var(--nms-reserve, 120px) - 24px); min-width: 0; gap: 8px; padding: 0 12px; font-size: 13px; height: 40px; }
+  .gx-progress__step { padding-left: 8px; }
+}
+
+
+/* ---------- 휴대폰: 게임은 가로 화면 ----------
+   휴대폰을 세로로 들면(터치 화면 · 폭 600px 이하) 게임 위에 "가로로 돌려 주세요" 화면을 덮어요.
+   가로로 돌리면 사라지고 게임이 그대로 보여요. */
+.gx-rotate { display: none; }
+@media (orientation: portrait) and (max-width: 600px) and (pointer: coarse) {
+  .gx-rotate {
+    position: fixed; inset: 0; z-index: 2147483600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    padding: 24px; background: var(--gx-cream); color: var(--gx-ink); text-align: center;
+    font-family: var(--gx-body);
+  }
+  html:has(.gx-rotate) body { overflow: hidden; }
+}
+.gx-rotate__icon { width: 120px; height: 120px; }
+.gx-rotate__phone { transform-origin: 60px 60px; animation: gx-turn 2.4s cubic-bezier(.6,0,.3,1) infinite; }
+@keyframes gx-turn { 0%, 25% { transform: rotate(0); } 55%, 85% { transform: rotate(-90deg); } 100% { transform: rotate(0); } }
+.gx-rotate__title { margin: 0; font-family: var(--gx-display); font-weight: 400; font-size: 30px; line-height: 1.15; text-shadow: 0 4px 0 var(--gx-lav); }
+.gx-rotate__text { margin: 0; font-size: 15px; color: rgb(58 51 69 / .7); }
+.gx-rotate__btns { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 10px; width: min(300px, 100%); }
+html .gx-rotate .gx-rotate__go { width: 100% !important; height: 56px !important; font-size: 22px !important; box-shadow: 0 5px 0 var(--gx-ink) !important; }
+html .gx-rotate .gx-rotate__back { position: static; }
+
+
+/* ---------- 휴대폰 가로 (높이 500px 이하) ----------
+   - 게이지는 자리 그대로, 크기만 작게
+   - CAM 버튼은 왼쪽 아래 구석 (오른쪽 아래는 MENU) — 낮은 화면에서 게임 가운데를 가리지 않게
+   - 시작 화면은 제목 · 버튼을 줄이고, 넘치면 스크롤 */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --nms-d: 64px; --gx-cam-h: 38px; --gx-cam-w: 108px; --gx-cam-bottom: 10px; }
+  html.gx-playing body > .gx-cam, html.gx-cam-side body > .gx-cam {
+    left: max(12px, env(safe-area-inset-left)) !important; transform: none !important; bottom: var(--gx-cam-bottom) !important; font-size: 14px;
+  }
+  html.gx-playing body > .gx-cam:active { transform: translateY(1px) !important; }
+  html.gx-playing[data-gx="scream"] #micBtn, html.gx-cam-side.gx-playing[data-gx="scream"] #micBtn {
+    left: calc(max(12px, env(safe-area-inset-left)) + var(--gx-cam-w) + 8px) !important; bottom: var(--gx-cam-bottom) !important; font-size: 14px !important;
+  }
+
+  /* 시작 화면: 작게 · 넘치면 스크롤 */
+  .gx-title, html[data-gx] #startTitle, html[data-gx] .start-logo, html[data-gx] h1.brand,
+  html[data-gx] .nh-title__title, html[data-gx] .ec-title__title, html[data-gx-cat="RESTORE"] .hero__title {
+    font-size: clamp(32px, 11vh, 52px) !important; text-shadow: 0 4px 0 var(--gx-lav) !important;
+  }
+  .gx-tag { margin-top: 8px; padding: 4px 10px 3px; font-size: 12px; }
+  .gx-desc { margin-top: 6px; font-size: 13px; line-height: 1.45; }
+  .gx-play { margin-top: 12px; row-gap: 8px; }
+  html body .gx-play .gx-start { height: 48px !important; font-size: 22px !important; }
+  html body .gx-play > .gx-cam { height: 48px; width: 116px; font-size: 15px; }
+  .gx-how { margin-top: 8px; }
+  .game-start.gx-intro .game-start__card { padding: 8px 0 16px; }
+  .game-start.gx-intro { place-items: safe center; }
+  html[data-gx] #titleBox, html[data-gx] #startBox, html[data-gx] #startScr, html[data-gx] #pick, html[data-gx] #mainScreen,
+  html[data-gx] #nhTitle, html[data-gx] #ecTitle, html[data-gx="pimple"] #title, html[data-gx-cat="RESTORE"] .hero {
+    overflow-y: auto !important; justify-content: safe center !important; align-content: safe center !important; align-items: safe center;
+  }
+  .gx-back { top: 10px; height: 32px !important; font-size: 12.5px !important; }
+  /* 고르는 카드(물건 · 종이 · 벽 · 루틴)는 작게 */
+  html[data-gx="smash"] .start-in .objs, html[data-gx="paper"] #pick .papers, html[data-gx="graffiti"] #pick .locs { zoom: .62; }
+  html[data-gx="smash"] .start-in .intro { font-size: 12px; margin-top: 4px; }
+  html[data-gx="stretch"] .hero__center { position: static !important; height: auto !important; min-height: 0 !important; padding: 44px 0 4px !important; transform: none !important; }
+  html[data-gx="stretch"] .hero__extra { position: static !important; transform: none !important; zoom: .72; margin: 6px auto 16px !important; display: flex; justify-content: center; }
+  /* 게임별: 왼쪽 아래 CAM 자리를 비우고, 아래쪽 줄 · 패널은 작게 */
+  html[data-gx="shred"] .game-shred .side { padding-bottom: calc(var(--gx-cam-h) + 20px) !important; }
+  html[data-gx="pet"] .pt__tools { zoom: .8; }
+  html[data-gx="origami"] #orSetup { zoom: .72; }
+  /* 소리지르기: 마이크 버튼은 CAM 오른쪽 (둘 다 왼쪽 아래) */
+  html.gx-playing:not(.gx-cam-side)[data-gx="scream"] body > .gx-cam { left: max(12px, env(safe-area-inset-left)) !important; transform: none !important; }
+}
+
+
+/* ---------- 3. 공통 시작창(#gameStart) → 시작 화면 (SENSORY · ENJOY) ----------
+   카드 모양을 없애고, 장면 위에 크림색 막을 살짝 덮은 뒤 가운데에 시작 화면을 놓아요. */
+.game-start.gx-intro {
+  background: rgb(242 240 232 / .74);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  overflow-y: auto;
+}
+.game-start.gx-intro .game-start__card {
+  width: min(680px, 100%); max-height: none; overflow: visible;
+  padding: 20px 0 32px; background: none; border: 0; border-radius: 0;
+  text-align: center; animation: gx-rise .45s cubic-bezier(.2,.9,.3,1.1) both;
+}
+@keyframes gx-rise { from { transform: translateY(12px); opacity: 0; } }
+.game-start.gx-intro .game-start__btns,
+.game-start.gx-intro .game-start__privacy,
+.game-start.gx-intro .game-start__kick,
+.game-start.gx-intro > .game-start__card > .game-start__title,
+.game-start.gx-intro > .game-start__card > .game-start__list { display: none; }
+
+
+/* ---------- 4. 기존 시작 화면 맞추기 ----------
+   게임이 원래 쓰던 모드 버튼 · START 는 숨기고(.gx-hide), 그 자리에 공통 부품을 넣어요.
+   공통 버튼을 누르면 원래 버튼을 대신 눌러 주니까 게임 동작은 그대로예요. */
+.gx-hide { display: none !important; }
+
+/* 제목: 모두 같은 글자색 · 그림자 */
+html[data-gx="scream"] #startTitle,
+html[data-gx="smash"] .start-logo,
+html[data-gx="shred"] .start-logo,
+html[data-gx="paper"] h1.brand,
+html[data-gx="graffiti"] h1.brand,
+html[data-gx="nosehair"] .nh-title__title,
+html[data-gx="ear"] .ec-title__title,
+html[data-gx-cat="RESTORE"] .hero__title {
+  color: var(--gx-ink) !important; text-shadow: 0 6px 0 var(--gx-lav) !important; -webkit-text-stroke: 0 !important;
+}
+/* 어두운 장면 (복싱 · 압출하기 · 백색소음 · 차 마시기 · 기도) */
+html[data-gx="boxing"] h1.brand,
+html[data-gx="pimple"] h1.brand,
+html.gx-dark .hero__title {
+  color: var(--gx-cream) !important; text-shadow: 0 6px 0 var(--gx-lav) !important; -webkit-text-stroke: 0 !important;
+}
+
+/* 태그라인: 연두 띠 하나로 */
+html[data-gx="smash"] .start-tag,
+html[data-gx="shred"] .start-tag {
+  display: inline-block !important; width: auto !important; margin-left: auto !important; margin-right: auto !important;
+  padding: 6px 14px 5px !important; border: 0 !important; border-radius: 0 !important;
+  background: var(--gx-lime) !important; color: var(--gx-ink) !important;
+  font-family: var(--gx-display) !important; font-size: clamp(14px, 1.25vw, 18px) !important; letter-spacing: .06em !important;
+}
+html[data-gx="shred"] .start-in, html[data-gx="smash"] .start-in { text-align: center; }
+
+/* RESTORE: 원래 시작 화면(.hero)을 그대로 쓰고, 공통 시작창은 띄우지 않아요 (관문 한 번) */
+html[data-gx-cat="RESTORE"] #gameStart { display: none !important; }
+html[data-gx-cat="RESTORE"] .hero__center { display: flex; flex-direction: column; align-items: center; }
+html[data-gx-cat="RESTORE"] .hero__sub { font-family: var(--gx-body) !important; }
+
+/* 시작 화면 안에 ← 게임 목록 을 놓을 수 있게 (원래 위치 지정이 없던 화면만 — 스크립트가 붙여요) */
+.gx-has-back { position: relative; }
+
+
+/* "나의 분석 차트 보러가기" (게이지가 띄우는 버튼): CAM 버튼과 같은 높이 · 모서리 · 글꼴, 색만 연두(다음으로 가는 버튼) */
+html #nmsAnalysis {
+  min-height: 0 !important; height: var(--gx-cam-h) !important; padding: 0 20px !important;
+  border: 1.5px solid var(--gx-ink) !important; border-radius: 12px !important; background: var(--gx-lime) !important; color: var(--gx-ink) !important;
+  box-shadow: 0 4px 14px rgb(20 16 30 / .14) !important;
+  font-family: var(--gx-body) !important; font-size: 15px !important; font-weight: 600 !important; letter-spacing: 0 !important;
+}
+
+/* ---------- 5. 게이지 가리지 않기 ----------
+   게이지는 자리 그대로. 게임 화면 · 시작창 · 게임 안 팝업보다 항상 위에 보여요.
+   (게이지 자체 팝업 .nms-modal 보다는 아래) */
+.nms-hud, #nmsAnalysis { z-index: 2147482000 !important; }
+
+/* 휴대폰: 가운데 시작 화면이 게이지 아래에서 시작하게 */
+@media (max-width: 600px) {
+  .game-start.gx-intro .game-start__card { padding-top: calc(var(--nms-reserve-h, 150px) - 30px); }
+  html[data-gx-cat="RESTORE"] .hero__center { padding-top: calc(var(--nms-reserve-h, 150px) - 40px); }
+    .gx-back { top: 12px; }
+  :root { --gx-cam-bottom: 24px; --gx-cam-w: 116px; --gx-cam-h: 40px; }
+  html[data-gx-cat="RESTORE"] .gx-back { top: 58px; }   /* 위쪽 장소 · 사운드 탭 아래로 */
+  html[data-gx="scream"] #titleBox { padding-top: calc(var(--nms-reserve-h, 150px) - 20px) !important; }   /* 제목을 게이지 아래로 */
+}

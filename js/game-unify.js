@@ -1,0 +1,505 @@
+/* =============================================================
+   NO MORE STRESS — 게임 화면 통일 (모든 게임 페이지가 같이 써요)
+   -------------------------------------------------------------
+   css/game-unify.css 와 짝꿍. 게임 HTML 의 <head> 맨 끝에서 불러와요. (games-data.js 다음, 게임 스크립트보다 먼저)
+
+   모든 게임에서 같은 것
+   - 시작 화면 : ← 게임 목록 · 제목 · 태그라인 · 한 줄 설명 · (게임별 선택) · START
+   - CAM 버튼  : 화면 아래 가운데 하나. 누를 때마다 CAM ON ↔ CAM OFF. 시작 화면에서도, 게임 중에도 같은 자리.
+                 (NORMAL / WEBCAM 모드 고르기는 없어요 — CAM 을 켜면 웹캠, 끄면 마우스 · 터치)
+   - 스트레스 게이지 : 오른쪽 위 그대로, 항상 맨 위
+
+   목차
+   1. 지금 게임 · 카테고리
+   2. 카메라 상태 알아내기 (실제로 켜진 카메라가 있는지)
+   3. 게임별 연결표 — CAM 을 켜고 끌 때 게임의 원래 버튼을 대신 눌러요
+   4. 공통 부품 (← 게임 목록 · 태그라인 · START · CAM 버튼)
+   5. 시작 화면 붙이기 (SENSORY · ENJOY / SMASH · HIDDEN / RESTORE / 노래 듣기)
+   6. 실행
+   ============================================================= */
+(function () {
+  'use strict';
+  var m = location.pathname.match(/game-([\w]+)\.html/);
+  if (!m) return;
+  var ID = m[1];
+  var ROOT = (function () {
+    var me = document.currentScript && document.currentScript.src;
+    return me ? new URL('../', me).href : new URL('../', location.href).href;
+  })();
+
+
+  /* ---------- 1. 지금 게임 · 카테고리 ---------- */
+  var HIDDEN = { nosehair: '코털뽑기', pimple: '압출하기', ear: '귀파기' };
+  var info = { name: HIDDEN[ID] || '', desc: '', cat: HIDDEN[ID] ? 'HIDDEN' : '' };
+  if (window.CATEGORIES) CATEGORIES.forEach(function (c) {
+    c.games.forEach(function (g) {
+      if (g.href && g.href.indexOf('game-' + ID + '.html') >= 0) { info.name = g.name; info.desc = g.desc || ''; info.cat = c.id; }
+    });
+  });
+  var DARK = { boxing: 1, pimple: 1, noise: 1, tea: 1, prayer: 1 };   // 어두운 장면 → 제목을 밝게
+  var html = document.documentElement;
+  html.setAttribute('data-gx', ID);
+  html.setAttribute('data-gx-cat', info.cat);
+  if (DARK[ID]) html.classList.add('gx-dark');
+
+  var TAG = {
+    bubblewrap: 'POP POP POP.', slime: 'SQUISH IT. STRETCH IT.', slangi: 'CRUNCH THE WAX.',
+    pet: 'PET YOUR FRIEND.', popit: 'PUSH. POP. FLIP.', origami: 'FOLD IT SLOWLY.',
+    eat: 'EAT WHAT YOU LOVE.', rock: 'TURN IT UP.', shop: 'JUST BROWSING.',
+    clean: 'CLEAN IT UP.', bubbles: 'BLOW IT AWAY.', tennis: 'KEEP THE RALLY.',
+    meditation: 'BREATHE IN. BREATHE OUT.', noise: 'FIND YOUR QUIET.', stretch: 'SLOW STRETCH.',
+    tea: 'TAKE A TEA BREAK.', prayer: 'QUIET YOUR MIND.'
+  };
+
+
+  /* ---------- 2. 카메라 상태 ----------
+     게임이 카메라를 켜면(getUserMedia) 그 영상을 기억해 두고, 지금 살아 있는 영상이 있는지로 ON / OFF 를 판단해요.
+     (영상 자체는 건드리지 않아요) */
+  var STREAMS = [];
+  (function watchCamera() {
+    var md = navigator.mediaDevices;
+    if (!md || !md.getUserMedia) return;
+    var orig = md.getUserMedia.bind(md);
+    md.getUserMedia = function (c) {
+      return orig(c).then(function (s) { if (s.getVideoTracks().length) { s._gxC = c; STREAMS.push(s); } return s; });
+    };
+  })();
+  /* 우리가 직접 끈 카메라를 다시 켤 때: 같은 설정으로 새로 열어서 게임의 <video> 에 다시 넣어 줘요 */
+  var STOPPED = [];
+  function stopCamera() {
+    STREAMS.forEach(function (st) {
+      if (st.getVideoTracks().some(function (t) { return t.readyState === 'live'; })) {
+        st.getVideoTracks().forEach(function (t) { t.stop(); });
+        STOPPED.push(st);
+      }
+    });
+  }
+  function reopenCamera() {
+    var vids = [].slice.call(document.querySelectorAll('video')).filter(function (v) { return STOPPED.indexOf(v.srcObject) >= 0; });
+    if (!vids.length) return false;
+    var c = vids[0].srcObject._gxC || { video: true };
+    navigator.mediaDevices.getUserMedia(c).then(function (ns) {
+      vids.forEach(function (v) { v.srcObject = ns; var pr = v.play(); if (pr && pr.catch) pr.catch(function () {}); });
+      STOPPED = [];
+    }).catch(function () {});
+    return true;
+  }
+  function cameraLive() {
+    return STREAMS.some(function (s) { return s.getVideoTracks().some(function (t) { return t.readyState === 'live'; }); });
+  }
+
+
+  /* ---------- 3. 게임별 연결표 ----------
+     toggle : 누를 때마다 켜고 끄는 원래 버튼
+     on/off : 켜는 버튼 · 끄는 버튼이 따로 있을 때 (SMASH · HIDDEN 은 원래 시작 화면의 모드 버튼)
+     hide   : 화면에서 숨길 원래 카메라 버튼 (공통 CAM 버튼 하나만 보이게) */
+  var R_CAM = '.cam-dock .cam-btn';
+  var DRV = {
+    bubblewrap: { toggle: '#btnWebcam' }, popit: { toggle: '#btnWebcam' },
+    slime: { toggle: '#btnCam' }, slangi: { toggle: '#btnCam' }, pet: { toggle: '#btnCam' },
+    origami: { on: '#orCamOn', off: '#orCamOff', hide: ['#orCamOn', '#orCamOff'] },
+    eat: { toggle: '#camBtn' }, shop: { toggle: '#camBtn' }, clean: { toggle: '#camBtn' },
+    bubbles: { toggle: '#camBtn' }, tennis: { toggle: '#camBtn' }, rock: { toggle: '#camBtn' },
+    meditation: { toggle: R_CAM, hide: ['.cam-dock'] }, noise: { toggle: R_CAM, hide: ['.cam-dock'] },
+    stretch: { toggle: R_CAM, hide: ['.cam-dock'] }, tea: { toggle: R_CAM, hide: ['.cam-dock'] },
+    prayer: { toggle: R_CAM, hide: ['.cam-dock'] },
+    boxing: { on: '#mainScreen .modes [data-mode="webcam"]', off: '#mainScreen .modes [data-mode="normal"]', toggle: '#camToggle', direct: true, hide: ['#camToggle'] },
+    shred: { on: '#startScr .modes [data-mode="webcam"]', off: '#startScr .modes [data-mode="normal"]', toggle: '#modeBtn', direct: true, hide: ['#modeBtn'] },
+    pimple: { on: '#startCam', off: '#startNormal', direct: true },
+    smash: { on: '#startBox .modes [data-mode="webcam"]', off: '#startBox .modes [data-mode="normal"]' },
+    scream: { on: '.modesel [data-mode="webcam"]', off: '.modesel [data-mode="normal"]' },
+    paper: { on: '#pick .modes [data-mode="webcam"]', off: '#pick .modes [data-mode="normal"]' },
+    graffiti: { on: '#pick .modes [data-mode="cam"]', off: '#pick .modes [data-mode="normal"]' },
+    nosehair: { on: '.nh-title__modesel [data-tcam="webcam"]', off: '.nh-title__modesel [data-tcam="normal"]', playOn: '#btnWebcam', playOff: '#btnNormal', hide: ['#btnWebcam', '#btnNormal'] },
+    ear: { on: '.ec-title__modesel [data-tcam="webcam"]', off: '.ec-title__modesel [data-tcam="normal"]' }
+  };
+  var drv = DRV[ID] || {};
+  if (drv.toggle && !drv.hide) drv.hide = [drv.toggle];
+  /* 카메라를 켠 뒤 게임이 한 번 더 묻는 확인창은 대신 "켜기"를 눌러요 (CAM 을 켠 것이 곧 허락이니까) */
+  var CONFIRM = '#camAllow, #ecCamGo';
+
+  function q(s) { return s ? document.querySelector(s) : null; }
+  function press(s) { var b = q(s); if (b && !b.disabled) { b.click(); return true; } return false; }
+  function autoConfirm() {
+    var t0 = Date.now();
+    (function poll() {
+      var b = document.querySelector(CONFIRM);
+      if (b && b.getClientRects().length && !b.disabled) { b.click(); return; }
+      if (Date.now() - t0 < 4000) setTimeout(poll, 80);
+    })();
+  }
+  /* 예전 "캠을 켜고 할까요?" 창이 또 뜨면 CAM 상태대로 대신 답해요 (코털뽑기) */
+  function skipOldGate() {
+    var t0 = Date.now();
+    (function poll() {
+      var box = document.getElementById('gameStart');
+      if (box && !box.hidden && box.getClientRects().length && !box.classList.contains('gx-intro')) {
+        var b = box.querySelector('button[data-mode="' + (CAM.want ? 'cam' : 'screen') + '"]');
+        if (b && !b.disabled) { b.click(); return; }
+      }
+      if (Date.now() - t0 < 4000) setTimeout(poll, 60);
+    })();
+  }
+
+
+  /* ---------- 4. 공통 부품 ---------- */
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  function addBack(screen) {
+    if (!screen || screen.querySelector(':scope > .gx-back')) return;
+    var a = el('a', 'gx-back', '← 게임 목록');
+    a.href = new URL('game.html', ROOT).href;
+    if (getComputedStyle(screen).position === 'static') screen.classList.add('gx-has-back');
+    screen.insertBefore(a, screen.firstChild);
+  }
+
+  function addTag(after) {
+    if (!TAG[ID] || !after || after.parentNode.querySelector('.gx-tag')) return;
+    after.insertAdjacentElement('afterend', el('p', 'gx-tag', TAG[ID]));
+  }
+
+  /* [CAM ON] [ START ] 한 줄 + (CAM 을 켰을 때만) 카메라 안내 한 줄
+     CAM 버튼은 하나뿐이라, 시작 화면에서는 이 줄 맨 앞으로 옮겨 와요 (placeCam) */
+  var NOTES = [];
+  function buildPlay(onStart) {
+    var wrap = el('div', 'gx-play');
+    var start = el('button', 'gx-start', 'START');
+    start.type = 'button';
+    start.addEventListener('click', function () { if (!start.disabled) { intro.open = false; placeCam(); onStart(CAM.want); renderCam(); } });
+    var note = el('p', 'gx-privacy', '카메라 영상은 이 브라우저 안에서만 쓰고, 녹화하거나 저장 · 전송하지 않아요.');
+    note.hidden = !CAM.want;
+    NOTES.push(note);
+    wrap.appendChild(start);
+    wrap.appendChild(note);
+    wrap._start = start;
+    return wrap;
+  }
+
+  /* CAM 버튼 (시작 화면: START 왼쪽 / 게임 중: 화면 아래 가운데 — 모든 게임 같은 자리)
+     - 시작 화면에서 누르면 : 켤지 끌지만 정해 둬요 → START 를 누를 때 그대로 시작
+     - 게임 중에 누르면     : 바로 켜고 꺼요 */
+  var CAM = { want: false, live: false, btn: null };
+  var intro = { open: true };   // 시작 화면이 떠 있는 동안 true
+  function buildCam() {
+    var b = el('button', 'gx-cam');
+    b.type = 'button';
+    b.appendChild(el('i', 'gx-cam__dot'));
+    b.appendChild(el('span', 'gx-cam__label', 'CAM ON'));
+    b.addEventListener('click', function () {
+      CAM.want = !CAM.want;
+      if (!intro.open) applyCam(CAM.want);
+      renderCam();
+    });
+    document.body.appendChild(b);
+    CAM.btn = b;
+    renderCam();
+  }
+  function renderCam() {
+    if (!CAM.btn) return;
+    CAM.btn.setAttribute('aria-pressed', String(CAM.want));
+    CAM.btn.querySelector('.gx-cam__label').textContent = CAM.want ? 'CAM OFF' : 'CAM ON';
+    CAM.btn.title = CAM.want ? '카메라 끄기' : '카메라 켜기';
+    NOTES.forEach(function (n) { n.hidden = !CAM.want; });
+  }
+  /* 게임 중 켜기 · 끄기 → 게임의 원래 버튼을 대신 눌러요 */
+  function applyCam(on) {
+    var live = cameraLive();
+    if (drv.toggle && q(drv.toggle)) {
+      // RESTORE 버튼은 꺼져 있을 때 cam-btn--on, 노래 듣기 · ENJOY 는 글자로 상태를 알 수 있어요
+      if (on !== live) press(drv.toggle);
+    } else if (on) {
+      press(drv.playOn || drv.on);
+    } else {
+      press(drv.playOff || drv.off);
+    }
+    if (on) {
+      autoConfirm(); skipOldGate();
+      // 켜지지 않았으면 한 번 더: 모드를 껐다가 다시 켜서 게임이 카메라를 새로 열게 해요
+      if (!drv.toggle && drv.on) setTimeout(function () {
+        if (!CAM.want || cameraLive()) return;
+        if (reopenCamera()) return;                       // 우리가 껐던 카메라면 그대로 다시 연결
+        press(drv.playOff || drv.off);
+        setTimeout(function () { press(drv.playOn || drv.on); autoConfirm(); }, 250);
+      }, 2000);
+    }
+    else setTimeout(function () {
+      // 게임에 "끄기" 동작이 없어 카메라가 그대로 켜져 있으면, 카메라만 직접 꺼요 (게임은 마우스 · 터치로 계속)
+      if (!CAM.want && cameraLive()) stopCamera();
+    }, 1200);
+  }
+  /* 게임이 스스로 카메라를 켜거나 껐으면(오류 · 게임 안 버튼) CAM 버튼도 따라가요 */
+  function syncCam() {
+    var live = cameraLive();
+    if (live !== CAM.live) {
+      CAM.live = live;
+      if (!intro.open && CAM.want !== live) { CAM.want = live; renderCam(); }
+    }
+  }
+
+
+  /* ---------- 5. 시작 화면 ---------- */
+  /* 5-1. SENSORY · ENJOY (+ 노래 듣기) : 공통 시작창 → 시작 화면 */
+  function fillIntro(box, onStart) {
+    var card = box.querySelector('.game-start__card');
+    if (!card || card.querySelector('.gx-title')) return;
+    box.classList.add('gx-intro');
+    addBack(box);
+    var title = el('h2', 'gx-title', info.name);
+    title.id = 'gxTitle';
+    card.setAttribute('aria-labelledby', 'gxTitle');
+    card.appendChild(title);
+    addTag(title);
+    if (info.desc) card.appendChild(el('p', 'gx-desc', info.desc));
+    card.appendChild(buildPlay(onStart));
+    var items = card.querySelectorAll('.game-start__list li');
+    if (items.length) {
+      var how = el('details', 'gx-how');
+      how.appendChild(el('summary', '', '조작 방법'));
+      var ul = el('ul');
+      items.forEach(function (li) { ul.appendChild(li.cloneNode(true)); });
+      how.appendChild(ul);
+      card.appendChild(how);
+    }
+  }
+  function setupGameStart() {
+    var box = document.getElementById('gameStart');
+    if (!box) return;
+    var cam = box.querySelector('button[data-mode="cam"]');
+    var screen = box.querySelector('button[data-mode="screen"]');
+    fillIntro(box, function (want) { (want && cam && !cam.disabled ? cam : screen).click(); });
+  }
+  function setupRock() {
+    if (document.getElementById('gameStart')) return;
+    var box = el('div', 'game-start');
+    box.id = 'gameStart';
+    box.appendChild(el('div', 'game-start__card'));
+    (document.querySelector('main') || document.body).appendChild(box);
+    fillIntro(box, function (want) {
+      box.hidden = true;
+      if (want) press('#camBtn');
+    });
+  }
+
+  /* 5-2. SMASH · HIDDEN : 원래 시작 화면의 모드 버튼 · START 만 공통 START 로 */
+  var ADAPT = {
+    scream:   { screen: '#titleBox', hide: ['#titleBox .start-row'], after: '#titleBox .start-row', start: '#startBtn' },
+    smash:    { screen: '#startBox', hide: ['#startBox .start-in > .modes', '#startBox #startBtn'], after: '#startBox .start-in > .modes', start: '#startBox #startBtn' },
+    paper:    { screen: '#pick', hide: ['#pick > .modes', '#pick > #startBtn'], after: '#pick > .modes', start: '#pick #startBtn' },
+    graffiti: { screen: '#pick', hide: ['#pick > .modes', '#pick > #startBtn'], after: '#pick > .modes', start: '#pick #startBtn' },
+    nosehair: { screen: '#nhTitle', hide: ['.nh-title__row'], after: '.nh-title__row', start: '#nhTitleStart' },
+    ear:      { screen: '#ecTitle', hide: ['.ec-title__row'], after: '.ec-title__row', start: '#ecStart' },
+    shred:    { screen: '#startScr', hide: ['#startScr .modes'], after: '#startScr .modes' },
+    boxing:   { screen: '#mainScreen', hide: ['#mainScreen > .modes'], after: '#mainScreen > .modes' },
+    pimple:   { screen: '#title', hide: ['#title .modes'], after: '#title .modes' }
+  };
+  function visible(n) { return !!n && n.getClientRects().length > 0 && getComputedStyle(n).visibility !== 'hidden'; }
+  /* 정말 눈에 보이는지 (밀려 나가거나 투명해진 화면 제외): 가운데 지점이 그 요소 안을 가리키는지로 확인 */
+  function onScreen(n) {
+    if (!visible(n)) return false;
+    var r = n.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight || r.right < 0 || r.left > innerWidth) return false;
+    var x = Math.min(innerWidth - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(innerHeight - 1, Math.max(0, r.top + r.height / 2));
+    var hit = document.elementFromPoint(x, y);
+    if (hit && CAM.btn && (hit === CAM.btn || CAM.btn.contains(hit))) hit = n;   // CAM 버튼이 잠깐 덮고 있는 건 괜찮아요
+    if (!hit || !(n === hit || n.contains(hit))) return false;
+    for (var p = n; p && p !== document.body; p = p.parentElement) if (+getComputedStyle(p).opacity < 0.05) return false;
+    return true;
+  }
+  function ensureAdapter(a) {
+    var screen = q(a.screen);
+    if (!screen) return;
+    a.hide.forEach(function (s) { document.querySelectorAll(s).forEach(function (n) { n.classList.add('gx-hide'); }); });
+    var anchor = q(a.after);
+    var wrap = screen.querySelector('.gx-play');
+    if (!wrap && anchor) {
+      wrap = buildPlay(function (want) {
+        press(want ? drv.on : drv.off);                 // 원래 모드 버튼으로 CAM 상태를 알려 주고
+        if (!drv.direct) press(a.start);                // 원래 START 를 눌러요 (복싱 · 분쇄 · 압출은 모드 버튼이 곧 시작)
+        if (want) autoConfirm();
+        skipOldGate();
+      });
+      anchor.insertAdjacentElement('afterend', wrap);
+    }
+    if (wrap && a.start) { var s = q(a.start); wrap._start.disabled = !!(s && s.disabled); }   // 종이 · 벽을 고르기 전에는 START 잠금 (원래 규칙)
+    addBack(screen);
+    // 게임이 시작 화면으로 돌아오면 다시 "시작 화면" 상태로
+    intro.open = !!wrap && (onScreen(wrap._start) || onScreen(screen));   // 시작 화면 자체가 보이는지로 (스크롤로 START 가 잠깐 안 보여도 시작 화면이에요)
+  }
+
+  /* 5-3. RESTORE : 원래 시작 화면(.hero) 에 공통 START */
+  function ensureRestore() {
+    var center = q('.hero__center');
+    if (!center) { intro.open = false; return; }
+    var orig = center.querySelector('.hero__start');
+    if (!orig) return;
+    orig.classList.add('gx-hide');
+    addTag(center.querySelector('.hero__title'));
+    if (!center.querySelector('.gx-play')) {
+      center.appendChild(buildPlay(function (want) {
+        if (want) { var c = q('.cam-btn--on'); if (c) c.click(); }
+        orig.click();
+      }));
+    }
+    addBack(center.closest('.hero') || center.parentNode);
+    intro.open = onScreen(center.querySelector('.gx-start'));
+  }
+
+  function ensureGameStart() {
+    var box = document.getElementById('gameStart');
+    intro.open = !!box && box.classList.contains('gx-intro') && !box.hidden && visible(box);
+  }
+
+  /* 원래 카메라 버튼 숨기기 (공통 CAM 버튼 하나만) */
+  function hideOriginals() {
+    (drv.hide || []).forEach(function (s) { document.querySelectorAll(s).forEach(function (n) { n.classList.add('gx-hide'); }); });
+  }
+
+
+  /* ---------- 6. 실행 ----------
+     게임이 화면을 다시 그려도 공통 부품이 다시 붙도록 잠깐마다 확인해요 (가벼운 확인이에요) */
+  /* CAM 버튼 자리: 시작 화면에서는 START 왼쪽 (한 줄로), 게임 중에는 화면 아래 가운데 */
+  function placeCam() {
+    if (!CAM.btn) return;
+    var row = null;
+    if (intro.open) {
+      var rows = document.querySelectorAll('.gx-play');
+      for (var i = 0; i < rows.length; i++) if (visible(rows[i])) { row = rows[i]; break; }
+    }
+    var target = row || document.body;
+    if (CAM.btn.parentNode !== target) {
+      if (row) row.insertBefore(CAM.btn, row.firstChild); else document.body.appendChild(CAM.btn);
+    }
+    html.classList.toggle('gx-playing', !row);
+  }
+  /* 게임 중: CAM 버튼 자리에 걸친 게임 안내 · 카드는 그 위로 살짝 올려요 (숨기지 않아요)
+     CAM 버튼 둘레 몇 군데를 찍어 보고, 그 밑에 있는 "작은 떠 있는 요소"만 옮겨요 */
+  function clearCamSpot() {
+    if (!CAM.btn || !html.classList.contains('gx-playing')) return;
+    var c = CAM.btn.getBoundingClientRect(), area = innerWidth * innerHeight;
+    var seen = [];
+    // CAM 버튼 위치부터 화면 맨 아래까지 (버튼 밑에 깔린 안내도 버튼 위로)
+    for (var ix = 0; ix <= 4; ix++) for (var iy = 0; iy <= 4; iy++) {
+      var x = c.left - 6 + (c.width + 12) * ix / 4, y = c.top - 4 + (innerHeight - 2 - (c.top - 4)) * iy / 4;
+      document.elementsFromPoint(x, y).forEach(function (e) {
+        if (seen.indexOf(e) >= 0 || e === CAM.btn || CAM.btn.contains(e) || e === html || e === document.body) return;
+        seen.push(e);
+        if (e.closest('.nms-ui, header.top, .gx-cam, #micBtn')) return;
+        lift(e);
+      });
+    }
+    // 클릭을 통과시키는 안내 문구(hint · tip)는 위 방법으로 안 잡혀서 이름으로 한 번 더 찾아요
+    document.querySelectorAll('[class*="hint" i], [id*="hint" i], [class*="tip" i]').forEach(function (e) {
+      if (e.closest('.nms-ui, header.top, .gx-cam, .gx-intro')) return;
+      var r = e.getBoundingClientRect();
+      if (!r.width || r.right < c.left - 6 || r.left > c.right + 6 || r.bottom < c.top - 4) return;
+      lift(e);
+    });
+    function lift(e) {
+        // 가장 가까운 "떠 있는" 조상 (absolute · fixed)
+        for (var p = e; p && p !== document.body; p = p.parentElement) {
+          var cs = getComputedStyle(p);
+          if (cs.position !== 'absolute' && cs.position !== 'fixed') continue;
+          var r = p.getBoundingClientRect();
+          if (r.width * r.height > area * 0.25 || r.width > innerWidth * 0.7) return;     // 큰 배경 · 게임 판은 건드리지 않아요
+          if (p.hasAttribute('data-gx-lift') || /^(CANVAS|VIDEO)$/.test(p.tagName)) return;
+          var dy = Math.ceil(r.bottom - c.top + 12);
+          if (dy > 0 && dy < innerHeight * 0.4) { p.style.translate = '0 ' + (-dy) + 'px'; p.setAttribute('data-gx-lift', dy); }
+          return;
+        }
+    }
+  }
+  /* 좁은 화면에서 아래 가운데 CAM 이 오른쪽 아래 MENU 와 겹치면 → CAM 을 왼쪽 아래(MENU 와 같은 높이)로.
+     MENU 가 화면을 거의 다 덮도록 열려 있으면 그동안은 CAM 을 잠깐 숨겨요. */
+  function avoidMenu() {
+    var cz = document.querySelector('.nms-cz');
+    var side = false, hide = false;
+    if (cz && CAM.btn && html.classList.contains('gx-playing') && cz.getClientRects().length) {
+      var r = cz.getBoundingClientRect(), w = CAM.btn.offsetWidth || 132;
+      var camRight = innerWidth / 2 + w / 2;
+      side = r.left < camRight + 10;
+      if (side && r.left < 24 + w + 10) hide = true;     // 열린 MENU 가 왼쪽 끝까지 왔을 때
+    }
+    html.classList.toggle('gx-cam-side', side);
+    html.classList.toggle('gx-cam-hidden', hide);
+  }
+  /* 휴대폰 가로(높이가 낮은 화면): 처음 게임이 시작될 때 열려 있는 MENU 패널을 한 번 접어 둬요 (게임 화면이 보이게) */
+  var SHORT = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : { matches: false };
+  var menuFolded = false;
+  function foldMenuOnce() {
+    if (menuFolded || !SHORT.matches || !html.classList.contains('gx-playing')) return;
+    var gui = document.querySelector('.nms-gui[data-open="cz"]');
+    if (!gui) return;
+    var b = gui.querySelector('#nmsCzBtn, .nms-cz-btn');
+    if (b) { b.click(); menuFolded = true; }
+  }
+  function tick() {
+    if (ADAPT[ID]) ensureAdapter(ADAPT[ID]);
+    else if (info.cat === 'RESTORE') ensureRestore();
+    else ensureGameStart();
+    hideOriginals();
+    syncCam();
+    placeCam();
+    avoidMenu();
+    foldMenuOnce();
+    clearCamSpot();
+  }
+  /* ---------- 휴대폰: 게임은 가로 화면 ----------
+     휴대폰(터치 · 좁은 화면)을 세로로 들고 있으면 게임 위에 "가로로 돌려 주세요" 화면을 덮어요.
+     안드로이드 크롬처럼 화면 방향을 고정할 수 있는 브라우저에서는 [가로로 보기] 버튼도 보여 줘요.
+     (아이폰 사파리는 웹페이지가 방향을 바꿀 수 없어서 돌려 달라는 안내만 보여요)
+     홈 · 분석 · 솔루션 · 차트 페이지는 이 파일을 쓰지 않으니 그대로 세로예요. */
+  function buildRotate() {
+    var o = el('div', 'gx-rotate');
+    o.setAttribute('role', 'dialog');
+    o.setAttribute('aria-modal', 'true');
+    o.setAttribute('aria-labelledby', 'gxRotateTitle');
+    o.innerHTML =
+      '<svg class="gx-rotate__icon" viewBox="0 0 120 120" aria-hidden="true">' +
+      '<g class="gx-rotate__phone"><rect x="38" y="18" width="44" height="84" rx="9" fill="#fff" stroke="#3A3345" stroke-width="4"/>' +
+      '<rect x="46" y="28" width="28" height="56" rx="3" fill="#BDF162"/><circle cx="60" cy="93" r="3.5" fill="#3A3345"/></g>' +
+      '<path d="M18 52a44 44 0 0 1 22-30" fill="none" stroke="#ACA0CC" stroke-width="5" stroke-linecap="round"/>' +
+      '<path d="M34 16l8 6-9 5" fill="none" stroke="#ACA0CC" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+      '<h2 class="gx-rotate__title" id="gxRotateTitle">화면을 가로로 돌려 주세요</h2>' +
+      '<p class="gx-rotate__text">게임은 가로 화면에서 할 수 있어요.</p>' +
+      '<div class="gx-rotate__btns"></div>';
+    var btns = o.querySelector('.gx-rotate__btns');
+    var de = document.documentElement;
+    var canLock = !!(screen.orientation && screen.orientation.lock && (de.requestFullscreen || de.webkitRequestFullscreen));
+    if (canLock) {
+      var go = el('button', 'gx-start gx-rotate__go', '가로로 보기');
+      go.type = 'button';
+      go.addEventListener('click', function () {
+        var fs = de.requestFullscreen ? de.requestFullscreen() : de.webkitRequestFullscreen();
+        Promise.resolve(fs).then(function () { return screen.orientation.lock('landscape'); }).catch(function () {
+          o.querySelector('.gx-rotate__text').textContent = '이 브라우저에서는 직접 휴대폰을 가로로 돌려 주세요.';
+          go.remove();
+        });
+      });
+      btns.appendChild(go);
+    }
+    var back = el('a', 'gx-back gx-rotate__back', '← 게임 목록');
+    back.href = new URL('game.html', ROOT).href;
+    btns.appendChild(back);
+    document.body.appendChild(o);
+  }
+
+  function boot() {
+    if (!ADAPT[ID] && info.cat !== 'RESTORE') {
+      if (ID === 'rock') setupRock(); else setupGameStart();
+    }
+    buildCam();
+    buildRotate();
+    tick();
+    setInterval(tick, 300);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+
+  /* 다른 스크립트에서 쓸 수 있게 (예: 청소하기 진행 바) */
+  window.GX = { cameraLive: cameraLive };
+})();
