@@ -47,35 +47,36 @@ body[data-page="solution"]{overflow:hidden}
 /* =========================================================
    상세 분석 : 가로 스크롤 카드 (가운데 카드 + 양옆 살짝 보이기)
    ========================================================= */
-.ar-details{position:relative;height:114rem}
+.ar-details{position:relative;height:97rem}
 /* 카드 3장이 겹쳐 있고 solution.js 가 위치(-1 · 0 · +1)만 바꿔요. column-gap = 카드 사이 간격 */
-.ar-track{position:relative;height:109.9rem;column-gap:1.5rem;outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.ar-track{position:relative;height:92.3rem;column-gap:3rem;outline:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
 .ar-track.is-drag{cursor:grabbing}
 .ar-track:focus-visible .ar-slide.is-active .ar-card{outline:2px solid var(--ink);outline-offset:4px}
-.ar-slide{position:absolute;top:0;left:50%;width:177.5rem;padding-top:17rem;transform:translateX(-50%);transition:transform .75s var(--ease),opacity .45s ease}
+.ar-slide{position:absolute;top:0;left:50%;width:149rem;padding-top:14.3rem;transform:translateX(-50%);transition:transform .75s var(--ease),opacity .45s ease}
 .ar-track:not(.is-ready) .ar-slide:not(:first-child){visibility:hidden}
 .ar-track.is-drag .ar-slide{transition:none}
 .ar-slide.is-wrap{transition:none;opacity:0}
 .ar-slide:not(.is-active){cursor:pointer}
 .ar-slide img{-webkit-user-drag:none}
 /* 번호 팻말 캐릭터: 프레임 위 막대 뒤에서 고개를 내밀어요 (아래쪽은 프레임에 가려져요). 폭 --w 는 solution.js 가 그림 크기로 넣어요 */
-.ar-slide-sign{position:absolute;left:17.3rem;bottom:calc(100% - 27.3rem);width:var(--w,29.1rem);height:auto;z-index:0;opacity:0;transition:opacity .3s;pointer-events:none}
+.ar-slide-sign{position:absolute;left:14.5rem;bottom:calc(100% - 22.9rem);width:calc(var(--w,29.1rem) * .84);height:auto;z-index:0;opacity:0;transition:opacity .3s;pointer-events:none}
 .ar-slide-sign.is-ready{opacity:1}
-/* 카드 = 유형별 색 프레임 그림 (안쪽 흰 면: 가로 8.8~94.6% · 세로 23.3~91.6%) */
-.ar-card{position:relative;z-index:1;aspect-ratio:820/429;background:var(--ar-frame) center/100% 100% no-repeat}
-.ar-card-text{position:absolute;left:25.6rem;top:27rem;width:74rem;z-index:1}
-.ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:3rem;line-height:1.2;color:#8C8490;letter-spacing:.02em}
-.ar-card-kicker.is-score{font-size:8.5rem;line-height:1;letter-spacing:.04em}   /* 스트레스 지수 7/10 */
-.ar-card-title{margin-top:1rem;font-family:var(--ok);font-weight:700;font-size:12.9rem;line-height:.9;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
-.ar-card-body{margin-top:5.2rem;max-width:68rem;font-size:max(14px,2.5rem);font-weight:600;line-height:1.4;color:var(--ink);white-space:pre-line;letter-spacing:-.01em;word-break:keep-all;text-wrap:pretty}
-.ar-card-art{position:absolute;left:101rem;top:24rem;width:60rem;height:60rem}
-.ar-card-art-wide{width:66rem;left:98rem}
+/* 카드 = 유형별 색 프레임 그림 (안쪽 흰 면: 가로 8.8~94.6% · 세로 23.3~91.6%)
+   카드 안의 크기 · 위치는 카드 폭 기준(cqw · 100cqw = 카드 폭)이라 카드 폭(.ar-slide width)만 바꾸면 전부 같이 줄어요 */
+.ar-card{position:relative;z-index:1;aspect-ratio:820/429;background:var(--ar-frame) center/100% 100% no-repeat;container-type:inline-size}
+.ar-card-text{position:absolute;left:14.42cqw;top:15.21cqw;width:41.69cqw;z-index:1}
+.ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:1.69cqw;line-height:1.2;color:#8C8490;letter-spacing:.02em}
+.ar-card-kicker.is-score{font-size:4.79cqw;line-height:1;letter-spacing:.04em}   /* 스트레스 지수 7/10 */
+.ar-card-title{margin-top:.56cqw;font-family:var(--ok);font-weight:700;font-size:7.27cqw;line-height:.9;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
+.ar-card-body{margin-top:2.93cqw;max-width:38.31cqw;font-size:max(14px,1.41cqw);font-weight:600;line-height:1.4;color:var(--ink);white-space:pre-line;letter-spacing:-.01em;word-break:keep-all;text-wrap:pretty}
+.ar-card-art{position:absolute;left:56.9cqw;top:13.52cqw;width:33.8cqw;height:33.8cqw}
+.ar-card-art-wide{width:37.18cqw;left:55.21cqw}
 .ar-card-art canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block}
 /* 3D 를 쓸 수 없으면 단계 이미지로 대체 (--fallback 은 solution.js 가 넣어요) */
 .no-3d .ar-card-art canvas{display:none}
 .no-3d .ar-card-art:not(.ar-gauge){background:var(--fallback, none) center/contain no-repeat}
 /* STRESS LEVEL 게이지 */
-.ar-gauge{left:104.7rem;top:25.8rem;width:53.6rem;height:53.6rem}
+.ar-gauge{left:58.99cqw;top:14.54cqw;width:30.2cqw;height:30.2cqw}
 .ar-gauge-ring{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .ar-gauge-ring .g-free{fill:var(--lime)}
 .ar-gauge-ring .g-load{fill:#ABA0CE}
@@ -90,7 +91,7 @@ body[data-page="solution"]{overflow:hidden}
 /* =========================================================
    추천 해소 유형
    ========================================================= */
-.ar-rec{position:relative;padding:12.6rem 0 30rem}
+.ar-rec{position:relative;padding:29.6rem 0 30rem}
 .ar-rec-inner{position:relative;z-index:2;text-align:center;width:110rem;margin:0 auto}
 .ar-rec-label{font-family:var(--ok);font-weight:700;font-size:2.1rem;letter-spacing:.06em;color:var(--ink)}
 .ar-rec-name{margin-top:3.2rem;font-family:var(--ok);font-weight:700;font-size:21rem;line-height:1;color:var(--ink);letter-spacing:.01em;text-shadow:-0.8rem 1.2rem 0 var(--lime)}
@@ -139,7 +140,7 @@ body[data-page="solution"]{overflow:hidden}
   .ar-card-kicker{font-size:2rem}
   .ar-card-kicker.is-score{font-size:4.2rem}
   .ar-card-title{font-size:clamp(28px,8.4vw,44px);margin-top:1.4rem}
-  .ar-card-body{margin-top:2.4rem;font-size:14px}
+  .ar-card-body{margin-top:2.4rem;font-size:14px;max-width:none}
   .ar-card-art,.ar-card-art-wide,.ar-gauge{position:relative;left:auto;right:auto;top:auto;width:100%;height:min(62vw,320px);margin:0 auto}
   .ar-gauge{width:min(62vw,320px);height:min(62vw,320px)}
   .ar-dots{margin-top:2.8rem}
