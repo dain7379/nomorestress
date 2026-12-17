@@ -476,6 +476,7 @@
        - 글자를 드래그해서 선택하기 · 전체 선택
        - 복사 · 잘라내기 · 붙여넣기 (Ctrl / ⌘ + C · X · V · A 키 포함)
        - 이미지 · 링크를 끌어서 다른 곳에 놓기
+       - 휴대폰에서 누를 때 잠깐 생기는 반투명 파란 칸 (탭 강조색)
      막지 않는 것
        - 닉네임 같은 입력칸 안 (입력칸에서는 복사 · 붙여넣기 · 선택 모두 그대로 돼요)
        - 게임의 클릭 · 길게 누르기 · 드래그 조작 (기본 메뉴만 안 뜨게 하고, 게임 동작은 그대로 전달돼요)
@@ -499,11 +500,11 @@
       var k = String(e.key || '').toLowerCase();
       if (k === 'c' || k === 'x' || k === 'v' || k === 'a') e.preventDefault();
     }, true);
-    // 글자 선택 · 휴대폰 길게 누르기 메뉴 끄기 (입력칸은 다시 켜요)
+    // 글자 선택 · 휴대폰 길게 누르기 메뉴 · 누를 때 생기는 반투명 파란 칸(탭 강조색) 끄기 (입력칸은 다시 켜요)
     var css = document.createElement('style');
     css.id = 'nmsGuardStyle';
     css.textContent =
-      'html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+      'html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}' +
       'img,a,video{-webkit-user-drag:none}' +
       'input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}';
     (document.head || document.documentElement).appendChild(css);
