@@ -23,6 +23,7 @@
    6. 꾸미기 패널 (CUSTOMIZE)
    6-2. CAM MODE (웹캠 미리보기 · 손 인식 상태 · 손 커서)
    7. 모바일
+   7-2. 세로 휴대폰: 동물 고르기를 아이콘으로 (글씨 대신 얼굴 아이콘 · 칸 가운데 · 네 방향 여백 같게)
    8. 오른쪽 아래 MENU 로 옮긴 버튼 · 커스터마이징
    모든 규칙은 .game-pet 안에서만 적용돼요. (공통 헤더에 영향 없음)
    ============================================================= */
@@ -374,6 +375,28 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
   }
   @keyframes pt-sheet { from { opacity: 0; transform: translateY(20px); } }
   .game-pet .pt__crop { max-width: 240px; margin: 0 auto; }
+}
+
+
+/* ---------- 7-2. 세로 휴대폰: 동물 고르기를 아이콘으로 ----------
+   PC · 가로 화면은 지금처럼 글씨(강아지 · 고양이 …)예요. 세로 휴대폰에서만 글씨 대신 얼굴 아이콘을 보여 줘요.
+   - 다섯 칸이 같은 폭으로 나눠 들어가서 좁은 휴대폰(360px)에서도 잘리지 않아요.
+   - 버튼이 칸 높이를 꽉 채워서, 고른 동물의 진한 칸이 위 · 아래 · 왼쪽 · 오른쪽 여백이 모두 같아요.
+   - 동물 이름은 화면에 안 보여도 버튼 이름(aria-label)으로 달려 있어요. 고르면 안내 말풍선에도 이름이 나와요.
+   (아이콘 그림: 12번 구역 SP_ICON · 칸 위치는 css/game-unify.css '동물 쓰다듬기 (세로 휴대폰)') */
+.game-pet .pt__sp-ic { display: none; }
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="pet"] .game-pet .pt__species { align-items: stretch; justify-content: space-between; overflow: hidden; }
+  html[data-gx="pet"] .game-pet .pt__species button {
+    flex: 1 1 0; min-width: 0; height: auto; padding: 0;
+    display: flex; align-items: center; justify-content: center;
+  }
+  html[data-gx="pet"] .game-pet .pt__species .pt__sp-ic {
+    display: block; width: 24px; height: 24px; flex: none;
+    fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+  html[data-gx="pet"] .game-pet .pt__species .pt__sp-ic .f { fill: currentColor; stroke: none; }
+  html[data-gx="pet"] .game-pet .pt__species .pt__sp-nm { display: none; }
 }
 
 
@@ -2261,11 +2284,24 @@ function snapAfter() {
 
 
 /* ---------- 12. 꾸미기 패널 · 도구 버튼 연결 ---------- */
+// 동물 고르기 아이콘 (세로 휴대폰에서만 보여요 · 7-2 구역) — 24×24 칸, 그림 중심을 칸 가운데(12, 12)에 맞춰 그렸어요
+// class="f" 는 채우는 부분(눈 · 코), 나머지는 선이에요. 색은 글자색을 따라가서 고른 칸에서는 밝게 바뀌어요.
+const SP_ICON = {
+  dog: '<g transform="translate(0 -1)"><path d="M7.2 8.6C4.6 8.4 3.4 12.6 4.4 15.6c.6 1.7 2.4.9 2.9-.9"/><path d="M16.8 8.6c2.6-.2 3.8 4 2.8 7-.6 1.7-2.4.9-2.9-.9"/><circle cx="12" cy="13" r="6.2"/><circle cx="9.7" cy="12.2" r=".95" class="f"/><circle cx="14.3" cy="12.2" r=".95" class="f"/><ellipse cx="12" cy="15.1" rx="1.5" ry="1.05" class="f"/></g>',
+  cat: '<path d="M5.4 10 5.8 4.6l4 3a8 8 0 0 1 4.4 0l4-3 .4 5.4c.9 1.4 1.2 2.8 1 4.2-.6 3.3-3.6 5.3-7.6 5.3s-7-2-7.6-5.3c-.2-1.4.1-2.8 1-4.2Z"/><circle cx="9.5" cy="12.4" r=".95" class="f"/><circle cx="14.5" cy="12.4" r=".95" class="f"/><path d="M11.2 14.6h1.6l-.8.9Z" class="f"/><path d="M3 14.2l3.4.4M3.4 16.6l3.2-.8M21 14.2l-3.4.4M20.6 16.6l-3.2-.8"/>',
+  hamster: '<g transform="translate(0 -0.5)"><circle cx="7.4" cy="7.4" r="2.1"/><circle cx="16.6" cy="7.4" r="2.1"/><ellipse cx="12" cy="13.4" rx="7.6" ry="6.4"/><circle cx="9.4" cy="12.2" r=".95" class="f"/><circle cx="14.6" cy="12.2" r=".95" class="f"/><path d="M11.1 14.3h1.8l-.9.9Z" class="f"/><path d="M12 15.2v.9"/></g>',
+  rabbit: '<g transform="translate(0 1)"><ellipse cx="9.4" cy="6" rx="1.9" ry="4.6"/><ellipse cx="14.6" cy="6" rx="1.9" ry="4.6"/><circle cx="12" cy="15" r="5.6"/><circle cx="9.9" cy="14.3" r=".9" class="f"/><circle cx="14.1" cy="14.3" r=".9" class="f"/><path d="M11.2 16.4h1.6l-.8.8Z" class="f"/></g>',
+  capybara: '<g transform="translate(0 -0.7)"><path d="M7.6 6.2c-.9-.3-1.8.3-1.7 1.3M16.4 6.2c.9-.3 1.8.3 1.7 1.3"/><rect x="5.8" y="5.4" width="12.4" height="14.6" rx="5.2"/><circle cx="9.1" cy="10" r=".85" class="f"/><circle cx="14.9" cy="10" r=".85" class="f"/><rect x="8.9" y="14.6" width="6.2" height="2.6" rx="1.3" class="f"/><path d="M10.6 18.4h2.8"/></g>'
+};
+
 function setupUI() {
-  // 동물 고르기
+  // 동물 고르기 (PC: 글씨 · 세로 휴대폰: 아이콘 — 7-2 구역)
   const spBox = $('#ptSpecies');
   SPECIES.forEach(s => {
-    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.dataset.sp = s.id; b.textContent = s.name;
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.dataset.sp = s.id;
+    b.setAttribute('aria-label', s.name); b.title = s.name;
+    b.innerHTML = (SP_ICON[s.id] ? '<svg class="pt__sp-ic" viewBox="0 0 24 24" aria-hidden="true">' + SP_ICON[s.id] + '</svg>' : '') + '<span class="pt__sp-nm"></span>';
+    b.querySelector('.pt__sp-nm').textContent = s.name;
     b.addEventListener('click', () => { ensureAudio(); if (s.id !== spec.id) { setSpecies(s.id); showHint(`${s.name}: ${s.likes}.`, 3400); } });
     spBox.appendChild(b);
   });
