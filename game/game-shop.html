@@ -137,7 +137,8 @@
 .game-shop .rSub{text-align:center;font-size:12px;letter-spacing:.28em;margin-top:8px;color:#6E6580}
 .game-shop .rDate{text-align:center;font-size:12px;color:#8C8399;margin-top:6px;font-variant-numeric:tabular-nums}
 .game-shop .rHr{border:0;border-top:1.5px dashed #BDB3CC;margin:16px 0}
-.game-shop .rItems{overflow:auto;flex:1;min-height:40px}
+.game-shop .rItems{overflow-y:auto;flex:1 1 auto;min-height:40px;max-height:min(38vh,320px);padding-right:6px;scrollbar-width:thin;scrollbar-color:#ACA0CC transparent}
+.game-shop .rItems::-webkit-scrollbar{width:4px}.game-shop .rItems::-webkit-scrollbar-thumb{background:#ACA0CC;border-radius:4px}
 .game-shop .rIt{margin-bottom:12px}
 .game-shop .rIt .n{font-size:14px;font-weight:600}
 .game-shop .rIt .l{display:flex;justify-content:space-between;font-size:13px;color:#6E6580;margin-top:3px;font-variant-numeric:tabular-nums}
@@ -256,8 +257,8 @@ html.shop-portrait .game-shop #store{background-image:var(--shop-bg)}
 html.shop-portrait .game-shop #stage::before{background-image:var(--shop-bg)}
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218zm">
-<script src="../js/game-unify.js?v=20261218zl"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218zr">
+<script src="../js/game-unify.js?v=20261218zn"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -334,7 +335,17 @@ html.shop-portrait .game-shop #stage::before{background-image:var(--shop-bg)}
               <button type="button" class="sBtn" id="pickBtn">사진 선택</button>
             </div>
             <div class="loading v" id="loadV" hidden>
-              <svg class="box" viewBox="0 0 70 70"><path d="M10 26l25-11 25 11v28L35 65 10 54z" fill="#E9E4F5" stroke="#3A3345" stroke-width="2" stroke-linejoin="round"/><path d="M10 26l25 11 25-11M35 37v28" fill="none" stroke="#3A3345" stroke-width="2" stroke-linejoin="round"/><path d="M22.5 20.5l25 11v8" fill="none" stroke="#ACA0CC" stroke-width="5" stroke-linecap="round"/><path d="M35 15c-5-9-14-6-11-1 2 3 7 2 11 1zm0 0c5-9 14-6 11-1-2 3-7 2-11 1z" fill="#FFB8CB" stroke="#3A3345" stroke-width="1.8" stroke-linejoin="round"/></svg>
+              <svg class="box" viewBox="0 0 70 70"><!-- 선물상자: 몸통 · 뚜껑 · 한 줄로 감싼 리본 끈 · 위에 나비 리본 -->
+<path d="M11 31 36 41 59 30v21L36 63 11 52z" fill="#E9E4F5" stroke="#3A3345" stroke-width="2" stroke-linejoin="round"/>
+<path d="M36 41v22" stroke="#3A3345" stroke-width="2"/>
+<path d="M45.5 36.5 49.5 34.6v21.5l-4 1.9z" fill="#ACA0CC"/>
+<path d="M8 25 34 15 62 23 36 34z" fill="#F3EFFA" stroke="#3A3345" stroke-width="2" stroke-linejoin="round"/>
+<path d="M47.2 29.3 50.8 27.7 22.8 19.2 19.2 20.8z" fill="#ACA0CC"/>
+<path d="M8 25v5l28 10v-6zM36 34v6l26-11v-6z" fill="#DCD5EE" stroke="#3A3345" stroke-width="2" stroke-linejoin="round"/>
+<path d="M47 29.4 51 27.6v6l-4 1.8z" fill="#ACA0CC" stroke="#3A3345" stroke-width="1.2" stroke-linejoin="round"/>
+<path d="M36 23.5c-8-8.5-17.5-6-14.5-1 2.2 3.6 9.5 3.2 14.5 1z" fill="#FFB8CB" stroke="#3A3345" stroke-width="1.8" stroke-linejoin="round"/>
+<path d="M36 23.5c8-8.5 17.5-6 14.5-1-2.2 3.6-9.5 3.2-14.5 1z" fill="#FFB8CB" stroke="#3A3345" stroke-width="1.8" stroke-linejoin="round"/>
+<ellipse cx="36" cy="23.8" rx="3" ry="2.4" fill="#FF97B2" stroke="#3A3345" stroke-width="1.8"/></svg>
               <div class="shadowDot"></div>
               <p>상품이 준비 중이에요</p>
               <div class="dots"><i></i><i></i><i></i></div>

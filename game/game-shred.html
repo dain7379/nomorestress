@@ -421,8 +421,8 @@ header.snav .snav-login:hover{background:#BDF162}
 }
 </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218zm">
-<script src="../js/game-unify.js?v=20261218zl"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218zr">
+<script src="../js/game-unify.js?v=20261218zn"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2352,7 +2352,7 @@ window.SHRED ? boot() : window.addEventListener("shred-ready", boot, { once: tru
   window.NMSUI = { init, GAMES, ASSETS };
 })();
 
-NMSUI.init({"current": "shred", "sections": [{"label": "MODE", "move": ["#modeBtn"]}, {"label": "SOUND", "move": ["#sndBtn"]}, {"label": "PHOTO · CLEAN UP", "move": [".side-foot"]}], "titles": ["#startScr", "#camBox"]});
+NMSUI.init({"current": "shred", "sections": matchMedia("(max-width:1000px) and (orientation:portrait)").matches ? [] : [{"label": "MODE", "move": ["#modeBtn"]}, {"label": "SOUND", "move": ["#sndBtn"]}, {"label": "PHOTO · CLEAN UP", "move": [".side-foot"]}], "titles": ["#startScr", "#camBox"]});
 </script>
 <script id="sp-top-js">
 (()=>{const d=document.getElementById("drawer"),m=document.getElementById("menuBtn");
@@ -2363,5 +2363,17 @@ NMSUI.init({"current": "shred", "sections": [{"label": "MODE", "move": ["#modeBt
 })();
 </script>
 <script src="../js/auth.js?v=20261218a"></script>   <!-- 구글 로그인 (상단바 LOGIN) -->
+<script>
+/* 세로 휴대폰 : 사진 올리기는 물건 줄 맨 끝 카드로 (물건 줄이 다시 그려져도 늘 끝에) */
+(function () {
+  if (!matchMedia("(max-width:1000px) and (orientation:portrait)").matches) return;
+  setInterval(function () {
+    var items = document.getElementById("items"), ph = document.getElementById("photoBtn");
+    if (!items || !ph) return;
+    ph.classList.add("item", "photo-item");
+    if (items.lastElementChild !== ph) items.appendChild(ph);
+  }, 400);
+})();
+</script>
 </body>
 </html>
