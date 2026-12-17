@@ -437,6 +437,8 @@
   var SHORT = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : { matches: false };
   var PHONE_P = window.matchMedia ? matchMedia('(orientation: portrait) and (max-width: 600px)') : { matches: false };   // 세로 휴대폰
   var menuFolded = false;
+  // 사람이 직접 MENU 를 눌렀으면 그 뒤로는 자동으로 접지 않아요 (처음 연 MENU 가 저절로 닫히던 문제)
+  document.addEventListener('click', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('#nmsCzBtn, .nms-cz-btn')) menuFolded = true; }, true);
   function foldMenuOnce() {
     if (menuFolded || !(SHORT.matches || PHONE_P.matches) || !html.classList.contains('gx-playing')) return;
     var gui = document.querySelector('.nms-gui[data-open="cz"]');
