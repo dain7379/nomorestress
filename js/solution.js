@@ -104,6 +104,13 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   $('#arBubbleText').textContent = T.rec.bubble || '';
   $('#arBubble').hidden = !T.rec.bubble;
 
+  // 상세 분석 카드 위 번호 팻말 캐릭터 (js/data.js 의 ASSETS.solutionSign) — 그림 크기(px) 그대로 rem 으로 (1920px 화면에서 원본 크기)
+  document.querySelectorAll('.ar-slide-sign').forEach(img => {
+    const src = (ASSETS.solutionSign && ASSETS.solutionSign[kind] || '').replace('{n}', img.dataset.n);
+    img.onload = () => { img.style.setProperty('--w', img.naturalWidth / 10 + 'rem'); img.classList.add('is-ready'); };
+    if (src) img.src = src; else img.hidden = true;
+  });
+
   // 상세 분석 카드
   const card = key => $(`.ar-slide[data-key="${key}"]`);
   const lvKey = riskLevel(lv).key;
@@ -116,7 +123,7 @@ function renderResult({ type = 'smash', name = USER.name, score = null, assign =
   [['emotion', 6], ['behavior', 1]].forEach(([k, n]) => {
     put(card(k).querySelector('.ar-card-title'), () => twoLines(fill(T.details[k].title)));
     putProse(card(k).querySelector('.ar-card-body'), () => fill(T.details[k].body));
-    card(k).querySelector('.ar-card-art').style.setProperty('--fallback', `url("${stageImg(kind, n)}")`);
+    card(k).querySelector('.ar-card-art').style.setProperty('--fallback', `url("${new URL(stageImg(kind, n), location.href).href}")`);   // 절대 주소 (CSS 변수 안의 상대 주소는 css/ 기준이 돼요)
   });
 
   // 추천 해소 유형

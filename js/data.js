@@ -384,6 +384,14 @@ const ASSETS = {
     dopi:   'assets/images/char/dopi/{n}.webp',     // 도피
     holly:  'assets/images/char/molly/{n}.webp'     // 몰리
   },
+  // SOLUTION 상세 분석 카드 위 · 번호 팻말(1 · 2 · 3)을 든 캐릭터 — {n} = 카드 번호
+  //   (칠판 · 유형별 색 프레임은 css/solution.css 의 --ar-frame · .ar-board 에서 바꿔요)
+  solutionSign: {
+    punchy: 'assets/images/solution/sign/punchy-{n}.webp',   // 팡치
+    cozy:   'assets/images/solution/sign/cozy-{n}.webp',     // 코지
+    dopi:   'assets/images/solution/sign/dopi-{n}.webp',     // 도피
+    holly:  'assets/images/solution/sign/molly-{n}.webp'     // 몰리
+  },
   // SOLUTION 페이지 배경 (상단바 ~ 푸터 위까지 한 장)
   resultBg: {
     smash:   'assets/images/result/bg-smash.webp',     // 체육관
