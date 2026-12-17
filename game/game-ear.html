@@ -283,10 +283,11 @@
       .game-ear .ec__rbtns { margin-top: 12px; }
       .game-ear .ec__rbtns a, .game-ear .ec__rbtns button { height: 46px; font-size: 16px; }
     }
-  </style>
+  .ec-tcard__en,.ec-tcard__desc{word-break:keep-all;text-wrap:pretty}   /* 영문 · 한글 이름은 줄을 나눠서, 설명은 단어 단위로 */
+</style>
   <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218o">
-<script src="../js/game-unify.js?v=20261218o"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218v">
+<script src="../js/game-unify.js?v=20261218v"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2238,7 +2239,7 @@ void main() {
       const list = $('ecThemeList'); if (list.dataset.ready) return; list.dataset.ready = '1';
       list.innerHTML = Object.keys(THEMES).map(id => { const TH = THEMES[id];
         return '<article class="ec-tcard" data-theme="' + id + '" style="--tc:' + TH.accent + '"><div class="ec-tcard__cave"><span class="ec-tcard__no">THEME ' + TH.no + '</span><span class="ec-tcard__now">PLAYING</span></div>' +
-          '<div class="ec-tcard__body"><h3 class="ec-tcard__name">' + TH.en + '</h3><p class="ec-tcard__en">' + TH.sub + ' · ' + TH.ko + '</p><p class="ec-tcard__desc">' + TH.desc + '</p>' +
+          '<div class="ec-tcard__body"><h3 class="ec-tcard__name">' + TH.en + '</h3><p class="ec-tcard__en">' + TH.sub + '<br>' + TH.ko + '</p><p class="ec-tcard__desc">' + TH.desc + '</p>' +
           '<div class="ec-tcard__objs" aria-hidden="true"></div><ul class="ec-tcard__types">' + Object.keys(TH.types).map(k => '<li>' + CFG.TYPES[k].en + '</li>').join('') + '</ul>' +
           '<button type="button" class="ec-tcard__sel" data-select="' + id + '" aria-label="' + TH.en + ' 테마 선택">SELECT</button></div></article>'; }).join('');
       requestAnimationFrame(() => setTimeout(() => {                      // 미리보기는 화면이 뜬 다음에 한 번만 그려요
