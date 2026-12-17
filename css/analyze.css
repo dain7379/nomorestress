@@ -161,3 +161,11 @@ body[data-page="analyze"]{overflow:hidden}
   #analyze .an-hero{text-align:center;margin-left:auto;margin-right:auto}
   #analyze .an-hero .reset-link{margin-left:auto;margin-right:auto}
 }
+/* SURVEY 제목 : 이미지 로고 (먹구름 캐릭터 + STRESS CHECK SURVEY) · 아래 안내 글은 로고 가운데에 맞춰요 */
+#analyze .an-hero{text-align:center}
+#analyze .an-hero-logo{margin:0;font-size:0;line-height:0}
+#analyze .an-hero-logo img{display:block;width:60rem;height:auto;margin:0 auto}
+#analyze .an-hero .reset-link{margin-left:auto;margin-right:auto;display:block}
+@media (max-width:1000px){
+  #analyze .an-hero-logo img{width:min(88vw,380px)}
+}

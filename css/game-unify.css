@@ -818,3 +818,96 @@ html[data-gx="scream"] .meter .bars i { border-radius: 99px !important; }
   html[data-gx="scream"] .meter .mk { height: 2.6em; display: flex; align-items: flex-end; justify-content: center; text-align: center; line-height: 1.25; }
   html[data-gx="scream"] .meter.r .val { margin-top: 34px; }
 }
+/* 그래피티 웹: 왼쪽 세로 바 안 맨 위 칸에 메뉴 버튼 — 바와 겹치지 않게 바 내용은 그 아래부터 */
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="graffiti"] body.nmsm-on:has(#studio:not([hidden])) .gx-menu { left: 12px !important; }
+  html[data-gx="graffiti"] body.nmsm-on .studio:not(.cam) .topbar { padding-top: 72px !important; }
+  html[data-gx="graffiti"] body.nmsm-on .studio.cam .topbar { top: 132px !important; }
+}
+/* 코털 뽑기: SOUND ON 버튼 없앰 */
+html[data-gx="nosehair"] #btnSound { display: none !important; }
+/* 분쇄하기 점수 카드: 라벨 줄을 모든 카드에서 같은 높이에 (값 높이가 달라도 위에서부터 쌓기) */
+html[data-gx="shred"] .stat { justify-content: flex-start !important; padding-top: 9px !important; padding-bottom: 6px !important; }
+html[data-gx="shred"] .stat small { display: block; height: 10px; line-height: 10px; margin: 0 !important; }
+html[data-gx="shred"] .stat b, html[data-gx="shred"] .stat .heatbar { margin-top: 6px !important; }
+
+/* =====================================================================
+   결과 화면 통일 (웹 · 모바일 모든 게임)
+   어두운 카드 + 크림 테두리 · 옥단단 제목(연두) · 줄 목록 · 아래 버튼 2개
+   ===================================================================== */
+:root { --gx-r-bg: #393344; --gx-r-fg: #F3F1E9; --gx-r-lime: #BEF05F; --gx-r-line: rgba(243,241,233,.16); --gx-r-dim: rgba(243,241,233,.62); }
+/* 덮개 */
+html[data-gx] :is(.overlay.dim:has(> .card:is(.result,.end)), .ec__result, .nh__result, #end:has(> .endp), .done, .screen:has(> .clear > .clear__title)) {
+  background: rgba(24,21,30,.55) !important; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+  display: grid !important; place-items: center !important; padding: 20px !important; }
+html[data-gx] :is(.ec__result, .nh__result, .done, .overlay.dim, #end)[hidden] { display: none !important; }
+/* 카드 */
+html[data-gx] :is(.overlay > .card:is(.result,.end), .ec__rcard, .nh__rcard, .endp, .gx-rcard, .clear:has(> .clear__title)) {
+  position: relative !important; inset: auto !important; transform: none; margin: 0 auto !important;
+  width: min(420px, calc(100vw - 40px)) !important; max-width: none !important; max-height: calc(100dvh - 140px); overflow-y: auto; scrollbar-width: none;
+  box-sizing: border-box !important; padding: 32px 28px 28px !important;
+  background: var(--gx-r-bg) !important; color: var(--gx-r-fg) !important; border: 1.5px solid var(--gx-r-fg) !important; border-radius: 20px !important;
+  box-shadow: 0 24px 60px rgba(0,0,0,.3) !important; text-align: center !important;
+  font-family: 'Pretendard Variable', Pretendard, sans-serif; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+html[data-gx] .clear:has(> .clear__title)::before, html[data-gx] .clear:has(> .clear__title)::after { display: none !important; }
+/* 제목 */
+html[data-gx] :is(.card:is(.result,.end) > .over, .ec__rtitle, .nh__rtitle, .endp > h2, .gx-rcard .winT, .gx-rcard .doneT, .clear__title) {
+  display: block; margin: 0 !important; font-family: 'OkDanDan', 'Pretendard Variable', sans-serif !important; font-weight: 400 !important;
+  font-size: 36px !important; line-height: 1.15 !important; letter-spacing: .02em !important; color: var(--gx-r-lime) !important;
+  -webkit-text-stroke: 0 !important; text-shadow: none !important; word-break: keep-all; text-wrap: balance;
+  opacity: 1 !important; transform: none !important; animation: none !important; }
+/* 작은 머리글 · 부제 */
+html[data-gx] :is(.card:is(.result,.end) > .fk, .ec__rkick, .nh__rkick, .nh__rmode, .endp > .lbl, .clear__sub, .clear__badge) {
+  margin: 10px 0 0 !important; font-family: 'OkDanDan', 'Pretendard Variable', sans-serif !important; font-size: 12px !important; font-weight: 400 !important;
+  letter-spacing: .16em !important; line-height: 1.4 !important; color: var(--gx-r-dim) !important; text-transform: none; background: none !important; border: 0 !important; padding: 0 !important; }
+html[data-gx] :is(.ec__rkick, .nh__rkick, .clear__badge) { margin: 0 0 10px !important; }
+/* 큰 점수 */
+html[data-gx] :is(.card:is(.result,.end) > .final, #endScore) { margin: 6px 0 0 !important; font-family: 'OkDanDan', sans-serif !important; font-size: 64px !important; line-height: 1 !important; color: var(--gx-r-fg) !important; }
+/* 줄 목록 */
+html[data-gx] :is(.card:is(.result,.end) > dl, .ec__res, .nh__res, .endp > .stats) { display: block !important; margin: 22px 0 0 !important; padding: 0 !important; text-align: left; border: 0 !important; background: none !important; }
+html[data-gx] :is(.card:is(.result,.end) > dl, .ec__res, .nh__res, .endp > .stats) > div {
+  display: flex !important; align-items: center !important; justify-content: space-between !important; gap: 12px; min-height: 46px; margin: 0 !important; padding: 10px 0 !important;
+  border: 0 !important; border-top: 1px solid var(--gx-r-line) !important; border-radius: 0 !important; background: none !important; box-sizing: border-box; }
+html[data-gx] :is(.card:is(.result,.end) > dl, .ec__res, .nh__res, .endp > .stats) > div:last-child { border-bottom: 1px solid var(--gx-r-line) !important; }
+html[data-gx] :is(.card:is(.result,.end) > dl, .ec__res, .nh__res, .endp > .stats) > div > :is(dt, span) {
+  margin: 0 !important; font-family: 'OkDanDan', 'Pretendard Variable', sans-serif !important; font-size: 13px !important; font-weight: 400 !important; letter-spacing: .12em !important; color: rgba(243,241,233,.8) !important; text-align: left; }
+html[data-gx] :is(.card:is(.result,.end) > dl, .ec__res, .nh__res, .endp > .stats) > div > :is(dd, b) {
+  margin: 0 !important; font-family: 'OkDanDan', 'Pretendard Variable', sans-serif !important; font-size: 22px !important; font-weight: 400 !important; line-height: 1.1 !important; color: var(--gx-r-lime) !important; text-align: right; }
+html[data-gx] .ec__res .is-kinds dd { font-size: 14px !important; font-family: 'Pretendard Variable', sans-serif !important; }
+/* 안내 글 */
+html[data-gx] :is(.card:is(.result,.end) > :is(.note,.ask), .ec__rmsg, .ec__rhint) { margin: 16px 0 0 !important; font-family: 'Pretendard Variable', Pretendard, sans-serif !important; font-size: 13px !important; line-height: 1.6 !important; color: var(--gx-r-dim) !important; word-break: keep-all; text-wrap: pretty; }
+html[data-gx] .ec__rmsg { font-size: 14px !important; color: rgba(243,241,233,.85) !important; }
+html[data-gx] .ec__rhint { display: none !important; }
+html[data-gx] .ec__rimg { display: block; width: 100%; margin: 16px 0 0 !important; border-radius: 12px; border: 1px solid var(--gx-r-line); }
+html[data-gx] .card.result > .ba { margin-top: 18px !important; }
+html[data-gx] .card.result > .ba figcaption { color: var(--gx-r-dim) !important; font-family: 'OkDanDan', sans-serif; letter-spacing: .14em; font-size: 11px; }
+html[data-gx] .card.result > .ba .arr { color: var(--gx-r-lime) !important; }
+/* 버튼 : 위 연두(다시) · 아래 테두리(나가기) — 둘 다 폭 가득, 56px */
+html[data-gx] :is(.card:is(.result,.end) > .btns, .ec__rbtns, .nh__rbtns, .gx-rcard .winBtns, .gx-rcard .doneBtns, .clear__actions) {
+  display: flex !important; flex-direction: column !important; gap: 10px !important; width: 100% !important; margin: 24px 0 0 !important; padding: 0 !important; opacity: 1 !important; animation: none !important; transform: none !important; }
+html[data-gx] :is(.card:is(.result,.end) > .btns, .ec__rbtns, .nh__rbtns, .gx-rcard .winBtns, .gx-rcard .doneBtns, .clear__actions) > :is(a, button),
+html[data-gx] .endp > .btn {
+  display: flex !important; align-items: center !important; justify-content: center !important; width: 100% !important; min-width: 0 !important; height: 56px !important; margin: 0 !important; padding: 0 16px !important;
+  box-sizing: border-box !important; border-radius: 10px !important; border: 1.5px solid var(--gx-r-fg) !important; background: transparent !important; color: var(--gx-r-fg) !important; box-shadow: none !important;
+  font-family: 'OkDanDan', 'Pretendard Variable', sans-serif !important; font-size: 17px !important; font-weight: 400 !important; letter-spacing: .06em !important; text-decoration: none !important; transform: none; grid-column: auto !important; order: 2; }
+/* 다시 하기(주 버튼) 는 항상 위, 연두 */
+html[data-gx] :is(.card:is(.result,.end) > .btns > .go, .ec__rbtns > button:not(.is-home), .nh__rbtns > #rsAgain, .gx-rcard .winBtns > .again, .gx-rcard .doneBtns > .mainBtn, .clear__actions > :first-child),
+html[data-gx] .endp > .btn {
+  order: 1 !important; background: var(--gx-r-lime) !important; border-color: var(--gx-r-lime) !important; color: #393344 !important; }
+html[data-gx] :is(.card:is(.result,.end) > .btns, .ec__rbtns, .nh__rbtns, .gx-rcard .winBtns, .gx-rcard .doneBtns, .clear__actions) > :is(a, button):hover { filter: brightness(1.06); }
+/* 휴대폰 */
+@media (max-width: 600px) {
+  html[data-gx] :is(.overlay > .card:is(.result,.end), .ec__rcard, .nh__rcard, .endp, .gx-rcard, .clear:has(> .clear__title)) { padding: 28px 20px 20px !important; }
+  html[data-gx] :is(.card:is(.result,.end) > .over, .ec__rtitle, .nh__rtitle, .endp > h2, .gx-rcard .winT, .gx-rcard .doneT, .clear__title) { font-size: 30px !important; }
+  html[data-gx] :is(.card:is(.result,.end) > .final, #endScore) { font-size: 52px !important; }
+}
+/* 테니스 · 쇼핑 : 카드로 감싼 결과 (game-unify.js 가 .gx-rcard 로 묶어요) */
+html[data-gx="tennis"] .win:has(> .gx-rcard) { background: rgba(24,21,30,.45) !important; }
+html[data-gx="shop"] .done > .gx-rcard { z-index: 1; }
+/* 결과 카드가 떠 있는 동안에는 CAM / MIC 버튼 · START 대신 버튼을 숨겨요 (카드와 겹치지 않게) */
+body:has(:is(.overlay.dim:not([hidden]) > .card:is(.result,.end), .ec__result:not([hidden]), .nh__result:not([hidden]), #end:not([hidden]) > .endp, .done:not([hidden]) > .gx-rcard, .clear > .clear__title, .win.show > .gx-rcard)) :is(.gx-cam, .gx-dock, #micBtn, .nms-cz) { display: none !important; }
+/* 웹 : MENU 판 최대 높이 = 게이지 아래 12px 까지 (game-unify.js czMax) */
+@media (min-width: 1001px), (orientation: landscape) {
+  .nms-gui .nms-cz-in { max-height: var(--gx-cz-max, var(--nmsm-cz-max)) !important; }
+  .nms-gui .nms-cz-in > * { min-height: 0; }
+}

@@ -374,7 +374,8 @@ function renderPanel(rec, key) {
 
   right.classList.toggle('is-empty-view', !rec);
   document.querySelectorAll('.tab').forEach(t => { if (t.dataset.target !== 'sec-type') t.disabled = !rec; });
-  if (!rec) { renderEmpty(key); return; }
+  if (!rec) { right.style.removeProperty('--rc-top'); renderEmpty(key); return; }
+  right.style.setProperty('--rc-top', MC_GRAD[characterFor(rec).kind]);   // 캐릭터별 색 그라데이션 (내 캐릭터 화면과 같은 색)
   renderHero(rec);
   renderAreas(rec);
   renderRelease(rec);

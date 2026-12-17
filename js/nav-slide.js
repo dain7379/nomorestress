@@ -23,7 +23,7 @@
     CUR + '{background:transparent!important}' +
     'html.nav-from ' + CUR + '{color:inherit!important}' +
     '.nav-pill{position:absolute;left:0;top:0;z-index:0;border-radius:999px;pointer-events:none;will-change:transform,width}' +
-    '.nav-pill.go{transition:transform .5s cubic-bezier(.22,.8,.24,1),width .5s cubic-bezier(.22,.8,.24,1)}';
+    '.nav-pill.nav-pill--go{transition:transform .5s cubic-bezier(.22,.8,.24,1),width .5s cubic-bezier(.22,.8,.24,1)}';
   (document.head || document.documentElement).appendChild(css);
 
   function setup(nav) {
@@ -68,7 +68,7 @@
       from.style.color = onColor;                // 출발 메뉴 글자는 도형 위에 있으니 밝게
       pill.getBoundingClientRect();              // 출발 위치를 먼저 그려요
       requestAnimationFrame(function () {
-        pill.classList.add('go');
+        pill.classList.add('nav-pill--go');
         place(cur);
         from.style.color = '';
         var done = function () { cur.style.color = ''; document.documentElement.classList.remove('nav-from'); };
@@ -77,13 +77,18 @@
     } else {
       document.documentElement.classList.remove('nav-from');
       place(cur);
-      requestAnimationFrame(function () { pill.classList.add('go'); });
+      requestAnimationFrame(function () { pill.classList.add('nav-pill--go'); });
     }
 
     /* 화면 크기 · 글꼴이 바뀌면 바로 다시 맞춰요 (미끄러지지 않게) */
-    var snap = function () { pill.classList.remove('go'); place(cur); pill.getBoundingClientRect(); pill.classList.add('go'); };
+    var snap = function () { pill.classList.remove('nav-pill--go'); place(cur); pill.getBoundingClientRect(); pill.classList.add('nav-pill--go'); };
     addEventListener('resize', snap);
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (pill.classList.contains('go')) place(cur); });   // 글꼴이 늦게 와도 미끄러지는 건 그대로
+    /* 늦게 붙는 스타일 · 글꼴 때문에 메뉴 자리가 움직이면 도형도 따라가요 (도형이 어긋나 그림자처럼 보이던 문제) */
+    var last = '';
+    var check = function () { var k = cur.offsetLeft + ',' + cur.offsetTop + ',' + cur.offsetWidth + ',' + cur.offsetHeight; if (k !== last) { last = k; if (pill.classList.contains('nav-pill--go')) snap(); } };
+    if (window.ResizeObserver) { var ro = new ResizeObserver(check); ro.observe(nav); ro.observe(cur); var hd = nav.closest('header'); if (hd) ro.observe(hd); }
+    var n = 0, iv = setInterval(function () { check(); if (++n > 20) clearInterval(iv); }, 250);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (pill.classList.contains('nav-pill--go')) place(cur); });   // 글꼴이 늦게 와도 미끄러지는 건 그대로
 
     /* 메뉴를 누르면 지금 메뉴 이름을 적어둬요 → 다음 페이지의 출발점 */
     nav.addEventListener('click', function (e) {

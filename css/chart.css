@@ -1005,3 +1005,8 @@
   html:not(.mc-has-3d) .mychar .mc-3d{display:none}
   .mychar .mc-text{pointer-events:none}.mychar .mc-text .mc-go{pointer-events:auto}
 }
+/* 모바일 : 달력(주간 스크롤 막대) 아래 결과 패널과 간격 · 캐릭터별 그라데이션 */
+@media (max-width:1000px){
+  .board .right{margin-top:20px}
+  .right:not(.is-empty-view){background:linear-gradient(180deg,color-mix(in srgb,var(--rc-top,#fff) 70%,#fff) 0,color-mix(in srgb,var(--rc-top,#fff) 22%,#fff) 260px,#fff 560px)}
+}

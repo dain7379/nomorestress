@@ -493,6 +493,8 @@
 
   function tick() {
     try { dockPlay(); } catch (e) {}
+    try { wrapResults(); } catch (e) {}
+    try { czMax(); } catch (e) {}
     try { syncTabs(); placeMenu(); rowAlign(); } catch (e) {}
     if (NOCAM) lvPopSetup();
     // 아래 MENU 에 소리 켜기/끄기 말고는 바꿀 게 없으면 MENU 자체를 숨겨요
@@ -603,6 +605,7 @@
     var pop = el('div', 'gx-lvpop'); pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop); LV.pop = pop;
     var show = function (e) {
       if (e) { e.stopPropagation(); e.preventDefault(); }
+      if (!pop.hidden) { clearTimeout(LV.t); pop.hidden = true; return; }   // 한 번 더 누르면 닫혀요
       var lvl = document.querySelector('#nmsLevel b'), n = lvl ? lvl.textContent.trim() : '-';
       pop.innerHTML = '<small>STRESS LEVEL</small><b>' + n + '</b><i>/10</i>';
       var r = g.getBoundingClientRect();
@@ -612,11 +615,34 @@
     };
     g.addEventListener('click', show, true);
     g.style.cursor = 'pointer';
+    pop.addEventListener('click', function () { clearTimeout(LV.t); pop.hidden = true; });
+    document.addEventListener('pointerdown', function (e) { if (!pop.hidden && !g.contains(e.target) && !pop.contains(e.target)) { clearTimeout(LV.t); pop.hidden = true; } }, true);
   }
 
   /* 게임 화면은 페이지 자체가 밀려 올라가지 않게 (상단 메뉴가 늘 보이도록) */
   addEventListener('scroll', function () { if (scrollY !== 0 || scrollX !== 0) scrollTo(0, 0); }, { passive: true });
 
+  /* 웹 : 오른쪽 아래 MENU 판이 위로 펼쳐질 때 오른쪽 위 게이지 아래에서 멈춰요 (게이지를 덮지 않게) */
+  function czMax() {
+    var gz = document.getElementById('nmsGauge'), btn = document.querySelector('.nms-cz-btn');
+    if (!gz || !btn || !gz.getClientRects().length) return;
+    var dp = document.getElementById('nmsDrop'), gb = gz.getBoundingClientRect().bottom;
+    if (dp && dp.getClientRects().length && !dp.classList.contains('is-open')) gb = Math.max(gb, dp.getBoundingClientRect().bottom);   // 아래 STRESS LEVEL 손잡이까지
+    var v = Math.max(160, Math.floor(innerHeight - 24 - (gb + 12) - btn.offsetHeight)) + 'px';
+    if (html.style.getPropertyValue('--gx-cz-max') !== v) html.style.setProperty('--gx-cz-max', v);
+  }
+  /* 결과 화면 통일 : 카드 틀이 없는 결과(테니스 승패 · 쇼핑 구매 완료)는 제목+버튼을 카드 하나로 묶어요 (id 는 그대로) */
+  function wrapResults() {
+    [['.win', ['.winT', '.winBtns']], ['.done', ['.doneT', '.doneBtns']]].forEach(function (q) {
+      [].forEach.call(document.querySelectorAll(q[0]), function (box) {
+        if (box.querySelector(':scope > .gx-rcard')) return;
+        var kids = [].filter.call(box.children, function (k) { return q[1].some(function (sel) { return k.matches(sel); }); });
+        if (!kids.length) return;
+        var c = el('div', 'gx-rcard'); box.appendChild(c);
+        kids.forEach(function (k) { c.appendChild(k); });
+      });
+    });
+  }
   /* 세로 휴대폰 : START 줄(.gx-play)을 화면 아래 '시작하기' 선에 고정 — 부모에 transform 이 있으면 fixed 가 안 먹어서 body 로 옮겨요.
      원래 자리가 안 보이면(시작 화면이 닫히면) 같이 숨겨요 */
   var DOCK = [];
@@ -670,6 +696,7 @@
       [[r.left + 5, r.top + 5], [r.right - 5, r.top + 5], [r.left + 5, r.bottom - 5], [r.right - 5, r.bottom - 5], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].forEach(function (p) {
         var u = document.elementFromPoint(p[0], p[1]); if (!u) return;
         if (/^(CANVAS|BODY|HTML|MAIN|VIDEO)$/.test(u.tagName) || u.closest('.gx-menu-pop')) return;
+        if (u.hasAttribute('data-gx-menu-slot')) return;   // 메뉴 버튼 자리로 비워 둔 칸
         var ur = u.getBoundingClientRect(); if (ur.width * ur.height > innerWidth * innerHeight * 0.3) return;
         var bgc = getComputedStyle(u).backgroundColor, solid = /rgba?\(/.test(bgc) && !/,\s*0\)$/.test(bgc);
         // 글자 덩어리(제목 · 문단)는 상자 전체가 아니라 실제 글자가 있는 곳만 겹침으로 봐요
