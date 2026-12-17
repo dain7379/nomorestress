@@ -181,11 +181,13 @@ const LAYOUT = {
   speed: 1.25        // 캐릭터 걷는 속도 (px / ms)
 };
 // 선을 따라 걷는 캐릭터 (질문을 넘길 때마다 차례로)
+// src  : 데스크톱 — 옆모습 (선이 옆으로 꺾여 가니까 가는 쪽을 바라봐요)
+// front: 모바일 — 정면 (선이 똑바로 아래로 내려가니까 앞을 보고 내려와요 · 같은 차림의 정면 그림)
 const WALKERS = [
-  {src:"assets/images/analyze/walk-punchy.webp", face:1},   // face: 1 = 원래 오른쪽을 봄, -1 = 왼쪽
-  {src:"assets/images/analyze/walk-dopi.webp",   face:1},
-  {src:"assets/images/analyze/walk-cozy.webp",   face:1},
-  {src:"assets/images/analyze/walk-molly.webp",  face:-1}
+  {src:"assets/images/analyze/walk-punchy.webp", face:1,  front:"assets/images/char/punchy/1.webp"},   // face: 1 = 원래 오른쪽을 봄, -1 = 왼쪽
+  {src:"assets/images/analyze/walk-dopi.webp",   face:1,  front:"assets/images/char/dopi/1.webp"},
+  {src:"assets/images/analyze/walk-cozy.webp",   face:1,  front:"assets/images/char/cozy/1.webp"},
+  {src:"assets/images/analyze/walk-molly.webp",  face:-1, front:"assets/images/char/molly/1.webp"}
 ];
 
 /* ===== 설문 엔진 ===== */
@@ -440,15 +442,26 @@ function makeWalker(i){
   if (!w){
     const who = WALKERS[i % WALKERS.length];
     w = document.createElement("div"); w.className = "an-walker"; w.dataset.w = i; w.dataset.face = who.face;
+    w.dataset.side = who.src; w.dataset.front = who.front || who.src;
     w.innerHTML = `<img src="${who.src}" alt="">`;
     page.appendChild(w);
   }
+  walkerLook(w);
   return w;
 }
+// 모바일은 정면 그림 · 데스크톱은 옆모습 (화면 크기가 바뀌면 그때 맞춰 바꿔요)
+function walkerLook(w){
+  const front = isMobile();
+  if (w.classList.contains("front") === front) return;
+  w.classList.toggle("front", front);
+  if (front) w.classList.remove("flip");
+  w.querySelector("img").src = front ? w.dataset.front : w.dataset.side;
+}
 function putWalker(w, pt, dir){
+  walkerLook(w);
   const wb = w.offsetWidth, hb = w.offsetHeight;
   w.style.transform = `translate(${pt.x - wb/2}px, ${pt.y - hb + 0.25*rem()}px)`;
-  if (dir) w.classList.toggle("flip", Math.sign(dir) !== +w.dataset.face);
+  if (dir && !w.classList.contains("front")) w.classList.toggle("flip", Math.sign(dir) !== +w.dataset.face);   // 정면일 때는 뒤집지 않아요
 }
 // 선과 캐릭터를 끝까지 그려 둔 상태로 (복원 · 화면 크기 변경)
 function drawStatic(i){
