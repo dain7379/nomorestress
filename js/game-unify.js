@@ -488,6 +488,20 @@
   function tick() {
     try { syncTabs(); placeMenu(); } catch (e) {}
     if (NOCAM) lvPopSetup();
+    // 아래 MENU 에 소리 켜기/끄기 말고는 바꿀 게 없으면 MENU 자체를 숨겨요
+    var gui = document.querySelector('.nms-gui');
+    if (gui && !gui._gxChecked) {
+      var bs = [].slice.call(gui.querySelectorAll('button, input, select, a')).filter(function (b) {
+        if (b.closest('.nms-cz-btn, #nmsCzBtn') || b.matches('.nms-cz-btn, #nmsCzBtn')) return false;
+        var t = (b.textContent || b.getAttribute('aria-label') || '').trim();
+        return t && !/^MENU$/i.test(t) && !/닫기|close/i.test(t);
+      });
+      if (bs.length || gui.textContent.indexOf('설정') >= 0) {
+        gui._gxChecked = true;
+        var onlySound = bs.every(function (b) { return /SOUND|소리|사운드/i.test(b.textContent || b.getAttribute('aria-label') || ''); });
+        html.classList.toggle('gx-gui-sound-only', onlySound);
+      }
+    }
     if (NOCAM) {   // 모바일: 예전 '캠을 켜고 할까요?' 창은 보이지 않게 — 늘 '캠 없이 하기'로 대신 답해요
       var gs = document.getElementById('gameStart');
       if (gs && !gs.hidden && !gs.classList.contains('gx-intro')) { var sb = gs.querySelector('button[data-mode="screen"]'); if (sb && !sb.disabled && !gs._gxAuto) { gs._gxAuto = true; sb.click(); setTimeout(function () { gs._gxAuto = false; }, 800); } }
@@ -538,7 +552,12 @@
     if (!nav || !PHONE_P.matches) return null;
     var bs = [].slice.call(nav.querySelectorAll('button'));
     if (!bs.length) return null;
-    var vis = nav.getClientRects().length && getComputedStyle(nav).visibility !== 'hidden' && parseFloat(getComputedStyle(nav).opacity) > .05;
+    // 알약을 켜면서 우리가 숨긴 것까지 '안 보임'으로 읽으면 켜고 끄기를 반복해 깜빡여요 → 잠깐 우리 숨김을 빼고 원래 상태를 읽어요 (그리기 전이라 화면엔 안 보여요)
+    var ours = html.classList.contains('gx-tabs-pill');
+    if (ours) html.classList.remove('gx-tabs-pill');
+    var cs = getComputedStyle(nav);
+    var vis = !!nav.getClientRects().length && cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity) > .05;
+    if (ours) html.classList.add('gx-tabs-pill');
     return { nav: nav, bs: bs, vis: vis, i: Math.max(0, bs.findIndex(function (b) { return b.classList.contains('is-on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true'; })) };
   }
   function stepTab(d) { var t = tabsNow(); if (!t) return; var n = t.bs[(t.i + d + t.bs.length) % t.bs.length]; n.click(); setTimeout(syncTabs, 60); }
@@ -562,7 +581,11 @@
     TT.pill.querySelector('.gx-tp-name').textContent = (t.bs[t.i].textContent || '').trim();
     TT.pill.querySelector('.gx-tp-dots').innerHTML = t.bs.map(function (b, k) { return '<span' + (k === t.i ? ' class="on"' : '') + '></span>'; }).join('');
     var hdr = document.querySelector('body > header.top, body > header.snav');
-    TT.pill.style.top = ((hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0) + 14) + 'px';
+    var top = (hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0) + 14;
+    var mb = GM.btn && GM.btn.getClientRects().length ? GM.btn.getBoundingClientRect() : null;
+    if (mb && mb.top < innerHeight / 2 && mb.left < innerWidth / 2) top = mb.top + (mb.height - 44) / 2;   // 메뉴 버튼과 같은 줄 가운데
+    top = Math.round(top);
+    if (TT.pill.style.top !== top + 'px') TT.pill.style.top = top + 'px';
   }
 
   /* 모바일 게이지 : 아래 회색 손잡이(STRESS LEVEL)는 숨기고, 캐릭터 원을 누르면 수치를 말풍선으로 잠깐 보여 줘요 */
@@ -584,30 +607,52 @@
     g.style.cursor = 'pointer';
   }
 
+  /* 게임 화면은 페이지 자체가 밀려 올라가지 않게 (상단 메뉴가 늘 보이도록) */
+  addEventListener('scroll', function () { if (scrollY !== 0 || scrollX !== 0) scrollTo(0, 0); }, { passive: true });
+
   function placeMenu() {
     if (!GM.btn) return;
     var now = Date.now(); if (now - GM.t < 900 || !GM.pop.hidden) return; GM.t = now;
     var hdr = document.querySelector('body > header.top, body > header.snav');
     var hb = hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0;
-    var b = GM.btn, L = innerWidth <= 600 ? 12 : 20, y0 = Math.max(hb, 0) + 14, best = y0, bestC = 1e9;
-    b.style.visibility = 'hidden';
-    for (var k = 0; k < 4; k++) {
-      var y = y0 + k * 56; b.style.top = y + 'px'; b.style.left = L + 'px';
+    var b = GM.btn, bw = b.offsetWidth || 44, bh = b.offsetHeight || 44, M = innerWidth <= 600 ? 12 : 20, top = Math.max(hb, 0) + 14;
+    var gz = document.getElementById('nmsGauge'), gb = gz && gz.getClientRects().length ? gz.getBoundingClientRect().bottom + 12 : top;
+    // 자리는 왼쪽 위 고정. 겹칠 때만 모서리로: 왼쪽 아래 → 오른쪽 아래 → 오른쪽 위(게이지 아래)
+    var spots = [{ k: 'tl', x: M, y: top }, { k: 'bl', x: M, y: innerHeight - bh - 12 }, { k: 'br', x: innerWidth - bw - M, y: innerHeight - bh - 12 }, { k: 'tr', x: innerWidth - bw - M, y: gb }];
+    var busy = function (sp) {
+      b.style.left = sp.x + 'px'; b.style.top = sp.y + 'px';
       var r = b.getBoundingClientRect(), c = 0;
       [[r.left + 5, r.top + 5], [r.right - 5, r.top + 5], [r.left + 5, r.bottom - 5], [r.right - 5, r.bottom - 5], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].forEach(function (p) {
         var u = document.elementFromPoint(p[0], p[1]); if (!u) return;
         if (/^(CANVAS|BODY|HTML|MAIN|VIDEO)$/.test(u.tagName) || u.closest('.gx-menu-pop')) return;
-        var ur = u.getBoundingClientRect(); if (ur.width * ur.height > innerWidth * innerHeight * 0.3) return;   // 배경처럼 큰 판은 괜찮아요
-        var bgc = getComputedStyle(u).backgroundColor, solid = /rgba?\(/.test(bgc) && !/,\s*0\)$/.test(bgc) && bgc !== 'transparent';
-        var hit = solid || u.closest('button, a, input, select, label, [role], img, svg, h1, h2, h3, p, .gx-progress') || [].some.call(u.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
-        if (hit) c++;
+        var ur = u.getBoundingClientRect(); if (ur.width * ur.height > innerWidth * innerHeight * 0.3) return;
+        var bgc = getComputedStyle(u).backgroundColor, solid = /rgba?\(/.test(bgc) && !/,\s*0\)$/.test(bgc);
+        // 글자 덩어리(제목 · 문단)는 상자 전체가 아니라 실제 글자가 있는 곳만 겹침으로 봐요
+        var txt = u.matches('h1, h2, h3, h4, p, span, b, small, li') && !u.closest('button, a, label, [role="button"]');
+        if (txt) {
+          var rg = document.createRange(), hitTxt = false;
+          [].forEach.call(u.querySelectorAll('*').length ? [u] : [u], function (node) {
+            rg.selectNodeContents(node);
+            [].forEach.call(rg.getClientRects(), function (q) { if (p[0] >= q.left - 4 && p[0] <= q.right + 4 && p[1] >= q.top - 4 && p[1] <= q.bottom + 4) hitTxt = true; });
+          });
+          if (hitTxt) c++;
+          return;
+        }
+        if (solid || u.closest('button, a, input, select, label, [role], img, svg, .gx-progress') || [].some.call(u.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); })) c++;
       });
-      if (c < bestC) { bestC = c; best = y; } if (c === 0) break;
-    }
-    b.style.top = best + 'px'; b.style.visibility = '';
-    var p = GM.pop; p.style.left = L + 'px'; p.style.top = (best + b.offsetHeight + 8) + 'px';
-    GM.chart.hidden = false;
+      return c;
+    };
+    b.style.visibility = 'hidden';
+    var pick = spots[0];
+    for (var k = 0; k < spots.length; k++) { if (busy(spots[k]) === 0) { pick = spots[k]; break; } }
+    b.style.left = pick.x + 'px'; b.style.top = pick.y + 'px'; b.style.visibility = '';
+    GM.corner = pick.k;
+    var p = GM.pop, pw = 230;
+    p.style.left = (pick.k === 'tl' || pick.k === 'bl' ? pick.x : Math.max(8, pick.x + bw - pw)) + 'px';
+    if (pick.k === 'bl' || pick.k === 'br') { p.style.top = 'auto'; p.style.bottom = (innerHeight - pick.y + 8) + 'px'; }
+    else { p.style.bottom = 'auto'; p.style.top = (pick.y + bh + 8) + 'px'; }
   }
+
 
   /* 세로 휴대폰 : 게임 페이지 상단바도 메인과 같은 [☰  SUNPLEWE  👤] — ☰ 누르면 아래로 메뉴 한 줄 */
   function buildBurger() {

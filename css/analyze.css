@@ -156,3 +156,8 @@ body[data-page="analyze"]{overflow:hidden}
   #analyze .final p{margin-top:12px;font-size:14.5px;line-height:1.55;word-break:keep-all;color:#4D4658}
   #analyze .go{width:100%;height:54px;margin-top:22px;font-size:18px}
 }
+/* 모바일 : SURVEY 제목 묶음은 가운데 정렬 */
+@media (max-width:1000px){
+  #analyze .an-hero{text-align:center;margin-left:auto;margin-right:auto}
+  #analyze .an-hero .reset-link{margin-left:auto;margin-right:auto}
+}

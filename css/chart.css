@@ -935,3 +935,43 @@
   .sol.open .sol-btn{border-bottom-left-radius:calc(var(--no) / 2 + 1px)}
 }
 @media (hover:none){.sol:hover .sol-no{transform:translateY(-50%)}}
+
+/* 모바일 날짜 줄 : 붙을 때 위 간격을 페이지 아래 간격(.main 아래 여백)과 똑같이 */
+@media (max-width:1000px){
+  .main{--stick-gap:3rem;padding-bottom:var(--stick-gap)}
+  .subbar{top:calc(var(--nav-h) + var(--stick-gap))}
+  .subbar.is-stuck{box-shadow:0 calc(-1 * var(--stick-gap) - 1px) 0 0 #F5F5F5}
+}
+
+/* ---------- 모바일 : 내 캐릭터 화면 ---------- */
+.mychar,.mc-open{display:none}
+@media (max-width:1000px){
+  .profile{display:none!important}   /* 달력 아래 캐릭터 카드는 캐릭터 화면으로 옮겼어요 */
+  .board{margin-top:0}
+  html.mc-on,html.mc-on body{overflow:hidden}
+
+  .mychar{position:fixed;left:0;right:0;top:var(--nav-h);bottom:0;z-index:40;display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;
+    background:linear-gradient(180deg,var(--mc-top,#DAD9D9) 0%,color-mix(in srgb,var(--mc-top,#DAD9D9) 45%,var(--panel)) 32%,var(--panel) 62%);
+    opacity:0;transform:translateY(12px);transition:opacity .35s var(--ease),transform .35s var(--ease)}
+  .mychar[hidden]{display:none}
+  .mychar.is-in{opacity:1;transform:none}
+  .mc-char{position:absolute;right:0;top:4%;width:var(--mc-w,92vw);height:auto;max-width:none;transform:translateX(var(--mc-x,22%));pointer-events:none;
+    -webkit-mask-image:linear-gradient(180deg,#000 72%,transparent 96%);mask-image:linear-gradient(180deg,#000 72%,transparent 96%)}
+  .mc-text{position:relative;z-index:1;padding:0 2.4rem calc(2.4rem + env(safe-area-inset-bottom))}
+  .mc-type{margin:0;font-family:var(--ok);font-size:24px;line-height:1.2;letter-spacing:.02em}
+  .mc-score{display:flex;align-items:baseline;margin:6px 0 0 -2px;font-family:var(--ok);line-height:1;white-space:nowrap;color:var(--ink)}
+  .mc-score b{font-weight:400;font-size:72px}
+  .mc-score span{font-size:72px}
+  .mc-score em{font-style:normal;font-size:34px;color:#A9A5B0;margin-left:10px}
+  .mc-msg{margin:18px 0 0;font-size:17px;font-weight:600;line-height:1.6;color:var(--ink);word-break:keep-all}
+  .mc-msg span{display:block;text-wrap:balance}
+  .mc-go{display:block;width:100%;height:60px;margin-top:28px;border:1.5px solid var(--ink);border-radius:12px;background:var(--lime);
+    font-family:var(--ok);font-size:24px;letter-spacing:.04em;color:var(--ink)}
+  .mc-go:active{transform:scale(.98)}
+
+  /* 달력 위 : 내 캐릭터 보기 (연도 줄 오른쪽 · 화살표 오른쪽 끝과 맞춤) */
+  .cal-title{position:relative}
+  .mc-open{display:inline-flex;align-items:center;position:absolute;right:0;top:50%;top:-6px;height:28px;padding:0 12px;border:1px solid var(--ink);border-radius:99px;background:var(--white);
+    font-family:var(--pre);font-size:12.5px;font-weight:600;line-height:1;color:var(--ink);white-space:nowrap}
+  .mc-open:disabled{opacity:.35}
+}

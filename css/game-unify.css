@@ -495,3 +495,22 @@ html.gx-nocam #gameStart:not(.gx-intro) { visibility: hidden !important; }
 .gx-lvpop i { font-style: normal; font-size: 12px; opacity: .8; }
 .gx-lvpop.is-on { animation: gxLvIn .22s ease both; }
 @keyframes gxLvIn { from { opacity: 0; transform: translateY(-4px); } }
+
+/* 상단 메뉴는 어떤 게임 화면에서도 늘 보이게 · 페이지 스크롤 막기 */
+html:has(body > header.top), html:has(body > header.snav) { overflow: hidden; overscroll-behavior: none; }
+html:has(body > header.top) body, html:has(body > header.snav) body { overflow: hidden; overscroll-behavior: none; }
+body > header.top, body > header.snav { z-index: 2147481500 !important; }
+/* 아래 MENU 에 소리 설정만 있으면 MENU 숨김 */
+html.gx-gui-sound-only .nms-gui { display: none !important; }
+@media (max-width: 1000px) and (orientation: portrait) {
+  /* 슬라임 : 화면 세로 가운데 (아래 MENU 자리 비우기 대신 무대를 끝까지) */
+  html.nms-on[data-nms-game="slime"] .slime .slime__layout, html[data-gx="slime"] .slime .slime__layout { padding: 6px 10px 6px !important; }
+}
+/* 연두 메뉴는 정해진 모서리 자리에서 움직이지 않게 (다른 스크립트의 밀어내기 무시) */
+.gx-menu, .gx-menu-pop { translate: none !important; transform: none !important; }
+.gx-menu:active { transform: none !important; filter: brightness(.95); }
+/* 귀파기 : '← 타이틀로' 버튼 없음 (게임 목록은 연두 메뉴 안에) */
+html #ecThemeBack { display: none !important; }
+
+/* 장소 알약은 메뉴 버튼과 같은 줄에 고정 (게이지 피하기 스크립트가 밀지 않게) */
+.gx-tabpill { translate: none !important; }

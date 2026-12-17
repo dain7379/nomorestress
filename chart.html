@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/chart.css?v=20261218e">
+<link rel="stylesheet" href="css/chart.css?v=20261218f">
 <script src="js/nav-slide.js?v=20261218c"></script>   <!-- 메뉴 도형 슬라이드 -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
@@ -40,11 +40,23 @@
   </a>
 </header>
 
+<!-- 모바일 : 차트에 들어오면 먼저 뜨는 내 캐릭터 화면 -->
+<section class="mychar" id="myChar" aria-label="내 캐릭터" hidden>
+  <img class="mc-char" id="mcImg" src="" alt="">
+  <div class="mc-text">
+    <p class="mc-type" id="mcType"></p>
+    <p class="mc-score"><b id="mcScore"></b><span>점</span><em>/10</em></p>
+    <p class="mc-msg" id="mcMsg"></p>
+    <button class="mc-go" id="mcGo" type="button">상세내용 보기</button>
+  </div>
+</section>
+
 <main class="main">
   <!-- ============ TOP : 연도 · 월 + 한 주 달력 ============ -->
   <section class="cal" aria-label="스트레스 캘린더">
     <div class="cal-title">
       <span class="cal-year" id="yearPill">2026</span>
+      <button class="mc-open" id="mcOpen" type="button">내 캐릭터 보기</button>   <!-- 모바일: 캐릭터 화면 다시 보기 -->
       <div class="cal-month">
         <button class="arrow" id="prevMonth" aria-label="이전 달"><svg viewBox="0 0 18 20"><path d="M0 10 18 0v20z"/></svg></button>
         <h1 class="month-name" id="monthName">12월</h1>
@@ -220,7 +232,7 @@
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
 <script src="js/snap.js?v=20261217b"></script>                 <!-- 파트별 스크롤 스냅 -->
-<script src="js/chart.js?v=20261218e"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script src="js/chart.js?v=20261218f"></script>                <!-- 캘린더 · 날짜별 분석 -->
 <script src="js/chart-sheet.js?v=20261218a"></script>          <!-- 결과지 저장 (이미지) -->
 <script type="module" src="js/characters3d.js?v=20261218a"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261218a"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->

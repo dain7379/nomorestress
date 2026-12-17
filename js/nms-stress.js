@@ -759,6 +759,7 @@
       if (n.closest('.nms-ui') || n.closest('header.top') || n.closest('.game-start') || moved.some(function (m) { return m.contains(n); })) continue;
       var tag = n.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CANVAS' || tag === 'VIDEO' || n instanceof SVGElement && tag !== 'svg') continue;
+      if (n.closest && n.closest('.gx-tabpill,.gx-menu,.gx-menu-pop,.gx-lvpop')) continue;   // 통일 UI 는 자리가 정해져 있어요
       var r = n.getBoundingClientRect();
       if (!r.width || !r.height || r.width * r.height > area * 0.12) continue;
       var g = guard.find(function (q) { return hit(r, q, 8); });

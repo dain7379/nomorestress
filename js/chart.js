@@ -274,6 +274,42 @@ function toast() {
    ========================================================= */
 const right = $('#right');
 let swapTimer;
+/* ---------- 모바일 : 내 캐릭터 화면 (들어오면 먼저 뜨고 · "내 캐릭터 보기"로 다시 열어요) ---------- */
+let myCharRec = null, myCharShown = false;
+function MC_PHONE() { return matchMedia('(max-width:1000px)').matches; }
+const MC_GRAD = { punchy: '#F2AEBB', cozy: '#C9B8EC', dopi: '#D9EC8C', holly: '#A9C7EA' };   // 캐릭터별 위쪽 색
+const MC_POS = { punchy: [104, 30], cozy: [118, 38], dopi: [90, 24], holly: [92, 22] };   // [폭(vw), 오른쪽으로 넘기는 정도(%)]
+function openMyChar(rec = myCharRec) {
+  if (!rec) return;
+  const c = characterFor(rec), st = STRESS_TYPES[rec.stype], cs = CHARACTER_STATES[rec.state];
+  const PF = { punchy: 'punchy', cozy: 'cozy', dopi: 'dopi', holly: 'molly' };
+  const box = $('#myChar');
+  box.style.setProperty('--mc-top', MC_GRAD[c.kind]);
+  box.style.setProperty('--mc-w', MC_POS[c.kind][0] + 'vw');
+  box.style.setProperty('--mc-x', MC_POS[c.kind][1] + '%');
+  box.dataset.kind = c.kind;
+  const img = $('#mcImg');
+  img.src = `assets/images/profile/${PF[c.kind]}.webp`;
+  img.alt = `${CHARACTERS[c.kind].name}`;
+  $('#mcType').textContent = st.ko;
+  $('#mcType').style.color = st.color;
+  $('#mcScore').textContent = fmt(rec.score);
+  $('#mcMsg').innerHTML = cs.message.split(/(?<=[.!?])\s+/).map(t => `<span>${t}</span>`).join('');
+  box.hidden = false;
+  document.documentElement.classList.add('mc-on');
+  requestAnimationFrame(() => box.classList.add('is-in'));
+}
+function closeMyChar() {
+  const box = $('#myChar');
+  box.classList.remove('is-in');
+  document.documentElement.classList.remove('mc-on');
+  window.scrollTo(0, 0);
+  setTimeout(() => { if (!box.classList.contains('is-in')) box.hidden = true; }, 380);
+}
+$('#mcGo').addEventListener('click', closeMyChar);
+$('#mcOpen').addEventListener('click', () => openMyChar());
+window.__openMyChar = openMyChar;
+
 function selectDate(key, { instant = false } = {}) {
   state.selected = key;
   const d = keyToDate(key);
@@ -298,6 +334,9 @@ function selectDate(key, { instant = false } = {}) {
 }
 
 function setCharacter(rec) {
+  myCharRec = rec;
+  if (rec && !myCharShown && MC_PHONE()) { myCharShown = true; openMyChar(); }
+  $('#mcOpen').disabled = !rec;
   const c = rec ? characterFor(rec) : { kind: 'cozy', form: 'relax' };
   const info = CHARACTERS[c.kind];
   window.__CHAR = { ...c, empty: !rec };
@@ -654,6 +693,7 @@ $('#emptyJump').addEventListener('click', e => { const b = e.target.closest('.ju
    ========================================================= */
 /* 페이지 전체가 스크롤돼요 (PC: .main 이 스크롤 · 모바일: 창이 스크롤). 탭을 누르면 그 섹션이 날짜 줄 바로 아래로 */
 const scroller = () => matchMedia('(max-width:1000px)').matches ? null : $('.main');
+const mGap = () => parseFloat(getComputedStyle($('.main')).paddingBottom) || 0;   // 모바일: 날짜 줄 위 간격 = 페이지 아래 간격
 /* 파트(원인 · 해소 · 상태 · 추천)마다 스크롤이 멈춰요 — PC 만.
    화면보다 긴 파트는 그 안에서는 자유롭게 읽고, 파트 끝이 화면 아래에 닿으면 다음 파트로 넘어가요 */
 const SNAP_SECS = ['sec-type', 'sec-release', 'sec-index', 'sec-sol'];
@@ -672,7 +712,7 @@ const chartSnap = !matchMedia('(max-width:1000px)').matches && window.SoftSnap ?
 }) : null;
 document.querySelectorAll('.tab').forEach(t => t.addEventListener('click', () => {
   const sec = document.getElementById(t.dataset.target), sc = scroller();
-  const bar = $('.subbar').getBoundingClientRect().height + (sc ? rem(3.2) : $('.nav').offsetHeight);
+  const bar = $('.subbar').getBoundingClientRect().height + (sc ? rem(3.2) : $('.nav').offsetHeight + mGap());
   const top = sec.getBoundingClientRect().top - (sc ? sc.getBoundingClientRect().top : 0) - bar + 1;
   chartSnap && chartSnap.hold(1000);
   if (sc) sc.scrollBy({ top, behavior: 'smooth' }); else window.scrollBy({ top, behavior: 'smooth' });
@@ -688,7 +728,7 @@ $('.main').addEventListener('scroll', spy, { passive: true });
 function stuckBar() {
   const bar = $('.subbar'), sc = scroller();
   const top = sc ? sc.getBoundingClientRect().top : $('.nav').offsetHeight;
-  const gap = sc ? rem(3.2) : 0;   // PC: 상단 바 아래 3.2rem 에 붙어요
+  const gap = sc ? rem(3.2) : mGap();   // PC: 상단 바 아래 3.2rem 에 붙어요
   bar.classList.toggle('is-stuck', bar.getBoundingClientRect().top <= top + gap + 1 && $('#right').getBoundingClientRect().top < top + gap - 1);
 }
 $('.main').addEventListener('scroll', stuckBar, { passive: true });
@@ -708,3 +748,4 @@ renderCalendar();
 selectDate(state.selected, { instant: true });
 /* 3D가 로드되지 않으면 2D 대체 캐릭터 표시 */
 setTimeout(() => { if (!window.__3D_READY) document.documentElement.classList.add('no-3d'); }, 7000);
+
