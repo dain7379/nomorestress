@@ -37,7 +37,7 @@ body[data-page="solution"]{overflow:hidden}
 .ar-bubble[hidden]{display:none}
 .ar-bubble span{position:absolute;left:8%;right:8%;top:15%;bottom:13%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1.45;color:var(--ink);white-space:pre-line;word-break:keep-all}   /* 꼬리를 뺀 안쪽 면 가운데 */
 .ar-board{position:absolute;left:76.2rem;top:13.7rem;width:109.8rem;height:79.2rem;background:url("../assets/images/solution/board.webp") center/100% 100% no-repeat}   /* 칠판 (분필 · 지우개 포함 그림) */
-.ar-hero-text{position:absolute;left:18.2rem;top:15.8rem;right:6rem;--chalk:#FFFDF6}
+.ar-hero-text{position:absolute;left:17.7rem;top:15.8rem;right:6rem;--chalk:#FFFDF6}
 .ar-who{font-family:var(--ok);font-weight:700;font-size:8.6rem;line-height:1.1;color:var(--chalk);letter-spacing:.01em}
 .ar-type-line{display:flex;align-items:flex-end;gap:5rem;margin-top:1rem}
 .ar-type{font-family:var(--ok);font-weight:700;font-size:16rem;line-height:1;color:var(--chalk);letter-spacing:-.01em;text-shadow:-0.6rem 1rem 0 var(--ar-board)}
