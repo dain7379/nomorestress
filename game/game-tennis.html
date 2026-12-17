@@ -92,8 +92,14 @@ body:has(.game-tennis) .side-nav.is-open { transform: none; }
 }
 </script>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261217za">
-<script src="../js/game-unify.js?v=20261217za"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218b">
+<script src="../js/game-unify.js?v=20261218b"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SUNPLEWE">
 </head>
 <body>
 
@@ -494,7 +500,7 @@ async function initThree() {
   const recoilG2 = paddleRoot2.children[0], rollG2 = recoilG2.children[0];
   // 네트망 (CAM OFF): 배경 사진의 네트 부분을 그대로 잘라 네트 깊이에 세운 판.
   // 깊이 판정으로 네트 너머의 공 · 상대 라켓만 가리고, 앞에 있는 내 탁구채는 가리지 않음
-  const NET_RECT = { x: 366, y: 484, w: 944, h: 100 };
+  const NET_RECT = RC.net;
   const netMat = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.68, depthWrite: true });   // 망 사이로 공이 살짝 비쳐 보임
   const netMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), netMat); netMesh.visible = false; scene.add(netMesh);
   const makeNetTex = () => {
@@ -503,7 +509,7 @@ async function initThree() {
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.minFilter = THREE.LinearFilter; netMat.map = t; netMat.needsUpdate = true;
   };
   // 탁구대 레이어: 배경 사진의 탁구대(윗면 + 앞 두께)만 오려낸 판. 탁구대 아래로 떨어진 공을 가림
-  const TB = { x: 59, y: 455, w: 1561, h: 421 };
+  const TB = RC.tb;
   const tableMat = new THREE.MeshBasicMaterial({ toneMapped: false, alphaTest: 0.5 });
   const tableMesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), tableMat); tableMesh.visible = false; scene.add(tableMesh);
   const makeTableTex = () => {
@@ -687,11 +693,29 @@ function drawFx(dt) {
    이미지 속 탁구대 평면에 맞춘 원근 투영으로 공 · 양쪽 라켓을 3D 공간(m)에서 계산.
    CAM ON 의 BALL / PD 와는 완전히 분리된 상태(MT)와 로직.
    ===================================================================== */
-const ROOM = { w: 1672, h: 941, x: 0, y: 0, k: 1, img: new Image() };
-ROOM.img.src = ROOM_SRC;
+// 세로 화면(휴대폰)에서는 세로용 경기실 그림을 써요. 탁구대 네 모서리 · 네트 · 점수판 위치를 그 그림에 맞춰 다시 잰 값.
+const PORTRAIT_ROOM = (() => { const st = document.getElementById('stage'); const r = st ? st.getBoundingClientRect() : { width: innerWidth, height: innerHeight }; return r.height > r.width; })();
+const RC = PORTRAIT_ROOM ? {
+  src: '../assets/images/games/tennis-room-portrait.webp', w: 941, h: 1672,
+  HM: { a: 608.5, b: 230.9, c: 469, e: 337.6, f: 1222, g: 0.4924 },
+  poly: [[272, 914], [667, 914], [933, 1222], [933, 1250], [5, 1250], [5, 1222]],
+  net: { x: 155, y: 940, w: 630, h: 100 }, tb: { x: 5, y: 914, w: 928, h: 336 },
+  netZ: 1.25, netH: 0.18, netHalf: 0.83, minK: 930, scFont: 36,
+  sc: { top: '43.48%', height: '2.81%', width: '4.68%', p: '69.07%', o: '76.83%' }
+} : {
+  src: ROOM_SRC, w: 1672, h: 941,
+  HM: { a: 986.885, b: 577.727, c: 839.5, e: 181.994, f: 824, g: 0.691325 },
+  poly: [[577, 455], [1101, 455], [1620, 830], [1620, 876], [59, 876], [59, 830]],
+  net: { x: 366, y: 484, w: 944, h: 100 }, tb: { x: 59, y: 455, w: 1561, h: 421 },
+  netZ: 1.2, netH: 0.1525, netHalf: 0.92, minK: 1580, scFont: 44, sc: null
+};
+// 화면 방향이 바뀌어 다른 그림이 맞게 되면 새로 불러와요 (탁구대 위치 계산이 그림마다 달라서)
+addEventListener('resize', () => { const st = document.getElementById('stage'); if (!st) return; const r = st.getBoundingClientRect(); if (r.width && r.height && (r.height > r.width) !== PORTRAIT_ROOM) location.reload(); });
+const ROOM = { w: RC.w, h: RC.h, x: 0, y: 0, k: 1, img: new Image() };
+ROOM.img.src = RC.src;
 // 이미지 탁구대 원근 (투영 행렬: 탁구대 네 모서리 실측으로 계산). x: 좌우(m), y: 높이(m), z: 깊이(m, 0 = 내 쪽 끝선)
-const HM = { a: 986.885, b: 577.727, c: 839.5, e: 181.994, f: 824, g: 0.691325 };
-const TBL = { hw: 0.7625, len: 2.74, netZ: 1.2, netH: 0.1525, netHalf: 0.92 };     // netZ: 이미지 속 네트 위치
+const HM = RC.HM;
+const TBL = { hw: 0.7625, len: 2.74, netZ: RC.netZ, netH: RC.netH, netHalf: RC.netHalf };     // netZ: 이미지 속 네트 위치
 const MC = {
   G: 8.2, BR: 0.03, E: 0.76,            // 중력, 공 반지름(보이기 좋게 살짝 크게), 탁구대 반발
   PZ: -0.22, OZ: 3.02,                  // 내 라켓 / 상대 라켓 깊이
@@ -700,7 +724,7 @@ const MC = {
   SWING: 0.3, ACTIVE0: 0.02, ACTIVE1: 0.22,   // 스윙 길이 / 타격이 유효한 구간 (초)
 };
 // 탁구대(윗면 + 앞 두께) 윤곽 — 배경 이미지 px. 탁구대보다 아래로 떨어진 공은 이 영역 뒤로 숨음
-const TABLE_POLY = [[577, 455], [1101, 455], [1620, 830], [1620, 876], [59, 876], [59, 830]];
+const TABLE_POLY = RC.poly;
 function inTableImg(u, v) {
   let inside = false;
   for (let i = 0, j = TABLE_POLY.length - 1; i < TABLE_POLY.length; j = i++) {
@@ -723,11 +747,14 @@ function unprojX(sx, z) { const d = HM.g * z + 1, u = (sx - ROOM.x) / ROOM.k; re
 function layoutRoom() {
   // 이미지를 화면에 꽉 채우되(cover) 좁은 화면에서도 탁구대 양 끝이 보이도록 제한
   let k = Math.max(W / ROOM.w, H / ROOM.h);
-  k = Math.min(k, W / 1580);
+  k = Math.min(k, W / RC.minK);
   ROOM.k = k; const dw = ROOM.w * k, dh = ROOM.h * k;
   ROOM.x = (W - dw) / 2; ROOM.y = dh >= H ? (H - dh) / 2 : H - dh;
   Object.assign(roomEl.style, { left: ROOM.x + 'px', top: ROOM.y + 'px', width: dw + 'px', height: dh + 'px' });
-  for (const el of [scP, scO]) el.style.fontSize = 44 * k + 'px';
+  for (const el of [scP, scO]) {
+    el.style.fontSize = RC.scFont * k + 'px';
+    if (RC.sc) Object.assign(el.style, { top: RC.sc.top, height: RC.sc.height, width: RC.sc.width, left: el === scP ? RC.sc.p : RC.sc.o });
+  }
 }
 
 const MT = {
@@ -937,7 +964,7 @@ function drawNetOcc() {                                     // 공이 네트 너
   if (!MT.ball.show || MT.ball.z <= TBL.netZ || !ROOM.img.complete) return;
   occ.save(); occ.beginPath();
   const k = ROOM.k, X = v => ROOM.x + v * k, Y = v => ROOM.y + v * k;
-  occ.moveTo(X(366), Y(484)); occ.lineTo(X(1310), Y(484)); occ.lineTo(X(1310), Y(584)); occ.lineTo(X(366), Y(584)); occ.closePath(); occ.clip();
+  const N = RC.net; occ.moveTo(X(N.x), Y(N.y)); occ.lineTo(X(N.x + N.w), Y(N.y)); occ.lineTo(X(N.x + N.w), Y(N.y + N.h)); occ.lineTo(X(N.x), Y(N.y + N.h)); occ.closePath(); occ.clip();
   occ.drawImage(ROOM.img, ROOM.x, ROOM.y, ROOM.w * k, ROOM.h * k);
   occ.restore();
 }
@@ -1109,7 +1136,7 @@ video.addEventListener('resize', layout);
 
 $('#againBtn').addEventListener('click', e => { e.stopPropagation(); initAudio(); resetMatch('serve'); });   // 0:0 으로 바로 새 경기
 $('#quitBtn').addEventListener('click', e => { e.stopPropagation(); resetMatch('idle'); });             // 대기 화면으로
-roomEl.style.backgroundImage = `url(${ROOM_SRC})`;
+roomEl.style.backgroundImage = `url(${RC.src})`;
 
 /* --- BOOT: 처음은 CAM OFF (권한 요청 없음) --- */
 layout();
