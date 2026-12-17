@@ -17,7 +17,8 @@
 .snapnav button:hover{background:#BEF05F;transform:translateY(-1px)}
 .snapnav button:disabled{opacity:.3;pointer-events:none}
 .snapnav svg{width:1.4rem;height:1.4rem;min-width:11px;min-height:11px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-@media (prefers-reduced-motion:reduce){.snapnav button{transition:none}}`;
+@media (prefers-reduced-motion:reduce){.snapnav button{transition:none}}
+@media (max-width:1023px){.snapnav{display:none!important}}   /* 모바일 · 태블릿: 화살표 없이 손가락으로만 */`;
 
   window.SoftSnap = function ({ el, points, busy = () => false, free = () => false }) {   // free(y): 긴 파트 안을 읽는 중이면 true → 그 자리에 둬요
     const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -187,9 +187,13 @@ function setSound(on) {
   $('span', btn).textContent = label;
 }
 $('#soundBtn').addEventListener('click', () => setSound($('#introVideo').muted));
+/* 휴대폰에서는 인트로 영상 없이 바로 타이틀 (영상 파일도 내려받지 않아요)
+   휴대폰 = 화면 폭 760px 이하이거나, 터치 화면이면서 짧은 쪽이 600px 이하 */
+const IS_PHONE = matchMedia('(max-width: 760px)').matches ||
+  (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
 function startIntro() {
   let seen = false; try { seen = INTRO_ONCE && sessionStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch (e) {}
-  if (seen) { $('#intro').style.transition = 'none'; finishIntro(); return; }
+  if (seen || IS_PHONE) { $('#intro').style.transition = 'none'; finishIntro(); return; }
   const v = $('#introVideo');
   if (!v.getAttribute('src')) v.src = ASSETS.introVideo;
   v.addEventListener('ended', finishIntro, { once: true });

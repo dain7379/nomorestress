@@ -147,3 +147,12 @@ body[data-page="analyze"]{overflow:hidden}
   #analyze .final p{font-size:15px}
   #analyze .go{width:min(100%,320px);height:56px;border-radius:14px;font-size:19px;margin-top:3.6rem}
 }
+
+/* 모바일 마지막 화면 : 배경 캐릭터와 겹쳐도 글씨가 또렷하게 — 질문 카드와 같은 톤의 반투명 카드 위에 */
+@media (max-width:1000px){
+  #analyze .final{margin-top:12rem;padding:28px 20px 22px;border:1px solid var(--ink);border-radius:20px;
+    background:rgba(255,255,255,.86);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(57,51,68,.12)}
+  #analyze .final h2{font-size:clamp(26px,7.4vw,34px);line-height:1.28;word-break:keep-all}
+  #analyze .final p{margin-top:12px;font-size:14.5px;line-height:1.55;word-break:keep-all;color:#4D4658}
+  #analyze .go{width:100%;height:54px;margin-top:22px;font-size:18px}
+}

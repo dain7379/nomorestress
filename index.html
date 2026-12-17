@@ -7,8 +7,9 @@
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/home.css?v=20261216c">
-<link rel="preload" as="image" href="assets/images/home/bg.webp">
+<link rel="stylesheet" href="css/home.css?v=20261217a">
+<link rel="preload" as="image" href="assets/images/home/bg.webp" media="(min-aspect-ratio: 1/1), (min-width: 761px)">
+<link rel="preload" as="image" href="assets/images/home/bg-mobile.webp" media="(max-aspect-ratio: 1/1) and (max-width: 760px)">
 <link rel="preload" as="image" href="assets/images/home/logo.webp">
 <script>
 /* 예전 주소(index.html#analyze · #solution · #chart)로 들어오면 새 파일로 보내 줘요 */
@@ -42,7 +43,13 @@
   <div class="title" id="title">
     <div class="t-shake">
       <!-- 배경 + 로고 + 구름 + START 는 같은 틀(시안 2756×1553 비율, 화면을 꽉 채움) 안에 % 로 놓여요 -->
-      <div class="t-stage t-back" aria-hidden="true"><img class="t-bg" src="assets/images/home/bg.webp" alt=""></div>
+      <div class="t-stage t-back" aria-hidden="true">
+        <!-- 휴대폰(세로): 세로 배경 그림 / 그 밖: 가로 배경 그림 -->
+        <picture>
+          <source media="(max-aspect-ratio: 1/1) and (max-width: 760px)" srcset="assets/images/home/bg-mobile.webp">
+          <img class="t-bg" src="assets/images/home/bg.webp" alt="">
+        </picture>
+      </div>
       <div class="t-stage t-ui">
         <h1 class="t-mark">
           <img class="t-cloud" src="assets/images/home/cloud.webp" alt="">
@@ -68,7 +75,7 @@
 <script src="js/nms-stress.js?v=20261215b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 (오늘의 캐릭터 계산용) -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
-<script src="js/home.js?v=20261216b"></script>
+<script src="js/home.js?v=20261217a"></script>
 <script src="js/auth.js?v=20261215b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>

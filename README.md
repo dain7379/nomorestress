@@ -12,13 +12,14 @@
 | **HOME** | `index.html` | `home.css` | `home.js` | 인트로 영상 → `NO MORE STRESS` 타이틀 (START → ANALYZE) |
 | **ANALYZE** | `analyze.html` | `analyze.css` | `analyze.js` | 스트레스 체크 설문 7단계 → `검사결과 확인하러가기` → solution.html |
 | **SOLUTION** | `solution.html` | `solution.css` | `solution.js` | 설문 결과 유형 · 상세 분석 01~04 · 추천 해소 유형 |
-| **GAME** | `game.html` | (파일 안) | (파일 안) | 유형별 게임 목록 → `game/` 폴더의 게임 |
+| **GAME** | `game.html` | (파일 안) | (파일 안) | 유형별 게임 목록 → `game/` 폴더의 게임 (모바일: 제목 아래 '선택한 게임' 줄 → 썸네일을 눌러 고르고 시작하기) |
 | **CHART** | `chart.html` | `chart.css` | `chart.js` | 스트레스 캘린더 + 날짜별 분석 (TYPE · RELEASE · INDEX) |
 
 - 네 페이지(HOME · ANALYZE · SOLUTION · CHART)는 공통으로 `css/common.css`(글꼴 · 색 · 상단바 · 푸터)와 `js/site.js`(도우미 · 설문 결과 저장)를 불러와요.
 - 상단바는 각 HTML 에 들어 있어요. 메뉴를 바꾸면 다섯 파일 + `js/game-common.js` + `game/` 의 상단바 게임 6개를 같이 고쳐 주세요.
 - ANALYZE → SOLUTION: 설문을 마치면 결과를 localStorage `nms-survey-result` 에 저장하고 solution.html 로 이동해요.
 - HOME 인트로 영상은 같은 탭에서 한 번만 나와요. (`js/home.js` 의 `INTRO_ONCE`)
+- 휴대폰(세로 · 폭 760px 이하)에서는 HOME 인트로 영상 없이 바로 타이틀이 나오고, 배경은 세로 그림 `assets/images/home/bg-mobile.webp` 를 써요. (`js/home.js` 의 `IS_PHONE` · `css/home.css` 맨 아래)
 
 ## 스트레스 유형
 
@@ -138,6 +139,8 @@ VS Code를 쓴다면 **Live Server** 확장으로 `index.html`을 열어도 됩�
 
 - 시작 화면: `← 게임 목록` · 제목 · 태그라인 · 한 줄 설명 · (게임별 선택) · `[CAM ON] [START]`
 - CAM 버튼 하나: NORMAL / WEBCAM 모드 고르기는 없어요. CAM 을 켜면 웹캠, 끄면 마우스 · 터치.
+  - SMASH 게임(소리지르기 · 복싱 · 분쇄하기 · 물건 부수기 · 종이 찢기 · 그래피티)은 시작 화면에서만 CAM 을 고르고, 게임 중에는 CAM 버튼이 없어요.
+  - 소리지르기는 시작 화면에서 MIC 버튼을 숨기고(START 뒤에 물어봐요), 카메라를 켜면 카메라 화면이 테두리 없이 게임 영역 전체에 깔려요.
   - 시작 화면에서는 START 왼쪽, 게임 중에는 화면 아래 가운데. 좁은 화면에서 MENU 와 겹치면 왼쪽 아래로 옮겨 가요.
   - 게임 중에 누르면 게임의 원래 카메라 버튼을 대신 눌러요 (`js/game-unify.js` 의 `DRV` 표).
   - CAM 버튼 자리에 걸친 게임 안내 · 카드는 그 위로 살짝 올려요.

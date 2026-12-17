@@ -842,3 +842,83 @@
 .g-center small{font-size:2.2rem;margin-top:1rem}
 @media (max-width:1280px){.idx{grid-template-columns:32rem minmax(0,1fr);gap:4.8rem}.gauge{width:32rem;height:32rem}.g-center .ok{font-size:11rem}}
 @media (max-width:1000px){.idx{grid-template-columns:1fr}.gauge{width:28rem;height:28rem;margin:0 auto}.g-center .ok{font-size:10rem}}
+
+/* =========================================================
+   2026-12-18 정리
+   - 추천 카드 제목: 늘 한 줄. 칸보다 길면 옆으로 천천히 흘러가요 (js fitSolTitles) → 동그라미 · 카드 모양이 안 깨져요
+   - '가장 효과적' → 이름 옆 작은 '효과적' 배지 (줄바꿈 없음)
+   - 모바일 글씨 위계: 섹션 제목 > 소제목 > 항목 이름 > 본문
+   ========================================================= */
+.sol-btn{height:var(--no);min-height:0}
+.sol-title{flex:1 1 auto;min-width:0;overflow:hidden;white-space:nowrap;padding:0;text-wrap:nowrap;line-height:1.3;
+  margin-left:-.8rem;padding-left:.8rem}
+.sol-title .mq{display:inline-block;padding-right:.8rem;will-change:transform}
+.sol-title.is-mq{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 .8rem,#000 calc(100% - 2.4rem),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 .8rem,#000 calc(100% - 2.4rem),transparent)}
+.sol-title.is-mq .mq{animation:solMq var(--mq-t,6s) ease-in-out 1s infinite alternate}
+@keyframes solMq{0%,18%{transform:translateX(0)}82%,100%{transform:translateX(var(--mq-d,0))}}
+@media (prefers-reduced-motion:reduce){.sol-title.is-mq .mq{animation:none}.sol-title{text-overflow:ellipsis}}
+.sol-kind{flex:none}
+
+.method .kr,.rel-col .method .kr{flex-wrap:nowrap;white-space:nowrap;min-width:0}
+.best-pill{flex:none;font-family:var(--pre);font-size:1.2rem;font-weight:700;letter-spacing:0;line-height:1;padding:.4rem .8rem;border-radius:99rem;
+  background:var(--lime);color:var(--ink);border:1px solid var(--ink)}
+
+.copy,.area-head span,.lv-desc,.log p,.sol-detail p,.sol-detail li{word-break:keep-all;overflow-wrap:break-word}
+.copy{text-wrap:pretty}
+.area-head span{text-wrap:balance}
+
+@media (max-width:1000px){
+  /* 1단계 : 섹션 제목 */
+  .sec-title{font-size:20px;gap:10px;line-height:1.3}
+  .sec-title .sec-no{width:30px;height:30px;font-size:11px;flex:none}
+  /* 2단계 : 소제목 */
+  .sub-title,.rel-col .sub-title,.recent-head .sub-title{font-size:17px;margin-top:44px;margin-bottom:12px}
+  .recent-head small{font-size:12px}
+  /* 핵심 문장 (원인) */
+  .area-head span:first-child{font-size:15px;line-height:1.4;margin-bottom:4px}
+  .area-head span:last-child{font-size:24px;line-height:1.3}
+  /* 본문 */
+  .copy,.copy.note{font-size:15px;line-height:1.65}
+  .log p{font-size:13.5px;line-height:1.55}
+  .log h4{font-size:15px}
+  /* 해소 방법 줄 */
+  .rel-col .method,.method{grid-template-columns:128px minmax(0,1fr) 60px;gap:12px;height:52px;padding:0 4px}
+  .method .kr,.rel-col .method .kr{font-size:15px;gap:6px}
+  .best-pill{font-size:11px;padding:3px 7px}
+  .method .v{font-size:17px}
+  .method.is-zero .v{font-size:12.5px}
+  /* 추천 카드 */
+  .sol{--no:52px}
+  .sol-btn{gap:10px;padding:0 14px 0 66px;font-size:15.5px}
+  .sol-no{font-size:13px}
+  .sol-kind{font-size:11px;padding:3px 8px;max-width:9.5em;overflow:hidden;text-overflow:ellipsis}
+  .sol-plus{width:18px;height:18px}
+  .sol-plus::before,.sol-plus::after{width:13px}
+  .sols{gap:12px}
+}
+
+/* ---------- 모바일 달력 : 도장은 칸 오른쪽 아래 작게 · 날짜/TODAY 가 늘 보이게 · 달 넘김 화살표는 제목 오른쪽 ---------- */
+@media (max-width:1000px){
+  .cal-month{display:flex;align-items:center;gap:8px;margin:6px 0 0}
+  .month-name{order:0;min-width:0;text-align:left;margin-right:auto;font-size:56px;line-height:1}
+  .cal-month .arrow{order:1;width:36px;height:36px;border:1px solid var(--ink);border-radius:50%;background:var(--white)}
+  .cal-month .arrow svg{width:11px;height:12px;fill:var(--ink)}
+  #prevMonth svg{margin-right:2px}#nextMonth svg{margin-left:2px}
+  .cal-year{font-size:15px}
+
+  .ws-day{padding:7px 6px;gap:3px}
+  .ws-day .num{font-size:17px;line-height:1.15}
+  .ws-day .today-dot{margin-top:0;font-size:8px;padding:2px 4px 1px;position:relative;z-index:2}
+  .stamp,.ws-days[style*="--rows"] .stamp{width:26px;height:26px;right:2px;bottom:2px;opacity:.8}
+  .ws-days[style*="--rows"] .stamp{width:22px;height:22px}
+  .ws-day:hover .stamp{scale:1}
+
+  .year-view{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .yr-month{padding:12px 12px 14px;border-radius:12px}
+  .yr-head{padding-right:38px}
+  .yr-head b{font-size:20px}
+  .yr-head span{font-size:11px}
+  .yr-stamp{width:32px;height:32px;right:8px;top:8px}
+  .yr-dow{margin-top:10px}
+  .yr-dow i{font-size:10px}
+}

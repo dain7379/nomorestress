@@ -556,7 +556,8 @@ function tickInstance(inst, dt, t, canvas, cx) {
 }
 
 /* ---------- 렌더러 공통 ---------- */
-function makeStage(canvas, { fov, pos, look, rim = '#C9B8F0' }) {
+function makeStage(canvas, opts) {
+  const { fov, pos, look, rim = '#C9B8F0' } = opts;
   const box = canvas.parentElement;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
@@ -570,7 +571,12 @@ function makeStage(canvas, { fov, pos, look, rim = '#C9B8F0' }) {
   const back = new THREE.DirectionalLight(rim, 0.9); back.position.set(-2, 3, -4); scene.add(back);
   const resize = () => {
     const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return;
-    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    renderer.setSize(w, h, false); camera.aspect = w / h;
+    if (opts.minHalfW) {   // 좁은 화면: 양옆 캐릭터가 잘리지 않게 화각을 넓혀요
+      const t = Math.max(Math.tan(fov * Math.PI / 360), opts.minHalfW / (opts.dist * camera.aspect));
+      camera.fov = Math.atan(t) * 360 / Math.PI;
+    }
+    camera.updateProjectionMatrix();
   };
   new ResizeObserver(resize).observe(box); resize();
   return { renderer, scene, camera, box };
@@ -657,7 +663,7 @@ function createHero(canvas) {
 
 /* ---------- RELEASE : 100% → 0% 변화 ---------- */
 function createMorph(canvas) {
-  const st = makeStage(canvas, { fov: 26, pos: [0, 0.3, 8.6], look: [0, -0.24, 0] });
+  const st = makeStage(canvas, { fov: 26, pos: [0, 0.3, 8.6], look: [0, -0.24, 0], minHalfW: 3.4, dist: 8.6 });
   const X = 1.95;
   const shadows = [-1, 1].map(s => { const m = shadowBlob(); m.position.set(s * X, -1.04, 0); st.scene.add(m); return m; });
   const pairs = {};

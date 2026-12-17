@@ -375,11 +375,13 @@
       if (row) row.insertBefore(CAM.btn, row.firstChild); else document.body.appendChild(CAM.btn);
     }
     html.classList.toggle('gx-playing', !row);
+    // SMASH: 카메라는 시작 화면에서만 고르고, 게임 중에는 CAM 버튼을 두지 않아요
+    html.classList.toggle('gx-cam-intro-only', info.cat === 'SMASH' && !row);
   }
   /* 게임 중: CAM 버튼 자리에 걸친 게임 안내 · 카드는 그 위로 살짝 올려요 (숨기지 않아요)
      CAM 버튼 둘레 몇 군데를 찍어 보고, 그 밑에 있는 "작은 떠 있는 요소"만 옮겨요 */
   function clearCamSpot() {
-    if (!CAM.btn || !html.classList.contains('gx-playing')) return;
+    if (!CAM.btn || !html.classList.contains('gx-playing') || !CAM.btn.getClientRects().length) return;
     var c = CAM.btn.getBoundingClientRect(), area = innerWidth * innerHeight;
     var seen = [];
     // CAM 버튼 위치부터 화면 맨 아래까지 (버튼 밑에 깔린 안내도 버튼 위로)
@@ -437,6 +439,47 @@
     var b = gui.querySelector('#nmsCzBtn, .nms-cz-btn');
     if (b) { b.click(); menuFolded = true; }
   }
+  /* 아래 가운데 CAM 자리에 게임 버튼이 있으면, CAM 을 그 버튼 줄 왼쪽 끝에 붙여요 (같은 높이 · 12px 간격)
+     버튼이 사라지면 다시 아래 가운데로 */
+  var OURS = '.gx-cam, .gx-play, .gx-back, .nms-ui, .nms-hud, #nmsAnalysis, header.top, .snav';
+  function clearDock() {
+    if (!CAM.btn || !CAM.btn.classList.contains('gx-cam-docked')) return;
+    CAM.btn.classList.remove('gx-cam-docked');
+    ['left', 'top', 'bottom', 'transform'].forEach(function (k) { CAM.btn.style.removeProperty(k); });
+  }
+  function dockToButtons() {
+    if (!CAM.btn || CAM.btn.parentNode !== document.body || !html.classList.contains('gx-playing') ||
+        html.classList.contains('gx-cam-side') || SHORT.matches || !CAM.btn.getClientRects().length) { clearDock(); return; }
+    var w = CAM.btn.offsetWidth, h = CAM.btn.offsetHeight;
+    var bottom = parseFloat(getComputedStyle(html).getPropertyValue('--gx-cam-bottom')) || 56;
+    var r = { left: innerWidth / 2 - w / 2, right: innerWidth / 2 + w / 2, top: innerHeight - bottom - h, bottom: innerHeight - bottom };
+    var hits = [];
+    for (var ix = 0; ix <= 4; ix++) for (var iy = 0; iy <= 2; iy++) {
+      var x = r.left - 6 + (r.right - r.left + 12) * ix / 4, y = r.top - 6 + (r.bottom - r.top + 12) * iy / 2;
+      document.elementsFromPoint(x, y).forEach(function (e) {
+        var b = e.closest && e.closest('button, a[href], [role="button"]');
+        if (!b || hits.indexOf(b) >= 0 || b.closest(OURS) || !visible(b)) return;
+        hits.push(b);
+      });
+    }
+    if (!hits.length) { clearDock(); return; }
+    var u = hits.map(function (b) { return b.getBoundingClientRect(); }).reduce(function (a, q) {
+      return { left: Math.min(a.left, q.left), right: Math.max(a.right, q.right), top: Math.min(a.top, q.top), bottom: Math.max(a.bottom, q.bottom) };
+    });
+    [].slice.call((hits[0].parentElement || document.body).querySelectorAll('button, a[href], [role="button"]')).forEach(function (b) {
+      if (b.closest(OURS) || !visible(b)) return;
+      var q = b.getBoundingClientRect(), cy = (q.top + q.bottom) / 2;
+      if (cy > u.top && cy < u.bottom) { u.left = Math.min(u.left, q.left); u.right = Math.max(u.right, q.right); }
+    });
+    var left = u.left - 12 - w;
+    if (left < 12) left = u.right + 12;
+    CAM.btn.classList.add('gx-cam-docked');
+    CAM.btn.style.left = Math.round(left) + 'px';
+    CAM.btn.style.top = Math.round((u.top + u.bottom) / 2 - h / 2) + 'px';
+    CAM.btn.style.bottom = 'auto';
+    CAM.btn.style.transform = 'none';
+  }
+
   function tick() {
     if (ADAPT[ID]) ensureAdapter(ADAPT[ID]);
     else if (info.cat === 'RESTORE') ensureRestore();
@@ -446,6 +489,7 @@
     placeCam();
     avoidMenu();
     foldMenuOnce();
+    dockToButtons();
     clearCamSpot();
   }
   /* ---------- 휴대폰: 게임은 가로 화면 ----------

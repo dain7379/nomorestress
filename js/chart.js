@@ -476,7 +476,7 @@ function renderRelease(rec) {
   $('#methods').innerHTML = sorted.map(m => {
     const v = rec.methods[m], isBest = m === best && v > 0;
     return `<li class="method${isBest ? ' is-best' : ''}${v === 0 ? ' is-zero' : ''}">
-      <span class="kr">${METHOD_INFO[m].ko}${isBest ? '<span class="best-pill">가장 효과적</span>' : ''}</span>
+      <span class="kr">${METHOD_INFO[m].ko}${isBest ? '<span class="best-pill">효과적</span>' : ''}</span>
       <span class="en">${m}</span>
       <span class="track"><span class="fill" data-w="${v}"></span></span>
       <span class="v">${v === 0 ? '안 했어요' : `${v}<small>%</small>`}</span>
@@ -574,7 +574,7 @@ function renderSolutions(rec) {
     <li class="sol">
       <button class="sol-btn" aria-expanded="false" aria-controls="sol-p${i}">
         <span class="sol-no">${String(i + 1).padStart(2, '0')}</span>
-        <span class="sol-title">${s.title}</span>
+        <span class="sol-title"><span class="mq">${s.title}</span></span>
         <span class="sol-kind">${s.kind}</span>
         <span class="sol-plus" aria-hidden="true"></span>
       </button>
@@ -587,7 +587,34 @@ function renderSolutions(rec) {
         </div>
       </div></div>
     </li>`).join('');
+  fitSolTitles();
 }
+/* 추천 제목은 한 줄로만 — 칸보다 길면 옆으로 천천히 흘러가며 보여 줘요 (카드 모양이 안 깨지게) */
+function fitSolTitles() {
+  requestAnimationFrame(() => document.querySelectorAll('#sols .sol-title').forEach(t => {
+    const mq = t.firstElementChild; if (!mq) return;
+    t.classList.remove('is-mq'); t.style.removeProperty('--mq-d');
+    const over = mq.scrollWidth - t.clientWidth;
+    if (over > 2) {
+      t.classList.add('is-mq');
+      t.style.setProperty('--mq-d', -(over + 4) + 'px');
+      t.style.setProperty('--mq-t', Math.max(5, 3 + over / 25).toFixed(1) + 's');
+    }
+  }));
+}
+window.addEventListener('resize', fitSolTitles);
+/* 해소 전/후 글씨를 3D 캐릭터 바로 아래 가운데에 (캐릭터는 x=±1.95, 카메라 fov 26° · 거리 8.6 → 화면 비율에 따라 위치가 달라져요) */
+(() => {
+  const stage = document.querySelector('#morph .morph-stage'); if (!stage || !window.ResizeObserver) return;
+  const place = () => {
+    const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+    const asp = w / h, t = Math.max(Math.tan(13 * Math.PI / 180), 3.4 / (8.6 * asp)), off = 50 * 1.95 / (8.6 * t * asp);   // characters3d.js createMorph 과 같은 계산
+    const l = document.querySelector('#morph .morph-lbl.l'), r = document.querySelector('#morph .morph-lbl.r');
+    if (l) l.style.left = (50 - off) + '%'; if (r) r.style.left = (50 + off) + '%';
+  };
+  new ResizeObserver(place).observe(stage); place();
+})();
+if (document.fonts) document.fonts.ready.then(fitSolTitles);
 $('#sols').addEventListener('click', e => {
   const btn = e.target.closest('.sol-btn'); if (!btn) return;
   const item = btn.parentElement, open = !item.classList.contains('open');

@@ -137,25 +137,26 @@ html body .gx-play > .gx-cam {
 }
 html body .gx-play > .gx-cam:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--gx-ink); }
 
-/* 소리지르기 + 좁은 화면: 마이크 버튼은 CAM 바로 위에 (왼쪽 정렬 맞춤) */
-html.gx-cam-side.gx-playing[data-gx="scream"] #micBtn { left: clamp(14px, 2.4vw, 36px) !important; bottom: calc((var(--nmsm-tab-h, 50px) - var(--gx-cam-h)) / 2 + var(--gx-cam-h) + 8px) !important; }
+/* SMASH: 게임 중에는 CAM 버튼 없음 (카메라는 시작 화면에서만 골라요) */
+html.gx-cam-intro-only body > .gx-cam { display: none !important; }
+
+/* 소리지르기: 시작 화면에서는 MIC 버튼을 숨겨요 (마이크는 START 뒤에 물어봐요) */
+html:not(.gx-playing)[data-gx="scream"] #micBtn { display: none !important; }
+/* 소리지르기 카메라 모드: 테두리 칸 없이 카메라 화면을 게임 영역 전체에 (위 메인 메뉴는 그대로)
+   위 기록 바 · 아래 독(소리 · 에너지 · MIC · 어깨)은 가운데, 게이지 자리를 피해 폭을 제한 */
+html[data-gx="scream"] .stage.cam-live .cam-panel {
+  top: 0 !important; bottom: 0 !important; left: 0 !important; right: 0 !important;
+  border: 0 !important; border-radius: 0 !important; box-shadow: none !important; translate: none !important; transform: none !important;
+}
+html[data-gx="scream"] .stage.cam-live .cam-panel::after { display: none !important; }
+html[data-gx="scream"] .stage.cam-live .cam-dock,
+html[data-gx="scream"] .stage.cam-live .cam-top { max-width: calc(100% - 2 * var(--nms-reserve, 150px)) !important; }
 
 /* 좁은 화면: MENU 와 겹치면 왼쪽 아래로 (MENU 탭과 같은 높이, "← 게임 목록" 과 같은 왼쪽 여백) */
 html.gx-cam-side body > .gx-cam { left: clamp(14px, 2.4vw, 36px); transform: none; bottom: calc((var(--nmsm-tab-h, 50px) - var(--gx-cam-h)) / 2); }
 html.gx-cam-side body > .gx-cam:active { transform: translateY(1px); }
 html.gx-cam-hidden body > .gx-cam { visibility: hidden; }
 
-/* 소리지르기: 마이크 버튼과 CAM 버튼을 같은 모양으로 나란히 (둘 묶음이 가운데) */
-html.gx-playing:not(.gx-cam-side)[data-gx="scream"] body > .gx-cam { left: calc(50% - var(--gx-cam-w) - 5px) !important; transform: none !important; }
-html.gx-playing[data-gx="scream"] #micBtn {
-  position: fixed !important; z-index: 2147481000; left: calc(50% + 5px) !important; right: auto !important; top: auto !important;
-  bottom: var(--gx-cam-bottom) !important; transform: none !important; translate: none !important; margin: 0 !important;
-  width: var(--gx-cam-w) !important; height: var(--gx-cam-h) !important; padding: 0 !important;
-  align-items: center; justify-content: center; gap: 8px;
-  background: #fff !important; color: var(--gx-ink) !important; border: 1.5px solid var(--gx-ink) !important; border-radius: 12px !important;
-  box-shadow: 0 4px 14px rgb(20 16 30 / .14) !important;
-  font-family: var(--gx-body) !important; font-size: 16px !important; font-weight: 600 !important; letter-spacing: .02em !important;
-}
 
 /* CAM 버튼 자리(아래 가운데)를 비워 주는 게임별 조정 — 게임 요소를 위로 살짝 올려요 */
 html.gx-playing[data-gx="pimple"] #dock { padding-bottom: calc(var(--gx-cam-bottom) + var(--gx-cam-h) + 12px) !important; }
@@ -230,9 +231,6 @@ html .gx-rotate .gx-rotate__back { position: static; }
     left: max(12px, env(safe-area-inset-left)) !important; transform: none !important; bottom: var(--gx-cam-bottom) !important; font-size: 14px;
   }
   html.gx-playing body > .gx-cam:active { transform: translateY(1px) !important; }
-  html.gx-playing[data-gx="scream"] #micBtn, html.gx-cam-side.gx-playing[data-gx="scream"] #micBtn {
-    left: calc(max(12px, env(safe-area-inset-left)) + var(--gx-cam-w) + 8px) !important; bottom: var(--gx-cam-bottom) !important; font-size: 14px !important;
-  }
 
   /* 시작 화면: 작게 · 넘치면 스크롤 */
   .gx-title, html[data-gx] #startTitle, html[data-gx] .start-logo, html[data-gx] h1.brand,
@@ -261,8 +259,6 @@ html .gx-rotate .gx-rotate__back { position: static; }
   html[data-gx="shred"] .game-shred .side { padding-bottom: calc(var(--gx-cam-h) + 20px) !important; }
   html[data-gx="pet"] .pt__tools { zoom: .8; }
   html[data-gx="origami"] #orSetup { zoom: .72; }
-  /* 소리지르기: 마이크 버튼은 CAM 오른쪽 (둘 다 왼쪽 아래) */
-  html.gx-playing:not(.gx-cam-side)[data-gx="scream"] body > .gx-cam { left: max(12px, env(safe-area-inset-left)) !important; transform: none !important; }
 }
 
 

@@ -167,7 +167,15 @@ window.addEventListener('auth:change', () => nameJobs.forEach(f => f()));
       s.setAttribute('aria-hidden', p !== 0);
     });
     dots.forEach((d, i) => d.setAttribute('aria-selected', i === cur));
+    if (!dx) equalCards();
     track.style.height = Math.max(...slides.map(s => s.offsetHeight)) + 'px';
+  }
+  /* 세 카드 높이를 가장 긴 카드에 맞춰 같게 (모바일은 글 길이에 따라 카드 높이가 달라져서) */
+  function equalCards() {
+    const cards = slides.map(s => s.querySelector('.ar-card')).filter(Boolean);
+    cards.forEach(c => { c.style.minHeight = ''; });
+    const h = Math.max(...cards.map(c => c.offsetHeight));
+    cards.forEach(c => { c.style.minHeight = h + 'px'; });
   }
   const go = i => { cur = ((i % N) + N) % N; layout(); restart(); };
   function restart() {
