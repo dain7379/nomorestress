@@ -241,6 +241,12 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .gcat{padding-bottom:30px}
   .ggrid{margin-top:8px;padding-bottom:12px}
   .mgo{margin-top:4px}
+  /* 설명 본문 : 단어 단위로 끊고, 마지막 줄에 한 단어만 남지 않게 */
+  .mc-detail{word-break:keep-all;overflow-wrap:break-word;text-wrap:pretty}
+  .mc-desc{word-break:keep-all}
+  /* 선택된 썸네일 테두리가 위에서 잘리지 않게 : 스크롤 칸 안쪽 위 여백 확보 · 터치에서는 떠오르는 효과 끔 */
+  .ggrid{padding-top:6px;margin-top:2px}
+  .gcard:hover .gthumb,.gcard:hover .gthumb img{transform:none}
 }
 </style>
 <script src="js/snap.js?v=20261217b"></script>   <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->
@@ -483,6 +489,14 @@ p.addEventListener("click", e => {
 const toast = $("#toast"); let toastT;
 const hasPanel = () => matchMedia("(min-width:1024px)").matches;
 /* 모바일 '선택한 게임' 줄 : 유형마다 하나 (제목 아래) */
+// 모바일 : 게임 설명 제목은 늘 두 줄 (가운데 띄어쓰기에서 나눠요)
+function twoLines(t) {
+  if (!matchMedia("(max-width:1000px)").matches || !t || /\n/.test(t)) return t;
+  const w = t.split(" "); if (w.length < 2) return t;
+  let best = 1, bd = 1e9;
+  for (let i = 1; i < w.length; i++) { const d = Math.abs(w.slice(0, i).join(" ").length - w.slice(i).join(" ").length); if (d < bd) { bd = d; best = i; } }
+  return w.slice(0, best).join(" ") + "\n" + w.slice(best).join(" ");
+}
 function mshow(ci, gi){   // 모바일 : 유형 화면 안의 큰 카드(캐릭터 · 이름 · 게임 화면 · 설명)와 시작하기
   if (gi == null) gi = sel[ci]; sel[ci] = gi;
   const sec = gm.children[ci], c = CATEGORIES[ci], g = c.games[gi];
@@ -494,7 +508,7 @@ function mshow(ci, gi){   // 모바일 : 유형 화면 안의 큰 카드(캐릭�
   $(".mc-lock", sec).hidden = !lk;
   if (lk) shot.removeAttribute("src"); else { shot.src = img(g.shot || g.img); shot.alt = `${g.name} 게임 화면`; }
   const src = $(".mc-src", sec); src.textContent = lk ? "" : srcLabel(g.source); src.hidden = lk || !g.source;
-  $(".mc-desc", sec).textContent = lk ? HIDDEN_LOCK.desc : g.desc || "";
+  $(".mc-desc", sec).textContent = twoLines(lk ? HIDDEN_LOCK.desc : g.desc || "");
   $(".mc-detail", sec).textContent = lk ? HIDDEN_LOCK.detail : g.detail || g.sub || "";
   go.href = lk ? "#" : (g.href || "#");
   go.textContent = lk ? HIDDEN_LOCK.btn : (g.href ? "시작하기" : "준비 중");

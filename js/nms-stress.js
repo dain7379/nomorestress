@@ -462,6 +462,7 @@
   /* 맨 위 고정 칸(사이트 헤더 · 게임 자체 상단 바)은 절대 가리지 않도록, 그 아래에서 시작해요.
      맨 위에 붙어 있는 가로로 긴 헤더들을 위에서부터 차례로 따라 내려가요. */
   function placeHUD() {
+    if (document.documentElement.classList.contains('gx-nav-open')) return;   // 위 메뉴(햄버거)를 연 동안에는 게이지 자리를 그대로 둬요
     var top = 0, W = innerWidth;
     var cands = Array.prototype.filter.call(document.querySelectorAll('header, .top'), function (h) {
       if (h.closest('.nms-ui')) return false;
@@ -759,7 +760,7 @@
       if (n.closest('.nms-ui') || n.closest('header.top') || n.closest('.game-start') || moved.some(function (m) { return m.contains(n); })) continue;
       var tag = n.tagName;
       if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'CANVAS' || tag === 'VIDEO' || n instanceof SVGElement && tag !== 'svg') continue;
-      if (n.closest && n.closest('.gx-tabpill,.gx-menu,.gx-menu-pop,.gx-lvpop')) continue;   // 통일 UI 는 자리가 정해져 있어요
+      if (n.closest && n.closest('.gx-tabpill,.gx-menu,.gx-menu-pop,.gx-lvpop,.gx-progress')) continue;   // 통일 UI 는 자리가 정해져 있어요
       var r = n.getBoundingClientRect();
       if (!r.width || !r.height || r.width * r.height > area * 0.12) continue;
       var g = guard.find(function (q) { return hit(r, q, 8); });

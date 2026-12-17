@@ -486,7 +486,7 @@
   }
 
   function tick() {
-    try { syncTabs(); placeMenu(); } catch (e) {}
+    try { syncTabs(); placeMenu(); rowAlign(); } catch (e) {}
     if (NOCAM) lvPopSetup();
     // 아래 MENU 에 소리 켜기/끄기 말고는 바꿀 게 없으면 MENU 자체를 숨겨요
     var gui = document.querySelector('.nms-gui');
@@ -610,15 +610,23 @@
   /* 게임 화면은 페이지 자체가 밀려 올라가지 않게 (상단 메뉴가 늘 보이도록) */
   addEventListener('scroll', function () { if (scrollY !== 0 || scrollX !== 0) scrollTo(0, 0); }, { passive: true });
 
+  /* 메뉴 버튼 줄의 세로 가운데를 CSS 변수로 (청소 진행 바 등 위 가운데 요소를 같은 줄에) */
+  function rowAlign() {
+    if (!GM.btn || !GM.btn.getClientRects().length) return;
+    var r = GM.btn.getBoundingClientRect(); if (r.top > innerHeight / 2) return;
+    var v = Math.round(r.top + r.height / 2) + 'px';
+    if (html.style.getPropertyValue('--gx-row-cy') !== v) html.style.setProperty('--gx-row-cy', v);
+  }
   function placeMenu() {
     if (!GM.btn) return;
-    var now = Date.now(); if (now - GM.t < 900 || !GM.pop.hidden) return; GM.t = now;
+    var now = Date.now(); if (now - GM.t < 900 || !GM.pop.hidden || html.classList.contains('gx-nav-open')) return; GM.t = now;   // 햄버거 메뉴를 연 동안에는 자리 고정
     var hdr = document.querySelector('body > header.top, body > header.snav');
     var hb = hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0;
     var b = GM.btn, bw = b.offsetWidth || 44, bh = b.offsetHeight || 44, M = innerWidth <= 600 ? 12 : 20, top = Math.max(hb, 0) + 14;
     var gz = document.getElementById('nmsGauge'), gb = gz && gz.getClientRects().length ? gz.getBoundingClientRect().bottom + 12 : top;
     // 자리는 왼쪽 위 고정. 겹칠 때만 모서리로: 왼쪽 아래 → 오른쪽 아래 → 오른쪽 위(게이지 아래)
-    var spots = [{ k: 'tl', x: M, y: top }, { k: 'bl', x: M, y: innerHeight - bh - 12 }, { k: 'br', x: innerWidth - bw - M, y: innerHeight - bh - 12 }, { k: 'tr', x: innerWidth - bw - M, y: gb }];
+    var LINE = PHONE_P.matches ? 30 : 12;   // 세로 휴대폰: 아래 버튼은 게임 목록 '시작하기' 선(아래 30px)까지만
+    var spots = [{ k: 'tl', x: M, y: top }, { k: "bl", x: M, y: innerHeight - bh - LINE }, { k: "br", x: innerWidth - bw - M, y: innerHeight - bh - LINE }, { k: 'tr', x: innerWidth - bw - M, y: gb }];
     var busy = function (sp) {
       b.style.left = sp.x + 'px'; b.style.top = sp.y + 'px';
       var r = b.getBoundingClientRect(), c = 0;

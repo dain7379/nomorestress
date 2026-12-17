@@ -289,7 +289,7 @@ function openMyChar(rec = myCharRec) {
   box.style.setProperty('--mc-x', MC_POS[c.kind][1] + '%');
   box.dataset.kind = c.kind;
   const img = $('#mcImg');
-  img.src = `assets/images/profile/${PF[c.kind]}.webp`;
+  img.src = `assets/images/char/${PF[c.kind]}/1.webp`;   // 스트레스 100% 3D 캐릭터 (전신)
   img.alt = `${CHARACTERS[c.kind].name}`;
   $('#mcType').textContent = st.ko;
   $('#mcType').style.color = st.color;
