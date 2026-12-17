@@ -1007,6 +1007,7 @@
 }
 /* 모바일 : 달력(주간 스크롤 막대) 아래 결과 패널과 간격 · 캐릭터별 그라데이션 */
 @media (max-width:1000px){
-  .board .right{margin-top:20px}
-  .right:not(.is-empty-view){background:linear-gradient(180deg,color-mix(in srgb,var(--rc-top,#fff) 70%,#fff) 0,color-mix(in srgb,var(--rc-top,#fff) 22%,#fff) 260px,#fff 560px)}
+  .board .right{margin-top:20px;border:1px solid var(--ink)!important}   /* 왼쪽 선까지 네 변 모두 */
 }
+/* 결과 패널 : 캐릭터별 색 그라데이션 (웹 · 모바일) — 날짜 바 아래부터 */
+.right:not(.is-empty-view){background:linear-gradient(180deg,color-mix(in srgb,var(--rc-top,#fff) 70%,#fff) 0,color-mix(in srgb,var(--rc-top,#fff) 22%,#fff) 260px,#fff 560px)}

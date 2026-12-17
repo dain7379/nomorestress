@@ -495,6 +495,7 @@
     try { dockPlay(); } catch (e) {}
     try { wrapResults(); } catch (e) {}
     try { czMax(); } catch (e) {}
+    try { var it = html.dataset.gx === 'shred' && document.getElementById('items'); if (it && it.getClientRects().length) { var v = Math.round(innerHeight - it.getBoundingClientRect().top) + 'px'; if (html.style.getPropertyValue('--gx-items-top') !== v) html.style.setProperty('--gx-items-top', v); } } catch (e) {}   // 분쇄하기 : 아래 물건 줄의 윗선
     try { syncTabs(); placeMenu(); rowAlign(); } catch (e) {}
     if (NOCAM) lvPopSetup();
     // 아래 MENU 에 소리 켜기/끄기 말고는 바꿀 게 없으면 MENU 자체를 숨겨요

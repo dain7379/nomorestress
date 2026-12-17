@@ -752,7 +752,7 @@ html[data-gx="scream"] .meter .bars i { border-radius: 99px !important; }
 @media (max-width: 1000px) and (orientation: portrait) {
   html[data-gx="shred"] .nms-gui .nms-cz, html[data-gx="shred"] #sndBtn, html[data-gx="shred"] #modeBtn { display: none !important; }
   html[data-gx="shred"] .side { padding-bottom: var(--gx-bottom-line, 30px) !important; }
-  html[data-gx="shred"] .side-foot { position: fixed !important; top: calc(var(--gx-row-cy, 94px) + 34px) !important; left: 12px !important; right: auto !important; padding: 0 !important; border: 0 !important; background: none !important; display: block !important; z-index: 30; }
+  html[data-gx="shred"] .side-foot { position: fixed !important; top: auto !important; bottom: calc(var(--gx-items-top, 140px) + 12px) !important; left: 12px !important; right: auto !important; padding: 0 !important; border: 0 !important; background: none !important; display: block !important; z-index: 30; }
   html[data-gx="shred"] .side-foot #cleanBtn { height: 30px; padding: 0 10px !important; font-size: 10px !important; border-radius: 99px !important; display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; }
   html[data-gx="shred"] .side-foot #cleanBtn { flex-direction: row !important; flex-wrap: nowrap; white-space: nowrap; gap: 8px !important; }
   html[data-gx="shred"] .side-foot #cleanBtn .fill { width: 56px !important; flex: none !important; height: 6px !important; }
@@ -878,7 +878,7 @@ html[data-gx] .ec__res .is-kinds dd { font-size: 14px !important; font-family: '
 html[data-gx] :is(.card:is(.result,.end) > :is(.note,.ask), .ec__rmsg, .ec__rhint) { margin: 16px 0 0 !important; font-family: 'Pretendard Variable', Pretendard, sans-serif !important; font-size: 13px !important; line-height: 1.6 !important; color: var(--gx-r-dim) !important; word-break: keep-all; text-wrap: pretty; }
 html[data-gx] .ec__rmsg { font-size: 14px !important; color: rgba(243,241,233,.85) !important; }
 html[data-gx] .ec__rhint { display: none !important; }
-html[data-gx] .ec__rimg { display: block; width: 100%; margin: 16px 0 0 !important; border-radius: 12px; border: 1px solid var(--gx-r-line); }
+html[data-gx] .ec__rimg { display: block; width: min(200px, 60%) !important; height: auto; margin: 16px auto 0 !important; border-radius: 12px; border: 1px solid var(--gx-r-line) !important; }
 html[data-gx] .card.result > .ba { margin-top: 18px !important; }
 html[data-gx] .card.result > .ba figcaption { color: var(--gx-r-dim) !important; font-family: 'OkDanDan', sans-serif; letter-spacing: .14em; font-size: 11px; }
 html[data-gx] .card.result > .ba .arr { color: var(--gx-r-lime) !important; }
@@ -911,3 +911,34 @@ body:has(:is(.overlay.dim:not([hidden]) > .card:is(.result,.end), .ec__result:no
   .nms-gui .nms-cz-in { max-height: var(--gx-cz-max, var(--nmsm-cz-max)) !important; }
   .nms-gui .nms-cz-in > * { min-height: 0; }
 }
+/* 슬랑이 : 위쪽 '버터 슬랑이' 이름 줄은 안 보이게 (메뉴 버튼과 겹쳐서) — 버튼이 없으면 막대째 숨김 */
+html[data-gx="slangi"] .sl__now { display: none !important; }
+html[data-gx="slangi"] .sl__bar { display: none !important; }   /* 남은 버튼(CUSTOMIZE)은 원래 숨김이라 막대째 없애요 */
+/* 물건 부수기 : 시작 화면(물건 고르기)이 떠 있는 동안에는 게임 점수 줄(SCORE · BEST)을 숨겨요 — START 위로 BEST 가 삐져나와 보이던 것 */
+html[data-gx="smash"] body:has(#startBox:not([hidden])) #crushHud { visibility: hidden !important; }
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="smash"] #startBox { padding-bottom: calc(var(--gx-bottom-line, 30px) + 56px + 20px) !important; }
+}
+/* 팝잇 : 위쪽 'FRONT · 앞면' 줄 없앰 */
+html[data-gx="popit"] .pi__face { display: none !important; }
+html[data-gx="popit"] .pi__bar { display: none !important; }
+/* 슬라임 웹 : 위쪽 안내 글 — 크게 · 줄 균형 맞춰 가운데 (판 안 위쪽 20px) */
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="slime"] .slime .slime__hint { position: absolute !important; top: 20px !important; left: 50% !important; transform: translateX(-50%) !important; translate: none !important;
+    width: min(720px, calc(100% - 80px)); max-width: none !important; min-height: 48px; display: flex; align-items: center; justify-content: center;
+    font-size: 16px !important; line-height: 1.5 !important; font-weight: 500; color: #6F6688 !important; text-align: center; word-break: keep-all; text-wrap: balance; z-index: 60 !important; pointer-events: none; }
+  html[data-gx="slime"] .slime .slime__hint:empty { display: none !important; }
+}
+/* 동물 쓰다듬기 : '주변을 둘러보는 중' 없앰 · 웹은 아래 도구 줄(쓰다듬기 · BRUSH · RESET · SOUND)을 위로 */
+html[data-gx="pet"] .pt__mood { display: none !important; }
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="pet"] .game-pet .pt__tools { top: 16px !important; bottom: auto !important; }
+}
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="pet"] .pt__now { visibility: hidden !important; }   /* 왼쪽 위는 메뉴 버튼 자리 */
+}
+/* 귀파기 결과 : 게임 판 안에서 잘리지 않게 화면 전체 팝업 — 카드 안에서 스크롤 */
+html[data-gx="ear"] .ec__result { position: fixed !important; inset: 0 !important; z-index: 2147482000 !important; overflow: hidden !important; }
+html[data-gx="ear"] .ec__result > .ec__rcard { max-height: calc(100dvh - 120px) !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(243,241,233,.4) transparent; }
+html[data-gx="ear"] .ec__res .is-kinds { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
+html[data-gx="ear"] .ec__res .is-kinds dd { text-align: left !important; display: flex; flex-wrap: wrap; gap: 6px; }
