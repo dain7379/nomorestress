@@ -68,7 +68,9 @@ body[data-page="solution"]{overflow:hidden}
 .ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:1.69cqw;line-height:1.2;color:#8C8490;letter-spacing:.02em}
 .ar-card-kicker.is-score{font-size:4.79cqw;line-height:1;letter-spacing:.04em;white-space:nowrap}   /* 스트레스 지수 7/10 · 나의 키워드는? · 나의 스트레스 양상은? (세 카드 같은 크기 · 색 · 위치) */
 .ar-card-kicker.is-score.is-label{font-size:3.4cqw}   /* 나의 키워드는? · 나의 스트레스 양상은? — 점수보다 작게 (1920 화면 기준 약 56px) */
-.ar-card-kicker.is-label+.ar-card-title{margin-top:1.9cqw}   /* 큰 제목을 살짝 아래로 (위 문구와 조금 띄우고, 아래 본문과는 그대로) */
+.ar-card-kicker.is-label{margin-top:1cqw}   /* 위 문구 + 큰 제목을 조금 아래로 (본문 자리는 그대로) */
+.ar-card-kicker.is-label+.ar-card-title{margin-top:1.9cqw;font-size:7.03cqw}   /* 큰 제목: 위 문구와 조금 띄우고, 3pt 작게 (1920 화면 기준 약 119px → 115px) */
+.ar-card-kicker.is-label~.ar-card-body{margin-top:2.2cqw}
 .ar-card-title{margin-top:.56cqw;font-family:var(--ok);font-weight:700;font-size:7.27cqw;line-height:.9;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
 .ar-card-body{margin-top:2.93cqw;max-width:38.31cqw;font-size:max(14px,1.41cqw);font-weight:600;line-height:1.4;color:var(--ink);white-space:pre-line;letter-spacing:-.01em;word-break:keep-all;text-wrap:pretty}
 .ar-card-art{position:absolute;left:56.9cqw;top:13.52cqw;width:33.8cqw;height:33.8cqw}
