@@ -233,6 +233,10 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .ggrid{flex:none;margin-top:14px;padding-top:2px;padding-bottom:16px}
   .mgo{flex:none;height:56px;margin-top:10px;font-size:24px}
   .ghint{display:none}
+  /* 설명 칸은 늘 같은 높이(출처 1줄 · 설명 2줄 · 상세 3줄) → 게임 화면 사진 칸 크기가 모든 게임에서 같아요 */
+  .mc-src{height:1.4em;margin:0}
+  .mc-desc{height:calc(2 * 1.38em);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+  .mc-detail{height:calc(3 * 1.6em)}
 }
 </style>
 <script src="js/snap.js?v=20261217b"></script>   <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->

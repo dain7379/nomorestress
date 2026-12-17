@@ -457,3 +457,41 @@ html .gx-back, html #nmsAnalysis { display: none !important; }
   .nms-hud .nms-tri, .nms-hud .nms-drop__toggle svg { display: none !important; }
   .nms-hud .nms-drop__toggle { pointer-events: none; cursor: default; }
 }
+/* 모바일 : 예전 '캠을 켜고 할까요?' 창은 아예 안 보이게 (game-unify.js 가 '캠 없이 하기'로 대신 답해요) */
+html.gx-nocam #gameStart:not(.gx-intro) { visibility: hidden !important; }
+@media (max-width: 1000px) and (orientation: portrait) {
+  /* 슬라임 : 오른쪽 게이지 자리 비우기(데스크톱용)를 풀어서 무대를 화면 폭 가득 · 위 안내 글은 아래 '만지는 법'과 겹쳐서 숨김 */
+  html.nms-on[data-nms-game="slime"] .slime .slime__layout, html[data-gx="slime"] .slime .slime__layout { padding: 6px 10px 62px !important; }
+  html[data-gx="slime"] .slime__hint { display: none !important; }
+}
+@media (max-width: 1000px) and (orientation: portrait) {
+  /* 슬라임 : '만지는 법' 은 시작하고 6초 동안만 보여 주고 사라져요 (슬라임을 가리지 않게) */
+  html[data-gx="slime"].gx-playing .slime__guide { animation: gxGuideOut .6s ease 6s forwards; }
+}
+@keyframes gxGuideOut { to { opacity: 0; visibility: hidden; } }
+
+/* 종이접기 (세로 휴대폰) : 위 [메뉴][단계][유리병][게이지] 한 줄 · 날씨 줄 · 아래 패널은 안쪽만 스크롤, 이전/다음은 늘 아래 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="origami"] .origami__top { left: 64px !important; right: 92px !important; width: auto !important; gap: 6px !important; justify-content: flex-start !important; }
+  html[data-gx="origami"] .origami__steps { zoom: .84; flex: none; }
+  html[data-gx="origami"] .origami__jartab { flex: none; width: 38px; height: 38px; padding: 0 !important; justify-content: center; }
+  html[data-gx="origami"] .origami__jartab b { display: none; }
+  html[data-gx="origami"] .origami__tools { left: 12px !important; right: auto !important; transform: translateY(14px); }
+  html[data-gx="origami"] .origami__panel { max-height: 50% !important; padding-bottom: 12px !important; }
+  html[data-gx="origami"] .origami__panel .origami__sec { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+  html[data-gx="origami"] .origami__panel .origami__nav { flex: none; position: static !important; margin-top: 0; }
+}
+
+/* 모바일 게이지 : 회색 손잡이 없이 캐릭터 원만 · 누르면 수치 말풍선 */
+@media (pointer: coarse) and (max-width: 1024px) {
+  .nms-hud .nms-drop { display: none !important; }
+}
+.gx-lvpop { position: fixed; z-index: 2147482200; display: flex; align-items: baseline; gap: 6px; padding: 10px 14px; border-radius: 14px;
+  background: #3A3345; color: #F2F0E8; font-family: var(--gx-body); box-shadow: 0 10px 24px rgb(20 16 30 / .25); }
+.gx-lvpop[hidden] { display: none; }
+.gx-lvpop::before { content: ""; position: absolute; top: -6px; right: 30px; width: 12px; height: 12px; background: #3A3345; transform: rotate(45deg); border-radius: 2px; }
+.gx-lvpop small { font-size: 11px; font-weight: 700; letter-spacing: .06em; opacity: .8; }
+.gx-lvpop b { font-size: 22px; font-weight: 800; line-height: 1; }
+.gx-lvpop i { font-style: normal; font-size: 12px; opacity: .8; }
+.gx-lvpop.is-on { animation: gxLvIn .22s ease both; }
+@keyframes gxLvIn { from { opacity: 0; transform: translateY(-4px); } }

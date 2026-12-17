@@ -487,6 +487,11 @@
 
   function tick() {
     try { syncTabs(); placeMenu(); } catch (e) {}
+    if (NOCAM) lvPopSetup();
+    if (NOCAM) {   // 모바일: 예전 '캠을 켜고 할까요?' 창은 보이지 않게 — 늘 '캠 없이 하기'로 대신 답해요
+      var gs = document.getElementById('gameStart');
+      if (gs && !gs.hidden && !gs.classList.contains('gx-intro')) { var sb = gs.querySelector('button[data-mode="screen"]'); if (sb && !sb.disabled && !gs._gxAuto) { gs._gxAuto = true; sb.click(); setTimeout(function () { gs._gxAuto = false; }, 800); } }
+    }
     if (ADAPT[ID]) ensureAdapter(ADAPT[ID]);
     else if (info.cat === 'RESTORE') ensureRestore();
     else ensureGameStart();
@@ -558,6 +563,25 @@
     TT.pill.querySelector('.gx-tp-dots').innerHTML = t.bs.map(function (b, k) { return '<span' + (k === t.i ? ' class="on"' : '') + '></span>'; }).join('');
     var hdr = document.querySelector('body > header.top, body > header.snav');
     TT.pill.style.top = ((hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0) + 14) + 'px';
+  }
+
+  /* 모바일 게이지 : 아래 회색 손잡이(STRESS LEVEL)는 숨기고, 캐릭터 원을 누르면 수치를 말풍선으로 잠깐 보여 줘요 */
+  var LV = { pop: null, t: 0 };
+  function lvPopSetup() {
+    var g = document.getElementById('nmsGauge');
+    if (!g || g._gxLv) return; g._gxLv = true;
+    var pop = el('div', 'gx-lvpop'); pop.hidden = true; pop.setAttribute('role', 'status'); document.body.appendChild(pop); LV.pop = pop;
+    var show = function (e) {
+      if (e) { e.stopPropagation(); e.preventDefault(); }
+      var lvl = document.querySelector('#nmsLevel b'), n = lvl ? lvl.textContent.trim() : '-';
+      pop.innerHTML = '<small>STRESS LEVEL</small><b>' + n + '</b><i>/10</i>';
+      var r = g.getBoundingClientRect();
+      pop.style.top = (r.bottom + 10) + 'px'; pop.style.right = Math.max(8, innerWidth - r.right - 6) + 'px';
+      pop.hidden = false; pop.classList.remove('is-on'); void pop.offsetWidth; pop.classList.add('is-on');
+      clearTimeout(LV.t); LV.t = setTimeout(function () { pop.hidden = true; }, 2200);
+    };
+    g.addEventListener('click', show, true);
+    g.style.cursor = 'pointer';
   }
 
   function placeMenu() {
