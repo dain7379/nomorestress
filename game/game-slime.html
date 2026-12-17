@@ -573,7 +573,7 @@ body.nmsm-on .slime .slime__layout{grid-template-columns:minmax(0,1fr)}   /* 꾸
 .slime .nms-sec-b .slime__panel{width:100%;max-height:none;overflow:visible;padding-right:0}
 .slime .nms-sec-b .slime__tabs{top:0}
   </style>
-  <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
+  <link rel="stylesheet" href="../css/nms-ui.css?v=20261217s">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
   <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
   <style>
 .slime .nms-camdock {
@@ -628,7 +628,7 @@ body.nmsm-on .slime .slime__layout{grid-template-columns:minmax(0,1fr)}   /* 꾸
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 <link rel="stylesheet" href="../css/game-unify.css?v=20261218y">
-<script src="../js/game-unify.js?v=20261218y"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<script src="../js/game-unify.js?v=20261218z"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4427,9 +4427,9 @@ window.SLIME_AR = { feed: (list) => arFeed(list, performance.now()), state: AR, 
   </script>
   <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
        시작하면 MENU 가 열려 있고, 게임 화면을 눌러도 MENU 가 닫히지 않아요 (커스터마이징을 보면서 놀 수 있게) -->
-  <script src="../js/nms-ui.js?v=20261214a"></script>
+  <script src="../js/nms-ui.js?v=20261217s"></script>
   <script>
-  NMSUI.init({"current": "slime", "host": ".slime", "sections": [{"label": "CONTROLS", "move": [".slime__top-btns"]}, {"label": "CUSTOMIZE", "move": [".slime__panel"]}], "titles": ["#gameStart"], "startOpen": true, "closeOnOutside": false});
+  NMSUI.init({"current": "slime", "host": ".slime", "sections": [{"label": "CONTROLS", "move": [".slime__top-btns"]}, {"label": "CUSTOMIZE", "move": [".slime__panel"]}], "titles": ["#gameStart"], "startOpen": true, "closeOnOutside": false, "sheet": true, "lift": ["#slimeCanvas", "#handLayer", "#slimeCutLine"]});
   </script>
   <!-- ===== 캠 창 접기 · 펼치기 (캠 창 맨 위에 '접기' 버튼을 붙여요) ===== -->
   <script>

@@ -321,7 +321,7 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   /* 세로 휴대폰 : 위 이름 줄은 게이지 자리 비우기 · 안내 말풍선은 아래 버튼 위로 (뒤쪽 왁스통을 가리지 않게) */
 @media (max-width:1000px) and (orientation:portrait){.sl__bar{padding-right:96px!important}.game-slangi .sl__hint{top:auto!important;bottom:150px!important}}
 </style>
-  <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
+  <link rel="stylesheet" href="../css/nms-ui.css?v=20261217s">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
   <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
   <style>
 .game-slangi .nms-camdock {
@@ -396,7 +396,7 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 <link rel="stylesheet" href="../css/game-unify.css?v=20261218y">
-<script src="../js/game-unify.js?v=20261218y"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<script src="../js/game-unify.js?v=20261218z"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4239,9 +4239,9 @@ window.SLANGI_CAM = { feed: lm => camFeed(lm, performance.now()), state: cam };
   </script>
   <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
        시작하면 MENU 가 열려 있고, 게임 화면을 눌러도 MENU 가 닫히지 않아요 (커스터마이징을 보면서 놀 수 있게) -->
-  <script src="../js/nms-ui.js?v=20261214a"></script>
+  <script src="../js/nms-ui.js?v=20261217s"></script>
   <script>
-  NMSUI.init({"current": "slangi", "host": ".game-slangi", "sections": [{"label": "CONTROLS", "move": ["#btnCompare", "#btnReset", "#btnSnap", "#btnCam", "#btnSound"]}, {"label": "WAX", "move": [".sl__waxbar"]}, {"label": "CUSTOMIZE", "move": ["#slPanel"]}], "titles": ["#gameStart"], "startOpen": true, "show": ["#slPanel"], "closeOnOutside": false});
+  NMSUI.init({"current": "slangi", "host": ".game-slangi", "sections": [{"label": "CONTROLS", "move": ["#btnCompare", "#btnReset", "#btnSnap", "#btnCam", "#btnSound"]}, {"label": "WAX", "move": [".sl__waxbar"]}, {"label": "CUSTOMIZE", "move": ["#slPanel"]}], "titles": ["#gameStart"], "startOpen": true, "show": ["#slPanel"], "closeOnOutside": false, "sheet": true, "lift": ["#slGl", "#camLayer"]});
   </script>
   <!-- ===== 캠 창 접기 · 펼치기 (캠 창 맨 위에 '접기' 버튼을 붙여요) ===== -->
   <script>

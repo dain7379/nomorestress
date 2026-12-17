@@ -362,7 +362,7 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
 .game-bubblewrap .nms-sec-b .bw__panel-head{display:none}       /* 창 제목 · × (MENU 칸 이름이 대신해요) */
 .game-bubblewrap .nms-sec-b .bw__panel,.game-bubblewrap .nms-sec-b .bw__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}
   </style>
-  <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
+  <link rel="stylesheet" href="../css/nms-ui.css?v=20261217s">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
   <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
   <style>
 .game-bubblewrap .nms-camdock {
@@ -440,7 +440,7 @@ body:has(.game-bubblewrap) .side-nav.is-open { transform: none; }
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 <link rel="stylesheet" href="../css/game-unify.css?v=20261218y">
-<script src="../js/game-unify.js?v=20261218y"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<script src="../js/game-unify.js?v=20261218z"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -2178,9 +2178,9 @@ function onGameResult(result) {
   </script>
   <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
        시작하면 MENU 가 열려 있고, 게임 화면을 누르면 MENU 가 닫혀요 -->
-  <script src="../js/nms-ui.js?v=20261214a"></script>
+  <script src="../js/nms-ui.js?v=20261217s"></script>
   <script>
-  NMSUI.init({"current": "bubblewrap", "host": ".game-bubblewrap", "sections": [{"label": "CONTROLS", "move": ["#btnWebcam", "#btnReset", "#btnRefill", "#btnInfinite", "#btnGolden", "#btnSound"]}, {"label": "SETTINGS", "move": ["#bwPanel"]}], "titles": ["#gameStart", "#camSetup"], "startOpen": true, "show": ["#bwPanel"]});
+  NMSUI.init({"current": "bubblewrap", "host": ".game-bubblewrap", "sections": [{"label": "CONTROLS", "move": ["#btnWebcam", "#btnReset", "#btnRefill", "#btnInfinite", "#btnGolden", "#btnSound"]}, {"label": "SETTINGS", "move": ["#bwPanel"]}], "titles": ["#gameStart", "#camSetup"], "startOpen": true, "show": ["#bwPanel"], "sheet": true, "lift": ["#bwGl", "#bwFx", "#bwCombo"]});
   </script>
   <!-- ===== 캠 창 접기 · 펼치기 (캠 창 맨 위에 '접기' 버튼을 붙여요) ===== -->
   <script>
