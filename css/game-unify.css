@@ -353,3 +353,35 @@ html #nmsAnalysis {
   :root { --header-h: 0px !important; }
   body > header.top { display: none !important; }
 }
+
+/* =========================================================
+   세로 휴대폰 (게임도 세로로)
+   ========================================================= */
+.gx-burger { display: none; }
+@media (max-width: 1000px) and (orientation: portrait) {
+  :root { --header-h: 58px !important; }
+  body > header.top { height: 58px !important; }
+  body > :is(header.top, header.snav) { display: grid !important; grid-template-columns: 44px 1fr 44px !important; gap: 0 !important; padding: 0 14px !important; }
+  header:is(.top,.snav) .gx-burger { display: grid; place-items: center; grid-column: 1; width: 44px; height: 44px; margin-left: -8px; border: 0; background: none; padding: 0; color: #111; cursor: pointer; }
+  .gx-burger i { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; box-shadow: 0 -6px 0 currentColor, 0 6px 0 currentColor; transition: transform .2s; }
+  html.gx-nav-open .gx-burger i { box-shadow: none; transform: rotate(45deg); }
+  html.gx-nav-open .gx-burger i::after { content: ""; display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; transform: rotate(-90deg); }
+  header:is(.top,.snav) :is(.top__logo,.snav-logo) { grid-column: 2; justify-self: center; font-size: 20px !important; letter-spacing: .06em; color: #6B6573; height: auto; padding-top: 2px; }
+  header:is(.top,.snav) :is(.top__login,.snav-login) { grid-column: 3; justify-self: end; width: 44px; height: 44px; justify-content: center; padding: 0 !important; margin: 0 !important; font-size: 0 !important; background: none !important; }
+  header:is(.top,.snav) :is(.top__login,.snav-login) svg { width: 24px !important; height: 24px !important; color: #111; }
+  header:is(.top,.snav) :is(.top__nav,.snav-gnb) { position: absolute; left: 0; right: 0; top: calc(100% + 1px); height: 36px; display: flex; justify-content: space-around; align-items: center; gap: 0 !important; padding: 0 6px;
+    background: var(--c-bg, #F3F0E8); box-shadow: 0 8px 16px rgb(57 51 68 / .08);
+    visibility: hidden; opacity: 0; transform: translateY(-6px); transition: opacity .22s, transform .22s, visibility 0s .22s; pointer-events: none; }
+  html.gx-nav-open header:is(.top,.snav) :is(.top__nav,.snav-gnb) { visibility: visible; opacity: 1; transform: none; transition: opacity .22s, transform .22s; pointer-events: auto; }
+  header:is(.top,.snav) :is(.top__nav,.snav-gnb) a { height: 36px !important; padding: 0 6px !important; border-radius: 0 !important; background: none !important; font-family: var(--font-title, 'OkDanDan') !important; font-weight: 700; font-size: 12.5px !important; letter-spacing: .04em; color: #8B8693 !important; }
+  header:is(.top,.snav) :is(.top__nav,.snav-gnb) a[aria-current="page"] { font-size: 16px !important; color: var(--c-text, #393344) !important; }
+  header:is(.top,.snav) .nav-pill { display: none !important; }
+
+  /* '나의 분석 차트 보러가기' 는 작은 차트 아이콘으로 → 아래 가운데 CAM 과 안 겹쳐요 */
+  html #nmsAnalysis { width: var(--gx-cam-h) !important; padding: 0 !important; font-size: 0 !important; color: transparent !important;
+    background: var(--gx-lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23393344' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 20V10M10 20V4M16 20v-7M22 20H2'/%3E%3C/svg%3E") center / 20px no-repeat !important; }
+}
+@media (max-width: 1000px) and (orientation: portrait) {
+  /* 종이 찢기 : 제목이 '게임 목록' · 게이지와 겹치지 않게 한 줄 아래로 */
+  html[data-gx="paper"] h1.brand { margin-top: 56px !important; }
+}

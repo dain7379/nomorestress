@@ -929,3 +929,9 @@
 @keyframes solTicker{from{transform:translateX(0)}to{transform:translateX(var(--mq-d,0))}}
 .sol-title.is-mq{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 .8rem,#000 calc(100% - 2rem),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 .8rem,#000 calc(100% - 2rem),transparent)}
 @media (max-width:1000px){.sol-kind{display:none}.sol-btn{padding-right:16px}}
+/* 추천 카드 펼침 (모바일) : 웹처럼 아래 칸이 번호 동그라미 가운데에서 내려오게 · 터치 후 동그라미가 커진 채 남지 않게 */
+@media (max-width:1000px){
+  .sol-panel>div{margin-left:calc(var(--no) / 2)!important}
+  .sol.open .sol-btn{border-bottom-left-radius:calc(var(--no) / 2 + 1px)}
+}
+@media (hover:none){.sol:hover .sol-no{transform:translateY(-50%)}}
