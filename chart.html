@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/chart.css?v=20261218i">
+<link rel="stylesheet" href="css/chart.css?v=20261218j">
 <script src="js/nav-slide.js?v=20261218c"></script>   <!-- 메뉴 도형 슬라이드 -->
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png">
@@ -43,6 +43,7 @@
 <!-- 모바일 : 차트에 들어오면 먼저 뜨는 내 캐릭터 화면 -->
 <section class="mychar" id="myChar" aria-label="내 캐릭터" hidden>
   <img class="mc-char" id="mcImg" src="" alt="">
+  <div class="mc-3d" id="mcStage"><canvas id="mcCanvas" aria-label="내 캐릭터 3D · 끌어서 돌려 보세요"></canvas><p class="mc-3d-hint">‹ 끌어서 돌려 보기 ›</p></div>
   <div class="mc-text">
     <p class="mc-type" id="mcType"></p>
     <p class="mc-score"><b id="mcScore"></b><span>점</span><em>/10</em></p>
@@ -232,9 +233,9 @@
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
 <script src="js/snap.js?v=20261217b"></script>                 <!-- 파트별 스크롤 스냅 -->
-<script src="js/chart.js?v=20261218g"></script>                <!-- 캘린더 · 날짜별 분석 -->
+<script src="js/chart.js?v=20261218h"></script>                <!-- 캘린더 · 날짜별 분석 -->
 <script src="js/chart-sheet.js?v=20261218a"></script>          <!-- 결과지 저장 (이미지) -->
-<script type="module" src="js/characters3d.js?v=20261218a"></script>   <!-- 3D 캐릭터 -->
+<script type="module" src="js/characters3d.js?v=20261218b"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261218a"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>

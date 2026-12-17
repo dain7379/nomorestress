@@ -39,6 +39,12 @@
   var DARK = { boxing: 1, pimple: 1, noise: 1, tea: 1, prayer: 1 };   // 어두운 장면 → 제목을 밝게
   var html = document.documentElement;
   html.setAttribute('data-gx', ID);
+  // 메인 메뉴 바 글꼴을 메인 페이지와 같게 (Pretendard Variable)
+  if (!document.querySelector('link[href*="pretendardvariable"]')) {
+    var pv = document.createElement('link'); pv.rel = 'stylesheet';
+    pv.href = 'https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css';
+    document.head.appendChild(pv);
+  }
   html.setAttribute('data-gx-cat', info.cat);
   if (DARK[ID]) html.classList.add('gx-dark');
 

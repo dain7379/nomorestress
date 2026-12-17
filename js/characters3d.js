@@ -774,11 +774,53 @@ function createBehaviorView(canvas) {
   });
 }
 
+
+/* ---------- CHART : 내 캐릭터 화면 — 스트레스 100% 3D 캐릭터를 손가락으로 360도 돌려 봐요 ---------- */
+function createMyChar(canvas) {
+  const st = makeStage(canvas, { fov: 26, pos: [0, 0.3, 7.0], look: [0, 0.02, 0] });
+  const sh = shadowBlob(); sh.position.y = -1.04; st.scene.add(sh);
+  const insts = {}; let active = null;
+  const spin = { y: 0, v: 0.35, drag: false, x0: 0, y0: 0, idle: 0 };
+  function apply(d) {
+    if (!d || !d.kind) return;
+    if (!insts[d.kind]) { const i = createInstance(d.kind); setForm(i, 'stress'); st.scene.add(i.frame); insts[d.kind] = i; }
+    const inst = insts[d.kind];
+    Object.values(insts).forEach(i => i.frame.visible = i === inst);
+    if (active !== inst) { inst.appear = 0; active = inst; spin.y = 0; }
+  }
+  window.addEventListener('mychar:show', e => apply(e.detail));
+  if (window.__MYCHAR) apply(window.__MYCHAR);
+  canvas.style.touchAction = 'none';
+  canvas.addEventListener('pointerdown', e => { spin.drag = true; spin.x0 = e.clientX; spin.v = 0; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => {
+    if (!spin.drag) return;
+    const dx = e.clientX - spin.x0; spin.x0 = e.clientX;
+    spin.y += dx * 0.012; spin.v = dx * 0.6; spin.idle = 0;
+  });
+  const up = () => { spin.drag = false; };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  document.documentElement.classList.add('mc-has-3d');
+  runWhenVisible(st.box, (dt, t) => {
+    if (active) {
+      if (!spin.drag) {
+        spin.idle += dt;
+        spin.v = lerp(spin.v, spin.idle > 2.5 ? 0.35 : 0, damp(2, dt));   // 손을 떼고 잠시 뒤엔 천천히 저절로 돌아요
+        spin.y += spin.v * dt;
+      }
+      tickInstance(active, dt, t, canvas, 0.5);
+      active.body.rotation.y = 0; active.body.rotation.x = 0;
+      active.frame.rotation.y = spin.y;
+      const lift = Math.max(0, active.root.position.y); sh.scale.set(2.6 * (1 - lift * 0.6), 1.5 * (1 - lift * 0.6), 1);
+    }
+    st.renderer.render(st.scene, st.camera);
+  });
+}
 /* 페이지마다 있는 캔버스만 그려요 (chart.html: charCanvas · morphCanvas / solution.html: arEmotionCanvas · arBehaviorCanvas) */
 try {
   const on = (id, fn) => { const el = document.getElementById(id); if (el) fn(el); };
   on('charCanvas', el => createHero(el));
   on('morphCanvas', el => createMorph(el));
+  on('mcCanvas', el => createMyChar(el));
   on('arHeroCanvas', el => createResultView(el, { form: 'stress', shadow: true, cam: { fov: 27, pos: [0, 0.35, 7.2], look: [0, 0.05, 0] } }));
   on('arLeft', el => createResultView(el, { form: 'relax', rot: [0, 0.42, -0.2], phase: 0, cam: { fov: 26, pos: [0, 0.3, 7.0], look: [0, 0.25, 0] } }));
   on('arRight', el => createResultView(el, { form: 'stress', rot: [0, -0.38, 0.1], phase: 1.7, cam: { fov: 26, pos: [0, 0.3, 7.0], look: [0, 0.25, 0] } }));

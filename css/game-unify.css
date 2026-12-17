@@ -734,3 +734,87 @@ html:is([data-gx="meditation"],[data-gx="stretch"]) .med .chip--left { display: 
   html[data-gx="scream"] #hint { display: none !important; }
   html[data-gx="scream"] .nms-gui .nms-cz { display: none !important; }
 }
+/* 메인 메뉴 바 : 게임 페이지도 메인 페이지와 같은 글꼴 · 색 (웹 · 모바일) */
+body > header:is(.top,.snav) { background: #F3F1E9 !important; border-bottom-color: #393344 !important; }
+body > header:is(.top,.snav), body > header:is(.top,.snav) :is(a, button, span, nav) { font-family: 'Pretendard Variable', Pretendard, -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+body > header:is(.top,.snav) :is(.snav-logo, .top__logo, [class*="logo"]) { font-family: 'OkDanDan', 'Pretendard Variable', sans-serif !important; }
+
+/* 물건 부수기 : COMBO 는 메뉴 버튼 줄 가운데 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="smash"] .stage .combo { position: fixed !important; top: calc(var(--gx-row-cy, 94px) - 22px) !important; height: 44px; box-sizing: border-box; translate: none !important; z-index: 30; }
+}
+/* 소리지르기 : 양옆 게이지 막대 모서리를 같은 둥글기로 */
+html[data-gx="scream"] .meter :is(.bars, .gauge) { border-radius: 999px !important; overflow: hidden; }
+html[data-gx="scream"] .meter :is(.bars, .gauge) { width: 34px !important; padding: 4px !important; box-sizing: border-box; }
+html[data-gx="scream"] .meter .bars i { border-radius: 99px !important; }
+
+/* 분쇄하기 (세로 휴대폰) : 아래 MENU · 소리 없앰 · 사진 올리기는 물건 줄 끝 카드 · CLEAN UP 은 점수 줄 아래 작게 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="shred"] .nms-gui .nms-cz, html[data-gx="shred"] #sndBtn, html[data-gx="shred"] #modeBtn { display: none !important; }
+  html[data-gx="shred"] .side { padding-bottom: var(--gx-bottom-line, 30px) !important; }
+  html[data-gx="shred"] .side-foot { position: fixed !important; top: calc(var(--gx-row-cy, 94px) + 34px) !important; left: 12px !important; right: auto !important; padding: 0 !important; border: 0 !important; background: none !important; display: block !important; z-index: 30; }
+  html[data-gx="shred"] .side-foot #cleanBtn { height: 30px; padding: 0 10px !important; font-size: 10px !important; border-radius: 99px !important; display: inline-flex !important; align-items: center; gap: 6px; width: auto !important; }
+  html[data-gx="shred"] .side-foot #cleanBtn { flex-direction: row !important; flex-wrap: nowrap; white-space: nowrap; gap: 8px !important; }
+  html[data-gx="shred"] .side-foot #cleanBtn .fill { width: 56px !important; flex: none !important; height: 6px !important; }
+  html[data-gx="shred"] .side-foot #cleanBtn .pct { min-width: 0 !important; padding: 2px 6px !important; font-size: 9px; }
+  html[data-gx="shred"] .items .photo-item { flex: 0 0 92px !important; display: flex !important; flex-direction: column; align-items: center; justify-content: center; text-align: center; white-space: normal; font-size: 11px !important; line-height: 1.3; padding: 8px !important; border: 1.5px dashed var(--ink) !important; background: var(--bg, #F2F0E8) !important; color: var(--ink) !important; box-shadow: none !important; align-self: stretch; height: auto !important; }
+}
+/* 코털뽑기 (세로 휴대폰) : INFINITE · ONE SHOT 고르기는 START 바로 위 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="nosehair"] .nh-title .t-foot, html[data-gx="nosehair"] .t-foot { padding-bottom: calc(var(--gx-bottom-line, 30px) + 56px + 16px) !important; }
+}
+/* 복싱 (웹) : 점수 칩은 왼쪽 아래 줄 · PAUSE / STOP 은 그 바로 위 줄 (메뉴 버튼과 안 겹치게) */
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="boxing"] #hud { top: auto !important; bottom: 24px !important; left: 24px !important; right: auto !important; flex-direction: column-reverse !important; align-items: flex-start !important; gap: 10px !important; flex-wrap: nowrap !important; }
+  html[data-gx="boxing"] #hud .grp { gap: 8px; }
+  html[data-gx="boxing"] #hud .hud-btns { margin: 0 !important; gap: 8px; }
+}
+/* 소리지르기 · 귀파기 (세로 휴대폰) : 시작 화면 아래 글자 · 버튼이 START 에 가리지 않게 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="scream"] #titleBox .t-foot { padding-bottom: calc(var(--gx-bottom-line, 30px) + 56px + 16px) !important; }
+}
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="ear"] .ec-title { padding-bottom: calc(var(--gx-bottom-line, 30px) + 56px + 16px) !important; }
+}
+/* 귀파기 (세로 휴대폰) : 볼륨 · SOUND 없앰 · 테마 칩은 제목 줄 오른쪽 · 귀 화면을 더 크게 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="ear"] .ec__bar .ec__vol, html[data-gx="ear"] .ec__bar #btnSound { display: none !important; }
+  html[data-gx="ear"] .ec__bar { position: relative !important; padding-bottom: 10px !important; }
+  html[data-gx="ear"] .ec__bar .ec__btns { position: absolute !important; top: 14px; right: 12px; margin: 0 !important; height: 44px; display: flex; align-items: center; }
+  html[data-gx="ear"] .ec__bar .ec__btns .ec__btn { height: 44px; }
+  html[data-gx="ear"] .ec__bar .ec__title { padding-right: 140px !important; }
+}
+/* 백색소음 (세로 휴대폰) : 위 'WHITE NOISE · SOUND' 글씨는 알약과 겹쳐서 없애고, 별 개수는 알약 아래로 · 재생 줄은 시작하기 선 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="noise"] .wn-hud__label { display: none !important; }
+  html[data-gx="noise"] .wn-hud { top: 76px !important; translate: none !important; }   /* 무대 기준: 알약 아래 */
+  html[data-gx="noise"] .wn-controls { bottom: var(--gx-bottom-line, 30px) !important; }
+  html[data-gx="noise"] .wn-float-hint { bottom: calc(var(--gx-bottom-line, 30px) + 80px) !important; word-break: keep-all; text-wrap: balance; }
+}
+/* 차 마시기 (세로 휴대폰) : 이전 단계 · 다시 시작 · SOUND 없앰 · 안내 카드는 아래(시작하기 선) · 단계 줄은 작게 메뉴 버튼 줄 가운데 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html[data-gx="tea"] .tea-corner-left, html[data-gx="tea"] .tea-sound, html[data-gx="tea"] .tea-camstate { display: none !important; }
+  html[data-gx="tea"] .tea-guide { top: auto !important; bottom: var(--gx-bottom-line, 30px) !important; left: 20px !important; right: 20px !important; width: auto !important; max-width: none !important; transform: none !important; translate: none !important; margin: 0 !important; }
+  html[data-gx="tea"] .tea-steps { position: fixed !important; top: calc(var(--gx-row-cy, 94px) - 18px) !important; left: 66px !important; right: 96px !important; width: auto !important; height: 36px; transform: none !important; translate: none !important; padding: 3px !important; gap: 2px !important; justify-content: space-between; box-sizing: border-box; z-index: 30; }
+  html[data-gx="tea"] .tea-steps li { min-width: 0; }
+  html[data-gx="tea"] .tea-steps .tea-steps__dot { width: 24px !important; height: 24px !important; font-size: 11px !important; }
+  html[data-gx="tea"] .tea-steps li:not(.is-on) .tea-steps__label { display: none !important; }
+  html[data-gx="tea"] .tea-steps li.is-on .tea-steps__label { font-size: 11px !important; padding-right: 6px; white-space: nowrap; }
+  html[data-gx="tea"] .tea-steps li.is-on { padding: 2px !important; gap: 4px !important; flex: none !important; width: auto !important; max-width: none !important; overflow: visible !important; }
+  html[data-gx="tea"] .tea-steps li.is-on .tea-steps__label { overflow: visible !important; max-width: none !important; width: auto !important; }
+}
+/* 웹 : CAM / MIC 켜기 버튼은 모든 게임에서 아래 가운데 (아래 24px) · 132×44 */
+@media (min-width: 1001px), (orientation: landscape) {
+  html body > .gx-cam { left: 50% !important; right: auto !important; bottom: 24px !important; transform: translateX(-50%) !important; width: 132px !important; height: 44px !important; }
+  html[data-gx="scream"] #micBtn { position: fixed !important; left: 50% !important; right: auto !important; top: auto !important; bottom: 24px !important; transform: translateX(-50%) !important; width: 132px !important; height: 44px !important; justify-content: center; z-index: 30; }
+  html[data-gx="slangi"] .game-slangi .sl__tools { bottom: 24px !important; left: 24px !important; }
+}
+/* 소리지르기 (웹) : 점수 칩은 메뉴 버튼과 겹치지 않게 왼쪽 아래 줄 */
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="scream"] #hudL { top: auto !important; bottom: 24px !important; left: 24px !important; }
+}
+@media (min-width: 1001px), (orientation: landscape) {
+  html[data-gx="scream"] .meter { top: 24% !important; transform: none !important; }
+  html[data-gx="scream"] .meter .mk { height: 2.6em; display: flex; align-items: flex-end; justify-content: center; text-align: center; line-height: 1.25; }
+  html[data-gx="scream"] .meter.r .val { margin-top: 34px; }
+}
