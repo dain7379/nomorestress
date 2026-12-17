@@ -9,6 +9,11 @@
      titles         : 이 화면이 보이는 동안은 MENU 를 숨겨요 (시작 화면)
      startOpen      : true 면 게임을 시작할 때 MENU 가 열려 있어요
      closeOnOutside : false 면 게임 화면을 눌러도 MENU 가 닫히지 않아요
+     sheet          : true 면 세로 휴대폰에서 MENU 가 '높이 조절 시트'가 돼요 (아래 '휴대폰 시트' 구역)
+                      처음엔 화면 반만 덮고, 맨 위 손잡이를 끌면 작게(35%) · 반(50%) · 크게(85%) 중 가까운 높이에 멈춰요.
+                      손잡이를 톡 누르면 반 ↔ 크게. 고른 높이는 기억해 둬요.
+     lift           : sheet 와 함께 — MENU 가 열려 있는 동안 위로 올려서 보이는 칸 가운데에 둘 장면 (예: ["#piGl", "#piFx"])
+   지금 sheet · lift 를 쓰는 게임: 슬라임 · 슬랑이 · 뾱뾱이 · 팝잇 · 동물 쓰다듬기
    ============================================================= */
 
 /* ==========================================================================
@@ -59,6 +64,7 @@
       <div class="nms-safe" id="nmsSafe" aria-hidden="true"></div>
       <section class="nms-cz" id="nmsCz" aria-label="게임 설정">
         <div class="nms-cz-panel" aria-hidden="true"><div class="nms-cz-in">
+          <button class="nms-grip" id="nmsGrip" type="button" aria-label="메뉴 높이 바꾸기 (끌거나 눌러요)" hidden><i></i></button>
           <div class="nms-cz-h"><b>MENU</b><small>${esc(me.name)} 설정</small></div>
           <div class="nms-cz-body" id="nmsCzBody"></div>
         </div></div>
@@ -98,11 +104,12 @@
     }
 
     /* ---------- 메뉴 상태: 한 번에 하나만 ---------- */
-    let open = "";
+    let open = "", sheet = null;
     function setOpen(next){
       open = next === open ? "" : next;            // 같은 버튼 → 닫기
       root.dataset.open = open;
       if (open === "cz") refreshSecs();
+      if (sheet) sheet.sync();                     // 휴대폰 시트: 높이 · 장면 올리기
       panel.setAttribute("aria-hidden", open !== "cz"); panel.inert = open !== "cz";
       $("nmsCzBtn").setAttribute("aria-expanded", open === "cz");
     }
@@ -150,6 +157,84 @@
     document.addEventListener("click", () => setTimeout(syncTitle, 30), true);
     document.addEventListener("transitionend", syncTitle, true);
     window.NMSUI.close = close; window.NMSUI.open = k => { if (open !== k) setOpen(k); };
+    if (cfg.sheet) sheet = setupSheet(root, cfg, () => open === "cz");
+  }
+
+  /* ---------- 휴대폰 시트: 손잡이로 MENU 높이 조절 + 장면 올리기 (cfg.sheet · cfg.lift) ----------
+     세로 휴대폰(폭 700px 이하)에서만 켜져요. PC · 가로 화면은 지금 그대로예요.
+     SNAP: MENU 전체(탭 포함)가 화면 높이의 몇 %를 덮을지. 처음은 가운데(반).
+     장면 올리기: MENU 에 가려지지 않은 위쪽 칸의 가운데로 3D 화면을 translate 로 올려요.
+       (게임들은 터치 좌표를 화면 위 실제 위치로 계산해서, 올려도 누르는 곳이 어긋나지 않아요) */
+  function setupSheet(root, cfg, isOpen){
+    const MQ = matchMedia("(max-width: 700px) and (orientation: portrait)");
+    const SNAP = [0.35, 0.5, 0.85], DEF = 1, KEY = "nms:menuSheet";
+    const grip = root.querySelector("#nmsGrip"), cz = root.querySelector("#nmsCz"), tab = root.querySelector("#nmsCzBtn");
+    const safe = root.querySelector("#nmsSafe");
+    let idx = DEF, h = 0, drag = null, lifted = [];
+    try { const v = +localStorage.getItem(KEY); if (v >= 0 && v < SNAP.length && localStorage.getItem(KEY) !== null) idx = v; } catch (e) {}
+    const on = () => MQ.matches;
+    // MENU 안쪽 칸이 될 수 있는 가장 큰 높이 (게이지 아래 ~ 탭 위)
+    const maxIn = () => Math.max(120, innerHeight - (safe ? safe.getBoundingClientRect().bottom : 0) - tab.offsetHeight - 14);
+    // 내용이 다 보이는 높이 (내용이 짧으면 그보다 크게 열지 않아요 · 빈 칸이 생기지 않게)
+    const inner = root.querySelector(".nms-cz-in"), body = root.querySelector("#nmsCzBody");
+    const fitIn = () => [...inner.children].reduce((sum, el) => sum + (el === body ? body.scrollHeight : el.hidden ? 0 : el.offsetHeight), 0) + 2;
+    const topIn = () => Math.min(maxIn(), fitIn());
+    const inFor = i => Math.min(topIn(), Math.max(120, Math.round(innerHeight * SNAP[i] - tab.offsetHeight)));
+    function setH(px){ h = px; root.style.setProperty("--nmsm-sheet-h", Math.round(px) + "px"); }
+    // 장면 올리기: 보이는 칸(헤더 아래 ~ MENU 위)의 가운데 = 장면의 가운데
+    function lift(){
+      const want = on() && isOpen() && cfg.lift;
+      const els = want ? cfg.lift.flatMap(sel => [...document.querySelectorAll(sel)]) : [];
+      lifted.forEach(el => { if (!els.includes(el)) el.style.removeProperty("translate"); });
+      lifted = els;
+      if (!els.length) return;
+      // 올리기 전 자리 = 지금 자리 − 지금 올라가 있는 만큼 (움직이는 도중이어도 정확해요)
+      const base = els[0], t = getComputedStyle(base).translate.split(" ");
+      const cur = t.length > 1 ? parseFloat(t[1]) || 0 : 0;
+      const r = base.getBoundingClientRect(), top0 = r.top - cur;
+      const visTop = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nmsm-top")) || 0;
+      const visBot = innerHeight - (h + tab.offsetHeight);
+      const dy = Math.max(0, Math.round((top0 + r.height / 2) - (visTop + visBot) / 2));
+      els.forEach(el => { el.classList.add("nms-lift"); el.style.translate = "0 " + (-dy) + "px"; });
+    }
+    function sync(){
+      const active = on();
+      root.classList.toggle("nms-sheet", active);
+      grip.hidden = !active;
+      if (active && !drag) setH(inFor(idx));
+      lift();
+    }
+    function snapTo(i){ idx = Math.max(0, Math.min(SNAP.length - 1, i)); try { localStorage.setItem(KEY, idx); } catch (e) {} setH(inFor(idx)); lift(); }
+    // 손잡이 끌기 · 톡 누르기
+    grip.addEventListener("pointerdown", e => {
+      if (!on()) return;
+      drag = { y: e.clientY, h0: h, moved: 0 };
+      try { grip.setPointerCapture(e.pointerId); } catch (err) {}
+      root.classList.add("nms-sheet-drag");
+    });
+    grip.addEventListener("pointermove", e => {
+      if (!drag) return;
+      const d = drag.y - e.clientY; drag.moved = Math.max(drag.moved, Math.abs(d));
+      setH(Math.min(topIn(), Math.max(80, drag.h0 + d))); lift();
+    });
+    const end = () => {
+      if (!drag) return;
+      const moved = drag.moved; drag = null;
+      root.classList.remove("nms-sheet-drag");
+      if (moved < 6) { snapTo(idx === SNAP.length - 1 ? DEF : SNAP.length - 1); return; }   // 톡: 반 ↔ 크게
+      let best = 0; SNAP.forEach((f, i) => { if (Math.abs(inFor(i) - h) < Math.abs(inFor(best) - h)) best = i; });
+      snapTo(best);
+    };
+    grip.addEventListener("pointerup", end); grip.addEventListener("pointercancel", end);
+    grip.addEventListener("click", e => e.preventDefault());
+    grip.addEventListener("keydown", e => {                    // 키보드: ↑ 크게 · ↓ 작게
+      if (e.key === "ArrowUp") { e.preventDefault(); snapTo(idx + 1); }
+      if (e.key === "ArrowDown") { e.preventDefault(); snapTo(idx - 1); }
+    });
+    (MQ.addEventListener ? MQ.addEventListener("change", sync) : MQ.addListener(sync));
+    addEventListener("resize", () => { if (!drag) sync(); });
+    sync();
+    return { sync };
   }
   window.NMSUI = { init, GAMES, ASSETS };
 })();
