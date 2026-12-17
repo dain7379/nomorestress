@@ -29,13 +29,13 @@ body[data-page="solution"]{overflow:hidden}
    ========================================================= */
 .ar-hero{position:relative;height:90rem}
 /* 캐릭터(GIF) 상자: 오른쪽 끝을 고정하고, 말풍선은 캐릭터 왼쪽 위에 붙어요 */
-.ar-hero-char{position:absolute;left:17.7rem;top:21rem;width:60rem;height:62rem;display:flex;justify-content:center;align-items:flex-end}   /* 캐릭터 가운데 = 58rem */
-.ar-hero-fig{position:relative;height:54rem;max-width:54rem}   /* 캐릭터는 칠판(왼쪽 끝 76.2rem) 앞에서 끝나요 */
-.ar-hero-fig img{position:relative;z-index:1;display:block;height:100%;width:auto;max-width:54rem;object-fit:contain;object-position:center bottom}
+.ar-hero-char{position:absolute;left:14.2rem;top:21rem;width:60rem;height:62rem;display:flex;justify-content:center;align-items:flex-end}   /* 캐릭터 가운데 = 58rem */
+.ar-hero-fig{position:relative;height:59rem;max-width:59rem}   /* 캐릭터는 칠판(왼쪽 끝 76.2rem) 앞에서 끝나요 */
+.ar-hero-fig img{position:relative;z-index:1;display:block;height:100%;width:auto;max-width:59rem;object-fit:contain;object-position:center bottom}
 .ar-hero-fig::after{content:"";position:absolute;left:12%;right:12%;bottom:-1.6rem;height:4rem;border-radius:50%;background:radial-gradient(closest-side,rgba(57,51,68,.16),rgba(57,51,68,0))}
-.ar-bubble{position:absolute;left:-10.7rem;top:-8.3rem;width:30rem;height:20.3rem;z-index:2;background:var(--ar-bubble) center/100% 100% no-repeat}   /* 유형별 3D 말풍선 그림 · 캐릭터 왼쪽 위 */
+.ar-bubble{position:absolute;left:-7.2rem;top:-8.3rem;width:30rem;height:20.3rem;z-index:2;background:var(--ar-bubble) center/100% 100% no-repeat}   /* 유형별 3D 말풍선 그림 · 캐릭터 왼쪽 위 */
 .ar-bubble[hidden]{display:none}
-.ar-bubble span{position:absolute;left:8%;right:8%;top:15%;bottom:13%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--ok);font-weight:700;font-size:2.1rem;line-height:1.45;color:var(--ink);white-space:pre-line;word-break:keep-all}   /* 꼬리를 뺀 안쪽 면 가운데 */
+.ar-bubble span{position:absolute;left:8%;right:8%;top:15%;bottom:13%;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--ok);font-weight:700;font-size:2.6rem;line-height:1.4;color:#3A3345;white-space:pre-line;word-break:keep-all}   /* 꼬리를 뺀 안쪽 면 가운데 */
 .ar-board{position:absolute;left:76.2rem;top:13.7rem;width:109.8rem;height:79.2rem;background:url("../assets/images/solution/board.webp") center/100% 100% no-repeat}   /* 칠판 (분필 · 지우개 포함 그림) */
 .ar-hero-text{position:absolute;left:17.7rem;top:15.8rem;right:6rem;--chalk:#FFFDF6}
 .ar-who{font-family:var(--ok);font-weight:700;font-size:8.6rem;line-height:1.1;color:var(--chalk);letter-spacing:.01em}
@@ -122,7 +122,7 @@ body[data-page="solution"]{overflow:hidden}
   .ar-hero-fig img{max-width:80vw}
   .ar-hero-fig{position:static}   /* 모바일: 말풍선은 화면 왼쪽 안쪽에 */
   .ar-bubble{left:3vw;right:auto;top:-14rem;width:20rem;height:13.5rem}
-  .ar-bubble span{font-size:1.4rem}
+  .ar-bubble span{font-size:1.7rem}
   .ar-board{position:relative;left:auto;top:auto;width:min(100%,56rem);height:auto;margin-top:3.6rem;padding:9.4% 10% 13.6%}   /* 칠판: 글 길이만큼 늘어나요 */
   .ar-hero-text{position:relative;left:auto;top:auto;right:auto;text-align:center}
   .ar-who{font-size:3.2rem}
