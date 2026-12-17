@@ -255,8 +255,8 @@ html.shop-portrait .game-shop #store{background-image:var(--shop-bg)}
 html.shop-portrait .game-shop #stage::before{background-image:var(--shop-bg)}
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218i">
-<script src="../js/game-unify.js?v=20261218i"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218o">
+<script src="../js/game-unify.js?v=20261218o"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -431,11 +431,11 @@ const CFG = {
 /* 매장 이미지 좌표 (원본 1672×941 px 기준) — 선반 위치 */
 // 세로 화면(휴대폰)은 세로용 매장 그림 — 선반 좌표를 그 그림에 맞춰 다시 잰 값. 가로 · 웹은 원래 그림.
 const PORTRAIT_STORE = (() => { const st = document.getElementById('stage'); const r = st ? st.getBoundingClientRect() : { width: innerWidth, height: innerHeight }; return r.height > r.width; })();
-const IMG = PORTRAIT_STORE ? { w: 941, h: 1672, fitW: 650, focusY: 975, src: '../assets/images/shop/store-portrait.webp' } : { w: 1672, h: 941, fitW: 1120, src: null };
+const IMG = PORTRAIT_STORE ? { w: 941, h: 1672, fitW: 941, focusY: 830, src: '../assets/images/shop/store-portrait.webp?v=2' } : { w: 1672, h: 941, fitW: 1120, src: null };
 const SHELVES = PORTRAIT_STORE ? [
-  { base: 868, top: 765, x0: 205, x1: 735 },
-  { base: 985, top: 885, x0: 205, x1: 735 },
-  { base: 1105, top: 1003, x0: 200, x1: 740 },
+  { base: 588, top: 380, x0: 80, x1: 860 },
+  { base: 882, top: 640, x0: 80, x1: 860 },
+  { base: 1245, top: 975, x0: 70, x1: 870 },
 ] : [                          // base: 상품이 놓이는 선반 윗면 y, top: 위 칸(또는 등판 위) y
   { base: 352, top: 214, x0: 395, x1: 1285 },
   { base: 548, top: 386, x0: 395, x1: 1285 },
@@ -600,7 +600,7 @@ function extraStand(k) {                                // 확장 진열대 (왼
   return EXTRA[k];
 }
 function standGeom(k) {
-  if (PORTRAIT_STORE) { const left = k % 2 === 0, x0 = left ? 110 : 500, x1 = left ? 440 : 830; return { x0, x1, boards: [{ base: 1380, top: 1270 }, { base: 1540, top: 1420 }] }; }   // 세로: 매대 앞 바닥
+  if (PORTRAIT_STORE) { const left = k % 2 === 0, x0 = left ? 70 : 490, x1 = left ? 450 : 870; return { x0, x1, boards: [{ base: 1470, top: 1345 }, { base: 1640, top: 1520 }] }; }   // 세로: 매대 아래쪽
   const left = k % 2 === 0, x0 = left ? 40 : 1390, x1 = left ? 330 : 1640; return { x0, x1, boards: [{ base: 600 + Math.floor(k / 2) * 0, top: 470 }, { base: 800, top: 650 }] }; }
 function placeAll() {
   const { counts, stands } = assignSlots();

@@ -92,8 +92,8 @@ body:has(.game-tennis) .side-nav.is-open { transform: none; }
 }
 </script>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218i">
-<script src="../js/game-unify.js?v=20261218i"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218o">
+<script src="../js/game-unify.js?v=20261218o"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -696,12 +696,12 @@ function drawFx(dt) {
 // 세로 화면(휴대폰)에서는 세로용 경기실 그림을 써요. 탁구대 네 모서리 · 네트 · 점수판 위치를 그 그림에 맞춰 다시 잰 값.
 const PORTRAIT_ROOM = (() => { const st = document.getElementById('stage'); const r = st ? st.getBoundingClientRect() : { width: innerWidth, height: innerHeight }; return r.height > r.width; })();
 const RC = PORTRAIT_ROOM ? {
-  src: '../assets/images/games/tennis-room-portrait.webp', w: 941, h: 1672,
-  HM: { a: 608.5, b: 230.9, c: 469, e: 337.6, f: 1222, g: 0.4924 },
-  poly: [[272, 914], [667, 914], [933, 1222], [933, 1250], [5, 1250], [5, 1222]],
-  net: { x: 155, y: 940, w: 630, h: 100 }, tb: { x: 5, y: 914, w: 928, h: 336 },
-  netZ: 1.25, netH: 0.18, netHalf: 0.83, minK: 790, scFont: 36,
-  sc: { top: '43.48%', height: '2.81%', width: '4.68%', p: '69.07%', o: '76.83%' }
+  src: '../assets/images/games/tennis-room-portrait.webp?v=2', w: 941, h: 1671,
+  HM: { a: 925.2, b: 371.2, c: 470, e: 404.8, f: 1264, g: 0.7897 },
+  poly: [[246, 750], [694, 750], [1176, 1264], [1176, 1315], [-236, 1315], [-236, 1264]],
+  net: { x: 18, y: 822, w: 905, h: 112 }, tb: { x: 0, y: 745, w: 941, h: 575 },
+  netZ: 1.04, netH: 0.167, netHalf: 0.85, minK: 941, scFont: 40,
+  sc: { top: '33.03%', height: '3.17%', width: '5.63%', p: '68.54%', o: '77.68%' }
 } : {
   src: ROOM_SRC, w: 1672, h: 941,
   HM: { a: 986.885, b: 577.727, c: 839.5, e: 181.994, f: 824, g: 0.691325 },

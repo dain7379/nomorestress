@@ -318,7 +318,9 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .nms-sec-b .sl__panel-head,.game-slangi .nms-sec-b .sl__waxbar-title{display:none}
 .game-slangi .nms-sec-b .sl__panel,.game-slangi .nms-sec-b .sl__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}
 .game-slangi .nms-sec-b .sl__waxbar{max-width:100%;padding:0;border:0;border-radius:0;background:none;justify-content:flex-start}
-  </style>
+  /* 세로 휴대폰 : 위 이름 줄은 게이지 자리 비우기 · 안내 말풍선은 아래 버튼 위로 (뒤쪽 왁스통을 가리지 않게) */
+@media (max-width:1000px) and (orientation:portrait){.sl__bar{padding-right:96px!important}.game-slangi .sl__hint{top:auto!important;bottom:150px!important}}
+</style>
   <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
   <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
   <style>
@@ -393,8 +395,8 @@ body:has(.game-slangi) .side-nav.is-open { transform: none; }
 .game-slangi .sl__waxbar-title { font-size: 14px; font-weight: 700; letter-spacing: 0; }
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218i">
-<script src="../js/game-unify.js?v=20261218i"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218o">
+<script src="../js/game-unify.js?v=20261218o"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -792,7 +794,7 @@ function layoutStage() {
   const tall = camera.aspect < 0.95;
   if (tall !== layoutTall) {
     layoutTall = tall;
-    if (tall) { HOME.set(-0.3, 0, 0.9); POT.set(2.5, 0, -3.9); camDir.set(0, 0.95, 1).normalize(); }
+    if (tall) { HOME.set(0, 0, 1.0); POT.set(0.2, 0, -4.3); camDir.set(0, 0.95, 1).normalize(); }   // 세로: 왁스통은 뒤쪽 가운데 (오른쪽 위 게이지에 안 가리게)
     else { HOME.set(-1.2, 0, 0.3); POT.set(4.2, 0, -2.8); camDir.set(0, 0.55, 1).normalize(); }
     if (pot) placePot();
     if (S && !S.held) { S.pos.copy(HOME); S.pos.y = S.restY; }
@@ -4231,8 +4233,8 @@ window.SLANGI_CAM = { feed: lm => camFeed(lm, performance.now()), state: cam };
   frame();
   // 시작 카드를 닫으면 첫 안내
   const start = $('#gameStart');
-  if (start) start.addEventListener('click', e => { if (e.target.closest('[data-mode]')) setTimeout(() => showHint('슬랑이를 꾹 누른 채 끌어서 오른쪽 뒤 왁스통에 담가 보세요.'), 300); });
-  else showHint('슬랑이를 꾹 누른 채 끌어서 오른쪽 뒤 왁스통에 담가 보세요.');
+  if (start) start.addEventListener('click', e => { if (e.target.closest('[data-mode]')) setTimeout(() => showHint('슬랑이를 꾹 누른 채 끌어서 ' + (innerHeight > innerWidth ? '뒤쪽' : '오른쪽 뒤') + ' 왁스통에 담가 보세요.'), 300); });
+  else showHint('슬랑이를 꾹 누른 채 끌어서 ' + (innerHeight > innerWidth ? '뒤쪽' : '오른쪽 뒤') + ' 왁스통에 담가 보세요.');
 })();
   </script>
   <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
