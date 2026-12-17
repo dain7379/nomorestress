@@ -975,3 +975,9 @@
     font-family:var(--pre);font-size:12.5px;font-weight:600;line-height:1;color:var(--ink);white-space:nowrap}
   .mc-open:disabled{opacity:.35}
 }
+
+/* 내 캐릭터 화면 : 스트레스 100% 3D 전신을 가운데 크게 */
+@media (max-width:1000px){
+  .mc-char{left:50%;right:auto;top:0;width:min(118vw,calc(100% - 0px));height:auto;max-height:62%;object-fit:contain;transform:translateX(-50%)!important;-webkit-mask-image:none;mask-image:none}
+  .mychar .mc-char{width:auto;height:62%;aspect-ratio:1/1}
+}
