@@ -14,6 +14,7 @@
    7. 실행
    8. 날짜별 기록 모으기 (이 브라우저 — 로그인하지 않아도)
    9. 서버에 저장 · 불러오기 (로그인했을 때만 · Supabase 표 daily_records)
+   10. 우클릭 · 복사 · 붙여넣기 막기 (모든 페이지 · PC · 휴대폰)
 
    ※ 불러오는 곳
      - index · analyze · solution · chart · game.html, game 폴더의 메인 모양 상단바 게임 6개: HTML 맨 아래 <script src=".../js/auth.js">
@@ -466,6 +467,49 @@
   // 페이지를 떠나거나 다른 탭으로 갈 때 남은 기록을 바로 올려요
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') push(); });
   window.addEventListener('pagehide', function () { push(); });
+
+
+  /* ---------- 10. 우클릭 · 복사 · 붙여넣기 막기 ----------
+     모든 페이지가 이 파일을 불러와서(게임은 js/game-common.js 가 자동으로) 사이트 전체에 적용돼요.
+     막는 것
+       - 우클릭 메뉴 · 휴대폰에서 길게 눌러 나오는 메뉴 (이미지 저장 · 링크 복사 등)
+       - 글자를 드래그해서 선택하기 · 전체 선택
+       - 복사 · 잘라내기 · 붙여넣기 (Ctrl / ⌘ + C · X · V · A 키 포함)
+       - 이미지 · 링크를 끌어서 다른 곳에 놓기
+     막지 않는 것
+       - 닉네임 같은 입력칸 안 (입력칸에서는 복사 · 붙여넣기 · 선택 모두 그대로 돼요)
+       - 게임의 클릭 · 길게 누르기 · 드래그 조작 (기본 메뉴만 안 뜨게 하고, 게임 동작은 그대로 전달돼요)
+     ※ 이건 '쉽게 가져가지 못하게' 하는 장치예요. 페이지 소스 보기 · 개발자 도구까지 막을 수는 없어요.
+       진짜 데이터 보안은 Supabase 의 RLS(자기 기록만 읽고 쓰기)가 지켜요. */
+  (function guardCopy() {
+    if (window.__nmsGuard) return;
+    window.__nmsGuard = true;
+    var editable = function (t) {
+      return !!(t && t.closest && t.closest('input, textarea, select, [contenteditable="true"], [contenteditable=""]'));
+    };
+    // 기본 동작만 막아요 (preventDefault). 게임이 듣고 있는 이벤트는 그대로 전달돼요.
+    ['contextmenu', 'copy', 'cut', 'paste', 'selectstart'].forEach(function (type) {
+      document.addEventListener(type, function (e) { if (!editable(e.target)) e.preventDefault(); }, true);
+    });
+    document.addEventListener('dragstart', function (e) {
+      if (e.target && e.target.closest && e.target.closest('img, a, svg, video')) e.preventDefault();
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || editable(e.target)) return;
+      var k = String(e.key || '').toLowerCase();
+      if (k === 'c' || k === 'x' || k === 'v' || k === 'a') e.preventDefault();
+    }, true);
+    // 글자 선택 · 휴대폰 길게 누르기 메뉴 끄기 (입력칸은 다시 켜요)
+    var css = document.createElement('style');
+    css.id = 'nmsGuardStyle';
+    css.textContent =
+      'html{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}' +
+      'img,a,video{-webkit-user-drag:none}' +
+      'input,textarea,select,[contenteditable="true"],[contenteditable=""]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}';
+    (document.head || document.documentElement).appendChild(css);
+    // 이미 선택돼 있던 글자가 있으면 풀어요
+    try { if (window.getSelection && !editable(document.activeElement)) window.getSelection().removeAllRanges(); } catch (e) {}
+  })();
 
 
   /* ---------- 7. 실행 ---------- */
