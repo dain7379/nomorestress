@@ -64,9 +64,9 @@ body[data-page="solution"]{overflow:hidden}
 /* 카드 = 유형별 색 프레임 그림 (안쪽 흰 면: 가로 8.8~94.6% · 세로 23.3~91.6%)
    카드 안의 크기 · 위치는 카드 폭 기준(cqw · 100cqw = 카드 폭)이라 카드 폭(.ar-slide width)만 바꾸면 전부 같이 줄어요 */
 .ar-card{position:relative;z-index:1;aspect-ratio:820/429;background:var(--ar-frame) center/100% 100% no-repeat;container-type:inline-size}
-.ar-card-text{position:absolute;left:14.42cqw;top:15.21cqw;width:41.69cqw;z-index:1}
+.ar-card-text{position:absolute;left:14.42cqw;top:28.2cqw;transform:translateY(-50%);width:41.69cqw;z-index:1}   /* 프레임 안쪽 세로 가운데 — 세 카드 모두 같은 자리에서 시작 · 본문이 길어도 아래 장식에 닿지 않게 */
 .ar-card-kicker{font-family:var(--ok);font-weight:700;font-size:1.69cqw;line-height:1.2;color:#8C8490;letter-spacing:.02em}
-.ar-card-kicker.is-score{font-size:4.79cqw;line-height:1;letter-spacing:.04em}   /* 스트레스 지수 7/10 */
+.ar-card-kicker.is-score{font-size:4.79cqw;line-height:1;letter-spacing:.04em;white-space:nowrap}   /* 스트레스 지수 7/10 · 나의 키워드는? · 나의 스트레스 양상은? (세 카드 같은 크기 · 색 · 위치) */
 .ar-card-title{margin-top:.56cqw;font-family:var(--ok);font-weight:700;font-size:7.27cqw;line-height:.9;color:var(--ink);white-space:pre-line;letter-spacing:-.01em}
 .ar-card-body{margin-top:2.93cqw;max-width:38.31cqw;font-size:max(14px,1.41cqw);font-weight:600;line-height:1.4;color:var(--ink);white-space:pre-line;letter-spacing:-.01em;word-break:keep-all;text-wrap:pretty}
 .ar-card-art{position:absolute;left:56.9cqw;top:13.52cqw;width:33.8cqw;height:33.8cqw}
@@ -136,7 +136,7 @@ body[data-page="solution"]{overflow:hidden}
   .ar-slide-sign{left:3.4rem;bottom:calc(100% - 17.6rem);width:calc(var(--w,29.1rem) * .62)}
   /* 모바일: 세로로 긴 카드라 그림 대신 같은 색의 두꺼운 테두리로 프레임을 그려요 */
   .ar-card{aspect-ratio:auto;height:auto;display:flex;flex-direction:column-reverse;padding:2rem 2.4rem 3.6rem;border-radius:26px;background:#F8F7F2;border:12px solid var(--ar-frame-c);border-top-width:26px;box-shadow:inset 0 0 0 1.5px var(--ar-frame-d),0 0 0 1.5px var(--ar-frame-d)}
-  .ar-card-text{position:relative;left:auto;top:auto;width:auto}
+  .ar-card-text{position:relative;left:auto;top:auto;transform:none;width:auto}
   .ar-card-kicker{font-size:2rem}
   .ar-card-kicker.is-score{font-size:4.2rem}
   .ar-card-title{font-size:clamp(28px,8.4vw,44px);margin-top:1.4rem}
