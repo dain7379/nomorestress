@@ -47,7 +47,7 @@
       .game-start .game-start__go, .game-start .game-start__ghost { width: 100%; }
     }
   </style>
-  <link rel="stylesheet" href="../css/game-common.css?v=20261215c">   <!-- 게임 공통 디자인 (상단바 · 글꼴) -->
+  <link rel="stylesheet" href="../css/game-common.css?v=20261217w">   <!-- 게임 공통 디자인 (상단바 · 글꼴) -->
   <!-- ===== 코털 뽑기 전용 디자인 ===== -->
   <style>
     /* =============================================================
@@ -450,6 +450,8 @@
     }
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261217w">
+<script src="../js/game-unify.js?v=20261217w"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 </head>
 <body class="nh-on-title">
 
@@ -737,7 +739,7 @@
     </div>
   </main>
 
-  <script src="../js/game-common.js"></script>   <!-- 게임 공통 상단바 (다른 게임과 같은 모양) · 시작 선택창 · 로그인 연결 -->
+  <script src="../js/game-common.js?v=20261217w"></script>   <!-- 게임 공통 상단바 (다른 게임과 같은 모양) · 시작 선택창 · 로그인 연결 -->
   <!-- 이 파일만 따로 열어서 common.js 가 없을 때도 시작 선택창 버튼이 작동하게 (사이트에서는 common.js 가 처리해요) -->
   <script>
     if (!(document.getElementById('gameStart') || { dataset: {} }).dataset.bound) {   // game-common.js 가 이미 연결했으면 건너뛰어요
