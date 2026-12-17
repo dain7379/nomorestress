@@ -280,7 +280,7 @@ body.nmsm-on .hud{right:16px}
 .intro span{display:inline-block;word-break:keep-all}
 /* 세로 휴대폰 : 종이 카드 8개를 모두 같은 크기로 · BACK · RESET 은 왼쪽 아래 (시작하기 선) */
 @media (max-width:1000px) and (orientation:portrait){
-  .papers{grid-auto-rows:1fr;gap:8px!important}
+  .papers{grid-auto-rows:1fr;gap:12px!important}
   .pcard{padding:8px 6px 10px!important;gap:8px!important;justify-content:flex-start;min-width:0}
   .pcard .thumb,.pcard .up-ph{width:100%!important;aspect-ratio:1/1.414!important;flex:none}
   .pcard .up-ph b{display:none}
@@ -289,6 +289,14 @@ body.nmsm-on .hud{right:16px}
   .pcard small{font-size:11px;margin-top:-4px}
   .intro{word-break:keep-all}
   .intro span{display:block}
+  /* 카드가 START 에 가리지 않게 한 화면에 : 제목 줄을 줄이고 카드 그림 비율을 낮춰요 */
+  #pick{justify-content:flex-start!important;padding-top:60px!important}
+  #pick .start-logo,#pick h1,#pick h2{font-size:44px!important;margin:0!important;line-height:1.05!important}
+  #pick .start-tag{margin-top:10px!important}
+  #pick .intro{margin-top:10px!important;font-size:13px!important;line-height:1.5!important}
+  .papers{margin-top:14px!important}
+  .pcard .thumb,.pcard .up-ph{aspect-ratio:1/1!important}
+  .pcard{padding:6px 6px 8px!important;gap:6px!important}
   .hud .l{position:fixed!important;left:12px;bottom:var(--gx-bottom-line,30px);top:auto!important;z-index:30;display:flex;flex-wrap:nowrap;gap:8px;grid-column:auto!important}
 }
 </style>
@@ -314,8 +322,8 @@ header.snav .snav-login:hover{background:#BDF162}
 }
 </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218y">
-<script src="../js/game-unify.js?v=20261218y"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218zm">
+<script src="../js/game-unify.js?v=20261218zl"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">

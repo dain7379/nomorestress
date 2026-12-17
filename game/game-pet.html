@@ -382,7 +382,7 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
 .game-pet .nms-sec-b .pt__panel-head{display:none}
 .game-pet .nms-sec-b .pt__panel,.game-pet .nms-sec-b .pt__panel[hidden]{display:block;width:100%;max-height:none;overflow:visible;padding:0;border:0;border-radius:0;background:none;animation:none}
   </style>
-  <link rel="stylesheet" href="../css/nms-ui.css?v=20261217s">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
+  <link rel="stylesheet" href="../css/nms-ui.css?v=20261214a">   <!-- 오른쪽 아래 MENU (감각 게임 공통) -->
   <!-- ===== 캠 창 위치 · 접기 버튼 디자인 (SENSORY 게임 공통 규칙 · 종이접기와 같은 자리) ===== -->
   <style>
 .game-pet .nms-camdock {
@@ -472,8 +472,8 @@ body:has(.game-pet) .side-nav.is-open { transform: none; }
 .game-pet .pt__info p { margin: 8px 0 0; line-height: 1.55; word-break: keep-all; }
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218y">
-<script src="../js/game-unify.js?v=20261218z"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218zm">
+<script src="../js/game-unify.js?v=20261218zl"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -3009,9 +3009,9 @@ setupCam();
   </script>
   <!-- 오른쪽 아래 MENU: 위쪽 버튼과 커스터마이징을 MENU 안으로 모아요 (js/nms-ui.js)
        시작하면 MENU 가 열려 있고, 게임 화면을 눌러도 MENU 가 닫히지 않아요 (커스터마이징을 보면서 놀 수 있게) -->
-  <script src="../js/nms-ui.js?v=20261217s"></script>
+  <script src="../js/nms-ui.js?v=20261214a"></script>
   <script>
-  NMSUI.init({"current": "pet", "host": ".game-pet", "sections": [{"label": "CUSTOMIZE", "move": ["#ptPanel"]}], "titles": ["#gameStart"], "startOpen": true, "show": ["#ptPanel"], "closeOnOutside": false, "sheet": true, "lift": ["#ptGl", "#ptFx"]});
+  NMSUI.init({"current": "pet", "host": ".game-pet", "sections": (matchMedia("(max-width:1000px) and (orientation:portrait)").matches ? [{"label": "TOOLS", "move": [".pt__tools"]}] : []).concat([{"label": "CUSTOMIZE", "move": ["#ptPanel"]}]), "titles": ["#gameStart"], "startOpen": true, "show": ["#ptPanel"], "closeOnOutside": false});
   </script>
   <!-- ===== 캠 창 접기 · 펼치기 (캠 창 맨 위에 '접기' 버튼을 붙여요) ===== -->
   <script>

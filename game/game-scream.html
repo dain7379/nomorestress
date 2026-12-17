@@ -344,6 +344,12 @@ body.nmsm-on .stage.on-title .mic-btn{bottom:calc(var(--nmsm-tab-h) + 14px)}
 .nms-sec-b .fxsel{height:36px}.nms-sec-b .fxsel button{height:34px;padding:0 14px}
 .nms-sec-b [data-sound]{height:36px;padding:0 14px}
 </style>
+<style>
+/* 마이크 확인 카드 버튼 : [타이틀로][마이크 없이 하기] 반반 한 줄 · 아래 [마이크 허용하기] 꽉 차게 */
+#micBox .btns{display:grid!important;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+#micBox .btns button{width:100%!important;min-width:0!important;margin:0!important;height:52px;padding:0 8px!important;white-space:nowrap;justify-content:center}
+#micBox .btns #micAllow{grid-column:1 / -1}
+</style>
 <style id="site-nav-css">
 /* ===== 상단바: 메인 페이지(index.html) 상단바와 같은 모양 =====
    높이는 이 게임이 원래 쓰던 값 그대로라서, 아래 게임 화면 배치는 바뀌지 않아요.
@@ -366,8 +372,8 @@ header.snav .snav-login:hover{background:#BDF162}
 }
 </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218y">
-<script src="../js/game-unify.js?v=20261218y"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218zm">
+<script src="../js/game-unify.js?v=20261218zl"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
