@@ -3,6 +3,7 @@
    -------------------------------------------------------------
    목차
    1. 공통 MENU (오른쪽 아래 MENU 탭 · 위로 펼쳐지는 설정 패널)
+   2. 휴대폰 시트 (손잡이로 높이 조절 · 장면 올리기 — 슬라임 · 슬랑이 · 뾱뾱이 · 팝잇 · 동물 쓰다듬기)
    ※ 물건 부수기 등 SMASH 게임에 들어 있는 MENU 와 같은 디자인이에요.
    ※ 게임마다 다른 조정은 css/game-이름.css 맨 아래 'MENU' 구역에 있어요.
    ============================================================= */
@@ -93,4 +94,19 @@
   .nms-cz{width:150px}
   .nms-cz-btn{padding:0 12px;font-size:12px}
 }
-@media (prefers-reduced-motion:reduce){.nms-cz,.nms-cz-panel,.nms-cz-in,.nms-cz-btn .chev{transition:none!important}}
+
+/* ---------- 2. 휴대폰 시트 (세로 휴대폰 · NMSUI.init 의 sheet: true 인 게임만) ----------
+   MENU 안쪽 높이를 --nmsm-sheet-h 로 정해요 (js/nms-ui.js '휴대폰 시트' 구역이 끌기 · 스냅으로 바꿔요).
+   맨 위 손잡이(.nms-grip)를 끌어 높이를 바꾸고, 열려 있는 동안 장면(.nms-lift)을 위로 올려요. */
+.nms-grip{display:none}
+.nms-gui.nms-sheet .nms-cz-in{max-height:var(--nmsm-sheet-h,50vh);transition:opacity .25s ease,max-height .3s cubic-bezier(.2,.8,.2,1)}   /* 최대 높이만 정해요 → 닫힐 때 접히는 움직임 그대로 */
+.nms-gui.nms-sheet .nms-grip{flex:none;display:grid;place-items:center;width:100%;height:26px;margin:0 0 -8px;padding:0;border:0;background:transparent;
+  cursor:grab;touch-action:none;-webkit-tap-highlight-color:transparent}
+.nms-gui.nms-sheet .nms-grip[hidden]{display:none}
+.nms-gui.nms-sheet .nms-grip i{display:block;width:40px;height:5px;border-radius:99px;background:var(--nmsm-lav);transition:width .2s,background .2s}
+.nms-gui.nms-sheet .nms-grip:active i,.nms-gui.nms-sheet-drag .nms-grip i{width:52px;background:var(--nmsm-ink)}
+.nms-gui.nms-sheet-drag .nms-cz-in{transition:none}
+.nms-gui.nms-sheet-drag .nms-grip{cursor:grabbing}
+.nms-lift{transition:translate .35s cubic-bezier(.2,.8,.2,1)}
+body:has(.nms-sheet-drag) .nms-lift{transition:none}
+@media (prefers-reduced-motion:reduce){.nms-lift,.nms-cz,.nms-cz-panel,.nms-cz-in,.nms-cz-btn .chev{transition:none!important}}
