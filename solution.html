@@ -13,7 +13,7 @@
 } }
 </script>
 <link rel="stylesheet" href="css/common.css?v=20261215c">
-<link rel="stylesheet" href="css/solution.css?v=20261216b">
+<link rel="stylesheet" href="css/solution.css?v=20261217a">
 <script src="js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
 </head>
 <body data-page="solution">
@@ -41,15 +41,18 @@
   <!-- 히어로 : 점수 단계별 캐릭터 + 말풍선 + 유형 -->
   <section class="ar-hero">
     <div class="ar-hero-char ar-reveal" id="arHeroChar">
+      <div class="ar-bubble" id="arBubble"><span id="arBubbleText"></span></div>   <!-- 말풍선 그림: css/solution.css 의 --ar-bubble (유형별) -->
       <div class="ar-hero-fig">
         <img id="arHeroImg" alt="">
-        <div class="ar-bubble" id="arBubble"><svg class="ar-bubble-shape" viewBox="0 0 240 200" preserveAspectRatio="none" aria-hidden="true"><path d="M170.0 159.9A114 80 0 1 1 202.0 143.6L214 190Z"/></svg><span id="arBubbleText"></span></div>
       </div>
     </div>
-    <div class="ar-hero-text">
-      <p class="ar-who ar-reveal" data-delay="120"><span id="arName">회원</span>님은</p>
-      <p class="ar-type-line ar-reveal" data-delay="220"><strong class="ar-type" id="arType">분노표출형</strong><span class="ar-ip">입니다</span></p>
-      <p class="ar-type-desc ar-reveal" id="arTypeDesc" data-delay="320"></p>
+    <!-- 칠판 (assets/images/solution/board.webp) 위에 유형 · 설명 -->
+    <div class="ar-board ar-reveal" data-delay="60">
+      <div class="ar-hero-text">
+        <p class="ar-who ar-reveal" data-delay="160"><span id="arName">회원</span>님은</p>
+        <p class="ar-type-line ar-reveal" data-delay="260"><strong class="ar-type" id="arType">분노표출형</strong><span class="ar-ip">입니다</span></p>
+        <p class="ar-type-desc ar-reveal" id="arTypeDesc" data-delay="360"></p>
+      </div>
     </div>
   </section>
 
@@ -57,10 +60,11 @@
   <section class="ar-details ar-reveal" aria-roledescription="carousel" aria-label="상세 분석">
     <div class="ar-track" id="arTrack">
       <article class="ar-slide" data-key="level" aria-label="1 / 3">
-        <h3 class="ar-slide-label"><b>01</b>STRESS LEVEL</h3>
+        <h3 class="ar-slide-label sr-only">01 STRESS LEVEL</h3>
+        <img class="ar-slide-sign" data-n="1" alt="" aria-hidden="true">   <!-- 번호 팻말을 든 캐릭터 (유형별) -->
         <div class="ar-card">
           <div class="ar-card-text">
-            <p class="ar-card-kicker" id="arLevelScore">7/10</p>
+            <p class="ar-card-kicker is-score" id="arLevelScore">7/10</p>
             <h4 class="ar-card-title"></h4>
             <p class="ar-card-body"></p>
           </div>
@@ -71,7 +75,8 @@
         </div>
       </article>
       <article class="ar-slide" data-key="emotion" aria-label="2 / 3">
-        <h3 class="ar-slide-label"><b>02</b>EMOTIONAL RESPONSE</h3>
+        <h3 class="ar-slide-label sr-only">02 EMOTIONAL RESPONSE</h3>
+        <img class="ar-slide-sign" data-n="2" alt="" aria-hidden="true">   <!-- 번호 팻말을 든 캐릭터 (유형별) -->
         <div class="ar-card">
           <div class="ar-card-text">
             <p class="ar-card-kicker">나의 키워드?</p>
@@ -82,7 +87,8 @@
         </div>
       </article>
       <article class="ar-slide" data-key="behavior" aria-label="3 / 3">
-        <h3 class="ar-slide-label"><b>03</b>BEHAVIOR PATTERN</h3>
+        <h3 class="ar-slide-label sr-only">03 BEHAVIOR PATTERN</h3>
+        <img class="ar-slide-sign" data-n="3" alt="" aria-hidden="true">   <!-- 번호 팻말을 든 캐릭터 (유형별) -->
         <div class="ar-card">
           <div class="ar-card-text">
             <p class="ar-card-kicker">나의 스트레스 양상?</p>
@@ -122,13 +128,13 @@
   <footer class="foot">© 2026 선플달기위원회. All rights reserved.<br>무단 배포 및 재가공을 금지합니다.</footer>
 </section>
 
-<script src="js/data.js?v=20261215d"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
+<script src="js/data.js?v=20261217a"></script>                <!-- 데이터: 기록 · 유형 · 문구 · 에셋 경로 -->
 <script src="js/games-data.js?v=20261214h"></script>
 <script src="js/nms-stress.js?v=20261215b"></script>          <!-- 게임 기록 읽기 (게이지는 안 그려요) -->
 <script src="js/nms-chart-bridge.js?v=20261215b"></script>    <!-- 게임 기록 → CHART 기록 -->
 <script src="js/site.js?v=20261215b"></script>                <!-- 공통 도우미 · 설문 결과 저장 -->
 <script src="js/snap.js?v=20261214k"></script>                <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->
-<script src="js/solution.js?v=20261216b"></script>             <!-- 결과 화면 -->
+<script src="js/solution.js?v=20261217a"></script>             <!-- 결과 화면 -->
 <script type="module" src="js/characters3d.js?v=20261214h"></script>   <!-- 3D 캐릭터 -->
 <script src="js/auth.js?v=20261215b"></script>                <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
