@@ -7,7 +7,7 @@
 <!-- 하루 스트레스 게이지 · 게임 이동 메뉴 (모든 게임 공통, 게임 스크립트보다 먼저) -->
 <link rel="stylesheet" href="../css/nms-stress.css?v=20261217za">
 <script src="../js/games-data.js?v=20261213a"></script>
-<script src="../js/nms-stress.js?v=20261217za"></script>
+<script src="../js/nms-stress.js?v=20261218b"></script>
 <link rel="stylesheet" href="../css/game-common.css?v=20261217za">   <!-- 게임 공통 디자인 (글꼴 · 헤더) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <style>
@@ -156,10 +156,21 @@ canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block}
 .stats b{display:block;font-family:var(--sans);font-weight:700;font-size:20px;margin-top:3px}
 .stats span{font:700 12px var(--sans);color:#666}
 .endp .btn{font-size:16px;padding:10px 22px}
+/* 휴대폰 세로 : 플레이어는 강아지 게임 MENU 처럼 오른쪽 아래 작은 막대로 접어 두고, 누르면 펼쳐요 */
+.hud-fold{display:none}
+@media (max-width:1000px) and (orientation:portrait){
+  #hud{right:12px;bottom:10px;width:min(330px,calc(100% - 24px));transition:width .25s}
+  #hud .np{position:relative}
+  .hud-fold{display:grid;place-items:center;position:absolute;right:-4px;top:50%;width:30px;height:30px;margin-top:-15px;border:1px solid var(--ink);border-radius:50%;background:#fff;cursor:pointer}
+  .hud-fold svg{width:12px;height:8px;transform:rotate(180deg);transition:transform .2s}
+  #hud.folded{width:160px;padding:10px 14px;cursor:pointer}
+  #hud.folded > :not(.np){display:none!important}
+  #hud.folded .hud-fold svg{transform:none}
+}
 </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218b">
-<script src="../js/game-unify.js?v=20261218b"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218i">
+<script src="../js/game-unify.js?v=20261218i"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -188,7 +199,7 @@ canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block}
   </div>
 
   <section id="hud" class="panel">
-    <div class="np"><i></i>NOW PLAYING</div>
+    <div class="np"><i></i>NOW PLAYING<button type="button" class="hud-fold" id="hudFold" aria-label="플레이어 접기" aria-expanded="true"><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1 6.5l5-5 5 5" fill="none" stroke="#121212" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
     <button class="track" id="trackBtn"><span class="tname" id="tname">CRYING NUT — 말 달리자</span><span class="caret"><svg viewBox="0 0 10 10"><path d="M1 3.5l4 4 4-4" fill="none" stroke="#121212" stroke-width="1.8"/></svg></span></button>
     <div id="tlist" hidden></div>
     <div class="bar" id="prog"><div></div></div>
@@ -206,6 +217,16 @@ canvas.layer{position:absolute;inset:0;width:100%;height:100%;display:block}
     <div id="lvl"><span>LV.1</span>CHILL</div>
   </section>
 
+  <script>
+  (function () {
+    var hud = document.getElementById('hud'), b = document.getElementById('hudFold');
+    var mq = matchMedia('(max-width:1000px) and (orientation:portrait)');
+    var set = function (f) { hud.classList.toggle('folded', f); b.setAttribute('aria-expanded', f ? 'false' : 'true'); b.setAttribute('aria-label', f ? '플레이어 펼치기' : '플레이어 접기'); };
+    if (mq.matches) set(true);   // 휴대폰은 접힌 채로 시작
+    b.addEventListener('click', function (e) { e.stopPropagation(); set(!hud.classList.contains('folded')); });
+    hud.addEventListener('click', function (e) { if (hud.classList.contains('folded')) { e.stopPropagation(); set(false); } }, true);
+  })();
+  </script>
   <div id="legend"><span>ROCK LEGEND</span></div>
   <div id="toasts"></div>
 
