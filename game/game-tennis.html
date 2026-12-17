@@ -7,7 +7,7 @@
 <!-- 하루 스트레스 게이지 · 게임 이동 메뉴 (모든 게임 공통, 게임 스크립트보다 먼저) -->
 <link rel="stylesheet" href="../css/nms-stress.css?v=20261217za">
 <script src="../js/games-data.js?v=20261213a"></script>
-<script src="../js/nms-stress.js?v=20261218b"></script>
+<script src="../js/nms-stress.js?v=20261218c"></script>
   <link rel="stylesheet" href="../css/game-common.css?v=20261217za">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
   <!-- ===== 이 게임 전용 디자인 (예전 css/game-tennis.css) ===== -->
   <style>
@@ -92,8 +92,8 @@ body:has(.game-tennis) .side-nav.is-open { transform: none; }
 }
 </script>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218o">
-<script src="../js/game-unify.js?v=20261218o"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218v">
+<script src="../js/game-unify.js?v=20261218v"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -700,7 +700,7 @@ const RC = PORTRAIT_ROOM ? {
   HM: { a: 925.2, b: 371.2, c: 470, e: 404.8, f: 1264, g: 0.7897 },
   poly: [[246, 750], [694, 750], [1176, 1264], [1176, 1315], [-236, 1315], [-236, 1264]],
   net: { x: 18, y: 822, w: 905, h: 112 }, tb: { x: 0, y: 745, w: 941, h: 575 },
-  netZ: 1.04, netH: 0.167, netHalf: 0.85, minK: 941, scFont: 40,
+  netZ: 1.04, netH: 0.167, netHalf: 0.85, minK: 941, zoomW: 800, focusY: 1010, scFont: 40,
   sc: { top: '33.03%', height: '3.17%', width: '5.63%', p: '68.54%', o: '77.68%' }
 } : {
   src: ROOM_SRC, w: 1672, h: 941,
@@ -747,9 +747,11 @@ function unprojX(sx, z) { const d = HM.g * z + 1, u = (sx - ROOM.x) / ROOM.k; re
 function layoutRoom() {
   // 이미지를 화면에 꽉 채우되(cover) 좁은 화면에서도 탁구대 양 끝이 보이도록 제한
   let k = Math.max(W / ROOM.w, H / ROOM.h);
-  k = Math.min(k, W / RC.minK);
+  if (RC.zoomW) k = Math.max(k, W / RC.zoomW);           // 세로: 화면을 빈틈없이 채우고 탁구대를 크게 (양옆만 살짝 잘려요)
+  else k = Math.min(k, W / RC.minK);
   ROOM.k = k; const dw = ROOM.w * k, dh = ROOM.h * k;
   ROOM.x = (W - dw) / 2; ROOM.y = dh >= H ? (H - dh) / 2 : H - dh;
+  if (RC.focusY && dh > H) ROOM.y = Math.max(H - dh, Math.min(0, H * 0.52 - RC.focusY * k));   // 탁구대가 화면 가운데 오게
   Object.assign(roomEl.style, { left: ROOM.x + 'px', top: ROOM.y + 'px', width: dw + 'px', height: dh + 'px' });
   for (const el of [scP, scO]) {
     el.style.fontSize = RC.scFont * k + 'px';
