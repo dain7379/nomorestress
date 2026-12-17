@@ -129,6 +129,8 @@
     'html .nav .gnb{position:absolute;left:0;right:0;top:calc(100% + 1px);height:36px;margin:0;padding:0 6px;display:flex;justify-content:space-around;align-items:center;gap:0;' +
       'background:var(--bg,var(--cream,#F3F0E8));box-shadow:0 8px 16px rgba(57,51,68,.08);' +
       'visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .22s,transform .22s,visibility 0s .22s;pointer-events:none}' +
+    'html .nav{height:8rem}' +
+    'html.nav-open{--nav-h:calc(8rem + 37px)}' +   /* 메뉴 줄이 열리면 그만큼 본문을 아래로 밀어서 글씨를 안 가려요 */
     'html.nav-open .nav .gnb{visibility:visible;opacity:1;transform:none;transition:opacity .22s,transform .22s;pointer-events:auto}' +
     'html .nav .gnb a{height:36px;padding:0 6px;border-radius:0;background:none!important;font-family:var(--ok);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:#8B8693!important}' +
     'html .nav .gnb a[aria-current="page"]{font-size:16px;color:var(--ink,#393344)!important}' +

@@ -431,9 +431,10 @@
   }
   /* 휴대폰 가로(높이가 낮은 화면): 처음 게임이 시작될 때 열려 있는 MENU 패널을 한 번 접어 둬요 (게임 화면이 보이게) */
   var SHORT = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : { matches: false };
+  var PHONE_P = window.matchMedia ? matchMedia('(orientation: portrait) and (max-width: 600px)') : { matches: false };   // 세로 휴대폰
   var menuFolded = false;
   function foldMenuOnce() {
-    if (menuFolded || !SHORT.matches || !html.classList.contains('gx-playing')) return;
+    if (menuFolded || !(SHORT.matches || PHONE_P.matches) || !html.classList.contains('gx-playing')) return;
     var gui = document.querySelector('.nms-gui[data-open="cz"]');
     if (!gui) return;
     var b = gui.querySelector('#nmsCzBtn, .nms-cz-btn');
@@ -497,6 +498,19 @@
      안드로이드 크롬처럼 화면 방향을 고정할 수 있는 브라우저에서는 [가로로 보기] 버튼도 보여 줘요.
      (아이폰 사파리는 웹페이지가 방향을 바꿀 수 없어서 돌려 달라는 안내만 보여요)
      홈 · 분석 · 솔루션 · 차트 페이지는 이 파일을 쓰지 않으니 그대로 세로예요. */
+  /* 세로 휴대폰 : 게임 페이지 상단바도 메인과 같은 [☰  SUNPLEWE  👤] — ☰ 누르면 아래로 메뉴 한 줄 */
+  function buildBurger() {
+    var top = document.querySelector('header.top, header.snav'), nav = top && top.querySelector('.top__nav, .snav-gnb');
+    if (!top || !nav || top.querySelector('.gx-burger')) { if (!top) setTimeout(buildBurger, 300); return; }
+    var b = el('button', 'gx-burger'); b.type = 'button';
+    b.setAttribute('aria-label', '메뉴 열기'); b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = '<i aria-hidden="true"></i>';
+    top.insertBefore(b, top.firstChild);
+    var set = function (on) { html.classList.toggle('gx-nav-open', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '메뉴 닫기' : '메뉴 열기'); };
+    b.addEventListener('click', function (e) { e.stopPropagation(); set(!html.classList.contains('gx-nav-open')); });
+    document.addEventListener('pointerdown', function (e) { if (html.classList.contains('gx-nav-open') && !top.contains(e.target)) set(false); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  }
   function buildRotate() {
     var o = el('div', 'gx-rotate');
     o.setAttribute('role', 'dialog');
@@ -537,7 +551,8 @@
       if (ID === 'rock') setupRock(); else setupGameStart();
     }
     buildCam();
-    buildRotate();
+    buildBurger();
+    // buildRotate();   // 2026-12-18: 모바일 게임도 세로로 (가로 안내 끔)
     tick();
     setInterval(tick, 300);
   }
