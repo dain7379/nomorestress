@@ -7,7 +7,7 @@
 <!-- 하루 스트레스 게이지 · 게임 이동 메뉴 (모든 게임 공통, 게임 스크립트보다 먼저) -->
 <link rel="stylesheet" href="../css/nms-stress.css?v=20261217za">
 <script src="../js/games-data.js?v=20261213a"></script>
-<script src="../js/nms-stress.js?v=20261217za"></script>
+<script src="../js/nms-stress.js?v=20261218b"></script>
   <link rel="stylesheet" href="../css/game-common.css?v=20261217za">   <!-- 게임 공통 디자인 (글꼴 · 헤더 · 시작 선택창) -->
   <!-- ===== 이 게임 전용 디자인 (예전 css/game-clean.css) ===== -->
   <style>
@@ -93,8 +93,8 @@ body:has(.game-clean) .side-nav.is-open{transform:none}
 }
   </style>
 <script src="../js/nav-slide.js?v=20261215d"></script>   <!-- 메뉴 도형 슬라이드 -->
-<link rel="stylesheet" href="../css/game-unify.css?v=20261218b">
-<script src="../js/game-unify.js?v=20261218b"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
+<link rel="stylesheet" href="../css/game-unify.css?v=20261218i">
+<script src="../js/game-unify.js?v=20261218i"></script>   <!-- 시작 화면 통일 (games-data.js 다음) -->
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="apple-touch-icon" href="../assets/images/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -251,6 +251,19 @@ function layout() {
   const half = (iw - mw) / 2;
   G.sashes = [{ x: ix, y: iy, w: half, h: ih }, { x: ix + half + mw, y: iy, w: half, h: ih }];
   G.panes = G.sashes.map(s => ({ x: s.x + sash, y: s.y + sash, w: s.w - sash * 2, h: s.h - sash * 2 }));
+  G.portImg = null;
+  if (H > W * 1.1) {   // 세로 화면(휴대폰): 창살 없는 한 장짜리 창문 그림을 진행 바 바로 아래에
+    const C = WIN_P.crop, gl = WIN_P.glass;
+    const pr = document.getElementById('cleanProg'), sr = stage.getBoundingClientRect();
+    const pb = pr && pr.getClientRects().length ? pr.getBoundingClientRect().bottom - sr.top : 56;
+    const t0 = Math.max(pb, 40) + 12, b0 = H - 80, k = Math.min((W - 16) / C.w, (b0 - t0) / C.h);
+    const dx = (W - C.w * k) / 2, dy = t0, M = (x, y) => ({ x: dx + (x - C.x) * k, y: dy + (y - C.y) * k });
+    const g0 = M(gl.x, gl.y), f0 = M(54, 120), f1 = M(969, 1328);
+    const pane = { x: g0.x, y: g0.y, w: gl.w * k, h: gl.h * k };
+    G.sashes = [pane]; G.panes = [pane];
+    G.win = { x: f0.x, y: f0.y, w: f1.x - f0.x, h: f1.y - f0.y }; G.sillY = f1.y;
+    G.portImg = { x: dx, y: dy, w: C.w * k, h: C.h * k };
+  }
 
   if (Math.abs(U - spriteU) > 0.04) makeSprites();
   drawWindow();
@@ -260,9 +273,18 @@ function layout() {
 /* ---------- CAM OFF 배경: 큰 유리창 (프레임 · 바깥 풍경 · 유리 반사 · 창틀) ---------- */
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function panesPath(c) { c.beginPath(); for (const p of G.panes) { const r = 4 * U; c.moveTo(p.x + r, p.y); c.arcTo(p.x + p.w, p.y, p.x + p.w, p.y + p.h, r); c.arcTo(p.x + p.w, p.y + p.h, p.x, p.y + p.h, r); c.arcTo(p.x, p.y + p.h, p.x, p.y, r); c.arcTo(p.x, p.y, p.x + p.w, p.y, r); c.closePath(); } }
+// 세로 화면용 창문 그림 (창살 없음) — 그림 안 유리 · 창 영역 (px)
+const WIN_P = { img: new Image(), crop: { x: 28, y: 116, w: 968, h: 1296 }, glass: { x: 111, y: 179, w: 802, h: 1124 } };
+WIN_P.img.src = '../assets/images/clean-window-portrait.webp';
+WIN_P.img.onload = () => { if (W && G.portImg) drawWindow(); };
 function drawWindow() {
   const c = bg, w = G.win;
   c.clearRect(0, 0, W, H);
+  if (G.portImg && WIN_P.img.complete && WIN_P.img.naturalWidth) {
+    const g0 = c.createLinearGradient(0, 0, 0, H); g0.addColorStop(0, '#F3EFE9'); g0.addColorStop(1, '#F3EFE9'); c.fillStyle = g0; c.fillRect(0, 0, W, H);
+    const C = WIN_P.crop, P = G.portImg; c.drawImage(WIN_P.img, C.x, C.y, C.w, C.h, P.x, P.y, P.w, P.h);
+    return;
+  }
   // 벽
   let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#F4F2EB'); g.addColorStop(1, '#EAE7DD'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   // 창 전체 그림자 (벽에)
@@ -281,7 +303,7 @@ function drawWindow() {
   }
   // 바깥 풍경 (두 유리창에 이어지는 하나의 풍경)
   c.save(); panesPath(c); c.clip();
-  const L = { x: G.panes[0].x, y: G.panes[0].y, w: G.panes[1].x + G.panes[1].w - G.panes[0].x, h: G.panes[0].h };
+  const pL = G.panes[G.panes.length - 1], L = { x: G.panes[0].x, y: G.panes[0].y, w: pL.x + pL.w - G.panes[0].x, h: G.panes[0].h };
   drawLandscape(c, L);
   // 유리: 살짝 푸른 반사 + 대각선 반사 띠
   g = c.createLinearGradient(L.x, L.y, L.x + L.w, L.y + L.h); g.addColorStop(0, 'rgba(255,255,255,.16)'); g.addColorStop(0.45, 'rgba(255,255,255,.02)'); g.addColorStop(1, 'rgba(200,225,255,.10)');
