@@ -385,3 +385,75 @@ html #nmsAnalysis {
   /* 종이 찢기 : 제목이 '게임 목록' · 게이지와 겹치지 않게 한 줄 아래로 */
   html[data-gx="paper"] h1.brand { margin-top: 56px !important; }
 }
+
+/* =========================================================
+   모바일은 캠 없이 : CAM 버튼 · 캠 안내 · 게임별 캠/모드 표시 모두 숨김, START 는 한 줄 꽉
+   ========================================================= */
+html.gx-nocam .gx-cam,
+html.gx-nocam .gx-privacy,
+html.gx-nocam #camToggle, html.gx-nocam #camBtn, html.gx-nocam #btnCam, html.gx-nocam #btnWebcam,
+html.gx-nocam #modeBtn, html.gx-nocam .modeBtn, html.gx-nocam .cam-dock, html.gx-nocam .cam-top, html.gx-nocam .cam-panel,
+html.gx-nocam #orCamOn, html.gx-nocam #orCamOff, html.gx-nocam #startCam, html.gx-nocam .tea-camstate,
+html.gx-nocam [data-mode="webcam"], html.gx-nocam [data-mode="cam"], html.gx-nocam [data-tcam="webcam"],
+html.gx-nocam .game-shop #cam, html.gx-nocam #selMode, html.gx-nocam #camNormal { display: none !important; }
+html.gx-nocam .gx-play { grid-template-columns: 1fr !important; }
+html.gx-nocam .gx-play .gx-start { grid-column: 1 / -1 !important; width: 100% !important; }
+
+/* 세로 휴대폰 : 아래쪽 정리 — 오른쪽 아래 MENU · 왼쪽 아래 분석 차트 아이콘 · 게임 도구는 그 위 줄 */
+@media (max-width: 1000px) and (orientation: portrait) {
+  html #nmsAnalysis { right: auto !important; transform: none !important; }   /* 자리는 nms-stress.js placeAnalysis (왼쪽 위, 겹치면 아래로) */
+  html[data-gx="pet"] .game-pet .pt__tools { bottom: 60px; gap: 6px; }
+  html[data-gx="pet"] .game-pet .pt__tools .pt__btn, html[data-gx="pet"] .game-pet .pt__tools .pt__seg button { font-size: 13px; }
+}
+@media (max-width: 1000px) and (orientation: portrait) {
+  /* 시작 화면에서는 분석 차트 아이콘을 숨겨요 (START 와 안 겹치게) — 플레이 중에만 왼쪽 아래 */
+  html:not(.gx-playing) #nmsAnalysis { display: none !important; }
+}
+
+/* =========================================================
+   연두 메뉴 버튼 (모든 게임 · 왼쪽 위) : [게임 목록 · 나의 분석 차트]
+   예전 '← 게임 목록' 버튼과 '나의 분석 차트 보러가기' 버튼은 이 안으로 들어갔어요
+   ========================================================= */
+html .gx-back, html #nmsAnalysis { display: none !important; }
+.gx-menu { position: fixed; z-index: 2147482100; left: 20px; top: 90px; display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 16px 0 13px; border: 1.5px solid var(--gx-ink); border-radius: 12px; background: var(--gx-lime); color: var(--gx-ink);
+  font-family: var(--gx-title, 'OkDanDan'), sans-serif; font-size: 15px; letter-spacing: .06em; cursor: pointer;
+  box-shadow: 0 4px 14px rgb(20 16 30 / .14); transition: transform .15s, background .15s, color .15s; -webkit-tap-highlight-color: transparent; }
+.gx-menu svg { width: 18px; height: 18px; fill: currentColor; }
+.gx-menu:active { transform: translateY(1px); }
+.gx-menu.is-open, .gx-menu:hover { background: var(--gx-ink); color: var(--gx-lime); }
+.gx-menu-pop { position: fixed; z-index: 2147482100; min-width: 220px; padding: 6px; border: 1.5px solid var(--gx-ink); border-radius: 14px; background: #fff;
+  box-shadow: 0 12px 30px rgb(20 16 30 / .18); display: grid; gap: 2px; font-family: var(--gx-body); }
+.gx-menu-pop[hidden] { display: none; }
+.gx-mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 9px; background: none;
+  color: var(--gx-ink); font: 600 15px/1 var(--gx-body); text-align: left; text-decoration: none; cursor: pointer; }
+.gx-mi[hidden] { display: none; }
+.gx-mi:hover, .gx-mi:focus-visible { background: #F2F0E8; outline: none; }
+.gx-mi svg { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 600px) {
+  .gx-menu { width: 44px; padding: 0; justify-content: center; }
+  .gx-menu span { display: none; }
+}
+
+/* 세로 휴대폰 : 장소 · 사운드 고르기 알약 (위쪽 글자 줄 대신) */
+.gx-tabpill { display: none; }
+@media (max-width: 1000px) and (orientation: portrait) {
+  html.gx-tabs-pill .top-tabs { visibility: hidden !important; pointer-events: none !important; }
+  html.gx-tabs-pill .gx-tabpill:not([hidden]) { display: grid; }
+  .gx-tabpill { position: fixed; z-index: 2147482050; left: 68px; right: 92px; height: 44px; grid-template-columns: 34px 1fr 34px; align-items: center;
+    border: 1.5px solid var(--gx-ink); border-radius: 999px; background: rgb(255 255 255 / .92); color: var(--gx-ink); box-shadow: 0 4px 14px rgb(20 16 30 / .14); }
+  .gx-tabpill button { height: 100%; border: 0; background: none; font: 700 22px/1 var(--gx-body); color: var(--gx-ink); cursor: pointer; }
+  .gx-tabpill .gx-tp-name { text-align: center; font: 700 15px/1 var(--gx-body); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .gx-tp-dots { position: absolute; left: 50%; bottom: -12px; transform: translateX(-50%); display: flex; gap: 5px; }
+  .gx-tp-dots span { width: 5px; height: 5px; border-radius: 50%; background: rgb(255 255 255 / .55); box-shadow: 0 0 0 1px rgb(57 51 68 / .35); }
+  .gx-tp-dots span.on { background: var(--gx-lime); box-shadow: 0 0 0 1px var(--gx-ink); }
+}
+@media (max-width: 1000px) and (orientation: portrait) {
+  /* 청소하기 : [메뉴] [진행 바] [게이지] 한 줄 */
+  html[data-gx="clean"] #cleanProg { left: 68px !important; right: 92px !important; width: auto !important; transform: none !important; }
+}
+/* 모바일 : 스트레스 게이지 아래 화살표(게임 목록 펼치기) 없앰 */
+@media (pointer: coarse) and (max-width: 1024px) {
+  .nms-hud .nms-tri, .nms-hud .nms-drop__toggle svg { display: none !important; }
+  .nms-hud .nms-drop__toggle { pointer-events: none; cursor: default; }
+}

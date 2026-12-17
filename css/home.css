@@ -115,3 +115,12 @@ body[data-page="home"]{overflow:hidden}
   .t-mark{left:6cqw;width:88cqw;top:12cqh}
   .start{left:50%;width:46cqw;translate:-50% 0;top:calc(12cqh + 88cqw * 731 / 1254 + 5cqh)}
 }
+
+/* 휴대폰 홈 : 메인 메뉴 없이 화면 전체, START 아래 로그인 */
+html.home-phone header.nav{display:none}
+html.home-phone .home{top:0}
+html.home-phone .home-login{position:absolute;left:50%;translate:-50% 0;top:calc(12cqh + 88cqw * 731 / 1254 + 5cqh + 46cqw * 104 / 299 + 18px);
+  display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:1.5px solid var(--ink);border-radius:999px;background:rgba(255,255,255,.88);
+  font-family:var(--pre);font-size:14px;font-weight:600;color:var(--ink);text-decoration:none;letter-spacing:.04em;opacity:0;transition:opacity .4s}
+html.home-phone .home-login svg{width:18px;height:18px}
+html.home-phone .title.show .home-login,html.home-phone .title.go .home-login{opacity:1}
