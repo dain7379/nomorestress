@@ -437,8 +437,6 @@
   var SHORT = window.matchMedia ? matchMedia('(orientation: landscape) and (max-height: 500px)') : { matches: false };
   var PHONE_P = window.matchMedia ? matchMedia('(orientation: portrait) and (max-width: 600px)') : { matches: false };   // 세로 휴대폰
   var menuFolded = false;
-  // 사람이 직접 MENU 를 눌렀으면 그 뒤로는 자동으로 접지 않아요 (처음 연 MENU 가 저절로 닫히던 문제)
-  document.addEventListener('click', function (e) { if (e.isTrusted && e.target.closest && e.target.closest('#nmsCzBtn, .nms-cz-btn')) menuFolded = true; }, true);
   function foldMenuOnce() {
     if (menuFolded || !(SHORT.matches || PHONE_P.matches) || !html.classList.contains('gx-playing')) return;
     var gui = document.querySelector('.nms-gui[data-open="cz"]');
@@ -488,6 +486,7 @@
   }
 
   function tick() {
+    try { dockPlay(); } catch (e) {}
     try { syncTabs(); placeMenu(); rowAlign(); } catch (e) {}
     if (NOCAM) lvPopSetup();
     // 아래 MENU 에 소리 켜기/끄기 말고는 바꿀 게 없으면 MENU 자체를 숨겨요
@@ -551,7 +550,7 @@
   var TT = { pill: null, sx: 0, sy: 0, on: false };
   function tabsNow() {
     var nav = document.querySelector('.top-tabs');
-    if (!nav || !PHONE_P.matches) return null;
+    if (!nav) return null;   // 웹 · 모바일 모두 알약으로
     var bs = [].slice.call(nav.querySelectorAll('button'));
     if (!bs.length) return null;
     // 알약을 켜면서 우리가 숨긴 것까지 '안 보임'으로 읽으면 켜고 끄기를 반복해 깜빡여요 → 잠깐 우리 숨김을 빼고 원래 상태를 읽어요 (그리기 전이라 화면엔 안 보여요)
@@ -585,7 +584,7 @@
     var hdr = document.querySelector('body > header.top, body > header.snav');
     var top = (hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0) + 14;
     var mb = GM.btn && GM.btn.getClientRects().length ? GM.btn.getBoundingClientRect() : null;
-    if (mb && mb.top < innerHeight / 2 && mb.left < innerWidth / 2) top = mb.top + (mb.height - 44) / 2;   // 메뉴 버튼과 같은 줄 가운데
+    if (mb && mb.top < innerHeight / 2 && mb.left < innerWidth / 2) top = mb.top + (mb.height - (TT.pill.offsetHeight || 44)) / 2;   // 메뉴 버튼과 같은 줄 가운데
     top = Math.round(top);
     if (TT.pill.style.top !== top + 'px') TT.pill.style.top = top + 'px';
   }
@@ -612,6 +611,36 @@
   /* 게임 화면은 페이지 자체가 밀려 올라가지 않게 (상단 메뉴가 늘 보이도록) */
   addEventListener('scroll', function () { if (scrollY !== 0 || scrollX !== 0) scrollTo(0, 0); }, { passive: true });
 
+  /* 세로 휴대폰 : START 줄(.gx-play)을 화면 아래 '시작하기' 선에 고정 — 부모에 transform 이 있으면 fixed 가 안 먹어서 body 로 옮겨요.
+     원래 자리가 안 보이면(시작 화면이 닫히면) 같이 숨겨요 */
+  var DOCK = [];
+  function hiddenUp(el) {
+    for (var p = el; p && p !== document.body; p = p.parentElement) {
+      if (p.hidden) return true;
+      var cs = getComputedStyle(p);
+      if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) < .05) return true;
+    }
+    return false;
+  }
+  /* 원래 START 는 그 자리에 두고(게임 코드가 찾을 수 있게) 보이지만 않게 하고,
+     body 에 같은 모양의 대신 버튼을 두어 누르면 원래 버튼을 눌러요 */
+  function dockPlay() {
+    if (!PHONE_P.matches || !NOCAM) return;
+    [].forEach.call(document.querySelectorAll('.gx-play'), function (pl) {
+      if (pl._gxProxy) return;
+      var src = pl.querySelector('.gx-start'); if (!src) return;
+      var box = el('div', 'gx-dock'), b = el('button', 'gx-start');
+      b.type = 'button'; box.appendChild(b); document.body.appendChild(box);
+      b.addEventListener('click', function (e) { e.preventDefault(); var s2 = pl.querySelector('.gx-start'); if (s2 && !s2.disabled) s2.click(); });
+      pl._gxProxy = box; pl.classList.add('gx-play--src'); DOCK.push(pl);
+    });
+    DOCK.forEach(function (pl) {
+      var box = pl._gxProxy, b = box.firstChild, src = pl.querySelector('.gx-start');
+      var off = !document.contains(pl) || !src || hiddenUp(pl.parentElement);
+      if (box.hidden !== off) box.hidden = off;
+      if (src) { var t = src.textContent.trim(); if (b.textContent !== t) b.textContent = t; if (b.disabled !== !!src.disabled) b.disabled = !!src.disabled; }
+    });
+  }
   /* 메뉴 버튼 줄의 세로 가운데를 CSS 변수로 (청소 진행 바 등 위 가운데 요소를 같은 줄에) */
   function rowAlign() {
     if (!GM.btn || !GM.btn.getClientRects().length) return;
@@ -624,10 +653,10 @@
     var now = Date.now(); if (now - GM.t < 900 || !GM.pop.hidden || html.classList.contains('gx-nav-open')) return; GM.t = now;   // 햄버거 메뉴를 연 동안에는 자리 고정
     var hdr = document.querySelector('body > header.top, body > header.snav');
     var hb = hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0;
-    var b = GM.btn, bw = b.offsetWidth || 44, bh = b.offsetHeight || 44, M = innerWidth <= 600 ? 12 : 20, top = Math.max(hb, 0) + 14;
+    var b = GM.btn, bw = b.offsetWidth || 44, bh = b.offsetHeight || 44, M = innerWidth <= 600 ? 12 : 24, top = Math.max(hb, 0) + 14;
     var gz = document.getElementById('nmsGauge'), gb = gz && gz.getClientRects().length ? gz.getBoundingClientRect().bottom + 12 : top;
     // 자리는 왼쪽 위 고정. 겹칠 때만 모서리로: 왼쪽 아래 → 오른쪽 아래 → 오른쪽 위(게이지 아래)
-    var LINE = PHONE_P.matches ? 30 : 12;   // 세로 휴대폰: 아래 버튼은 게임 목록 '시작하기' 선(아래 30px)까지만
+    var LINE = PHONE_P.matches ? 30 : 24;   // 웹: 아래 줄은 24px (CAM · 상품 추가 · 아래 MENU 와 같은 선)   // 세로 휴대폰: 아래 버튼은 게임 목록 '시작하기' 선(아래 30px)까지만
     var spots = [{ k: 'tl', x: M, y: top }, { k: "bl", x: M, y: innerHeight - bh - LINE }, { k: "br", x: innerWidth - bw - M, y: innerHeight - bh - LINE }, { k: 'tr', x: innerWidth - bw - M, y: gb }];
     var busy = function (sp) {
       b.style.left = sp.x + 'px'; b.style.top = sp.y + 'px';
