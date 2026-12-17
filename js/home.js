@@ -191,6 +191,12 @@ $('#soundBtn').addEventListener('click', () => setSound($('#introVideo').muted))
    휴대폰 = 화면 폭 760px 이하이거나, 터치 화면이면서 짧은 쪽이 600px 이하 */
 const IS_PHONE = matchMedia('(max-width: 760px)').matches ||
   (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) <= 600);
+/* 휴대폰 홈: 위쪽 메인 메뉴는 숨기고, START 아래에 로그인만 (LOGIN 버튼을 그대로 옮겨서 auth.js 가 그대로 연결해요) */
+if (IS_PHONE) {
+  document.documentElement.classList.add('home-phone');
+  const lg = document.querySelector('header.nav .login'), ui = document.querySelector('.t-ui');
+  if (lg && ui) { lg.classList.add('home-login'); ui.appendChild(lg); }
+}
 function startIntro() {
   let seen = false; try { seen = INTRO_ONCE && sessionStorage.getItem(INTRO_SEEN_KEY) === '1'; } catch (e) {}
   if (seen || IS_PHONE) { $('#intro').style.transition = 'none'; finishIntro(); return; }

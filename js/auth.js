@@ -165,7 +165,7 @@
      나머지 게임 (game-common)  : #topLogin */
   var loginBtn = null;
   function findLoginButton() {
-    return document.querySelector('header.nav .login, header.snav .snav-login, #topLogin');
+    return document.querySelector('header.nav .login, .home-login, header.snav .snav-login, #topLogin');
   }
   // 버튼 안의 글자만 바꿔요 (사람 아이콘은 그대로)
   function setButtonLabel(text) {

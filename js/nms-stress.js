@@ -452,6 +452,7 @@
     window.addEventListener('resize', placeHUD);
   }
   function setOpen(on) {
+    if (on && window.matchMedia && matchMedia('(pointer: coarse) and (max-width: 1024px)').matches) on = false;   // 모바일: 게이지 메뉴는 펼치지 않아요 (화살표도 숨김)
     el.drop.classList.toggle('is-open', on);
     el.toggle.setAttribute('aria-expanded', on ? 'true' : 'false');
     el.body.setAttribute('aria-hidden', on ? 'false' : 'true');
@@ -588,6 +589,7 @@
           '  <button type="button" class="nms-btn nms-btn--white nms-display" id="nmsPopGo">나의 분석 차트 보러가기</button>'
         : '  <button type="button" class="nms-btn nms-btn--lime nms-display" id="nmsPopGo">나의 분석 차트 보러가기</button>') +
       '  <button type="button" class="nms-btn nms-btn--white nms-display" id="nmsPopStay">게임 이어서 플레이하기</button>' +
+      '  <button type="button" class="nms-btn nms-btn--white nms-display" id="nmsPopList">게임 목록으로 돌아가기</button>' +
       '</div>';
     document.body.appendChild(box);
     // 게임을 빠르게 누르던 손가락에 팝업이 바로 닫히지 않도록, 뜬 직후 0.7초는 버튼이 눌리지 않아요
@@ -595,6 +597,11 @@
     box.querySelector('#nmsPopGo').addEventListener('click', function () { if (ready()) openAnalysis(); });
     var hb = box.querySelector('#nmsPopHidden');
     if (hb) hb.addEventListener('click', function () { if (ready()) goTo(url('game.html?type=HIDDEN')); });
+    box.querySelector('#nmsPopList').addEventListener('click', function () {   // 지금 게임의 유형 목록으로
+      if (!ready()) return;
+      var cat = document.documentElement.getAttribute('data-gx-cat');
+      goTo(url('game.html' + (cat ? '?type=' + encodeURIComponent(cat) : '')));
+    });
     box.querySelector('#nmsPopStay').addEventListener('click', function () {
       if (!ready()) return;
       session.popup.dismissed = true; dirty = true; save();
@@ -775,7 +782,10 @@
   function placeAnalysis() {
     var b = document.getElementById('nmsAnalysis'); if (!b) return;
     var top = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nms-top')) || 0;
-    var spots = [{ left: 20, bottom: 22 }, { left: 20, bottom: 92 }, { left: 20, bottom: 162 }];   // 왼쪽 아래에서 비어 있는 곳
+    // 왼쪽 위에서 비어 있는 곳 (겹치는 게 있으면 한 칸씩 아래로) — 모든 게임 같은 자리
+    var hdr = document.querySelector('body > header.top, body > header.snav'), hb = hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : top;
+    var y0 = Math.max(hb, 0) + 14, L = innerWidth <= 600 ? 12 : 20;
+    var spots = [0, 1, 2, 3, 4].map(function (k) { return { left: L, top: y0 + k * 60 }; });
     var best = spots[0], bestScore = Infinity;
     spots.forEach(function (s) {
       b.style.left = s.left + 'px'; b.style.top = s.top != null ? s.top + 'px' : 'auto'; b.style.bottom = s.bottom != null ? s.bottom + 'px' : 'auto';

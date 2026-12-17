@@ -96,7 +96,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .gcat-title{font-family:var(--ok);font-weight:700;font-size:6.6rem;line-height:1;letter-spacing:.01em;margin:1.4rem 0 3rem}
 .ggrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:4.8rem;row-gap:5.4rem}
 .gcard{display:block;cursor:pointer;-webkit-tap-highlight-color:transparent}
-.msel{display:none}   /* 모바일 전용 (아래 @media) */
+.mhead,.mcard,.mgo{display:none}   /* 모바일 전용 (아래 @media) */
 /* 데스크톱 : 게임 이름은 카드 왼쪽 위에 비스듬히 붙인 마스킹 테이프 · 고른 카드는 진한 테이프 + 연두 글씨 */
 @media (min-width:1001px){
   .gcat-title{margin-bottom:6.4rem}
@@ -173,25 +173,66 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
   .gnb a{width:auto;height:3.6rem;font-size:1.4rem;padding:0 1rem}
   .login{font-size:0;gap:0}
   .logo{font-size:1.5rem}
-  /* 모바일: 유형 하나가 한 화면(사파리 아래 막대를 뺀 높이)을 꽉 채워요 — 제목 → 선택한 게임 → 게임 6개 */
-  .gcat{min-height:calc(100vh - var(--nav-h));display:block;padding:2.6rem 2.4rem 5.4rem}
+  /* 모바일 : 유형 하나 = [캐릭터 · 유형 · 고른 게임 이름] → 큰 카드(게임 화면 + 설명) → 게임 썸네일 가로 줄(테이프 이름) → 시작하기 */
+  .gcat{min-height:calc(100vh - var(--nav-h));display:block;padding:28px 20px 56px}
   @supports (height:100svh){.gcat{min-height:calc(100svh - var(--nav-h))}}
   .gcat-inner{grid-template-columns:1fr}
   .gpanel,.gpanel-slot{display:none}
-  .gcard.on .gthumb{box-shadow:0 0 0 .4rem var(--ink)}
-  .gcat-title{font-size:4.4rem;margin:0 0 1.6rem}
-  /* 선택한 게임 : 이름 · 한 줄 설명 · 시작하기 */
-  .msel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1.6rem;margin:0 0 2rem;padding:1.2rem 1.2rem 1.2rem 2rem;background:var(--white);border:1px solid var(--ink);border-radius:1.6rem}
-  .msel-txt{display:flex;flex-direction:column;gap:.4rem;min-width:0}
-  .msel-name{font-family:var(--ok);font-weight:700;font-size:2.6rem;line-height:1.15;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .msel-desc{font-size:13px;line-height:1.4;color:#6F6A77;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .msel-go{flex:none;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 1.8rem;border:1.5px solid var(--ink);border-radius:1.2rem;background:var(--lime);color:var(--ink);font-family:var(--ok);font-weight:700;font-size:2.2rem;letter-spacing:.04em;white-space:nowrap}
-  .msel-go:active,.msel-go.is-pressed{background:var(--ink);color:var(--lime)}
-  .msel-go[aria-disabled="true"]{background:#E2DFE6;color:#8B8693;border-color:#CFCBD3}
-  .ggrid{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:1.6rem;row-gap:1.8rem}
-  .gthumb{padding:.6rem;border-radius:1.4rem}.gthumb img{border-radius:.9rem}
-  .gname{margin-top:.8rem;font-size:2.5rem}
+  .gcat-title{display:none}
+  .mhead{display:flex;align-items:flex-end;gap:14px;position:relative;z-index:0;padding-left:6px;margin-bottom:-1px}
+  .mh-char{flex:none;width:74px;height:74px;object-fit:cover;object-position:50% 0;margin-bottom:-2px}
+  .mh-char[hidden]{display:none}
+  .mh-txt{display:flex;flex-direction:column;gap:4px;padding-bottom:16px;min-width:0}
+  .mh-cat{font-family:var(--ok);font-weight:700;font-size:12px;letter-spacing:.04em;line-height:1}
+  .mh-name{font-family:var(--ok);font-weight:700;font-size:clamp(26px,8vw,32px);line-height:1.05;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mcard{display:block;position:relative;z-index:1;background:var(--white);border:1px solid var(--ink);border-radius:8px;overflow:hidden}
+  .mc-shot{position:relative;aspect-ratio:327/190;border-bottom:1px solid var(--ink);background:#EEE}
+  .mc-shot img{display:block;width:100%;height:100%;object-fit:cover}
+  .mc-lock{position:absolute;inset:0;display:grid;place-items:center;background:#3A3345;color:#F2F0E8;font-family:var(--ok);font-weight:700;font-size:26px;letter-spacing:.04em}
+  .mc-lock[hidden]{display:none}
+  .mc-body{padding:16px 16px 22px}
+  .mc-src{font-size:11px;line-height:1.4;color:#A29EA8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .mc-src[hidden]{display:none}
+  .mc-desc{margin-top:6px;font-size:19px;font-weight:700;line-height:1.38;letter-spacing:-.02em;white-space:pre-line;word-break:keep-all;color:var(--ink)}
+  .mc-detail{margin-top:14px;font-size:12.5px;line-height:1.6;color:#6F6A77;white-space:pre-line;word-break:keep-all}
+  /* 썸네일 : 가로로 넘기는 한 줄 · 이름은 아래쪽 마스킹 테이프 */
+  .ggrid{display:flex;gap:12px;overflow-x:auto;overflow-y:visible;margin:22px -20px 0;padding:4px 20px 14px;scroll-snap-type:x mandatory;scroll-padding:0 20px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .ggrid::-webkit-scrollbar{display:none}
+  .gcard{flex:0 0 42%;scroll-snap-align:start;position:relative;padding-bottom:18px}
+  .gthumb{padding:4px;border-radius:10px}.gthumb img{border-radius:7px}
+  .gcard.on .gthumb{box-shadow:0 0 0 2.5px var(--ink)}
+  .gname{position:absolute;left:50%;bottom:0;margin:0;min-width:74%;padding:6px 14px 5px;text-align:center;font-size:12.5px;letter-spacing:.04em;color:var(--ink);
+    transform:translateX(-50%) rotate(-3deg);filter:drop-shadow(0 2px 2px rgba(57,51,68,.2));white-space:nowrap}
+  .gname::before{content:"";position:absolute;inset:0;z-index:-1;background:#F3F0E6;
+    clip-path:polygon(0 0,100% 0,97.5% 25%,100% 50%,97.5% 75%,100% 100%,0 100%,2.5% 75%,0 50%,2.5% 25%)}
+  .gcard.on .gname{color:var(--lime)}
+  .gcard.on .gname::before{background:var(--ink)}
+  .mgo{display:flex;align-items:center;justify-content:center;width:100%;height:60px;margin-top:20px;border:1.5px solid var(--ink);border-radius:10px;background:var(--lime);color:var(--ink);
+    font-family:var(--ok);font-weight:700;font-size:22px;letter-spacing:.06em;text-decoration:none;transition:background .15s,color .15s}
+  .mgo:active,.mgo.is-pressed{background:var(--ink);color:var(--lime)}
+  .mgo[aria-disabled="true"]{background:#E2DFE6;color:#8B8693;border-color:#CFCBD3}
+  .mgo.is-locked[aria-disabled="true"]{background:#D9D7DD;color:var(--ink);border-color:var(--ink)}
   .ghint{bottom:1.4rem;font-size:12px}
+}
+/* 모바일 : 유형 하나가 사파리 한 화면에 딱 — 게임 화면 그림이 남는 높이만큼 줄었다 늘었다 해요 (시작하기가 늘 보이게) */
+@media (max-width:1023px){
+  .gcat{height:calc(100vh - var(--nav-h));min-height:0!important;padding:10px 20px 16px;display:flex}
+  @supports (height:100svh){.gcat{height:calc(100svh - var(--nav-h))}}
+  .gcat-inner,.gcat-list{display:flex;flex-direction:column;width:100%;height:100%;min-height:0}
+  .mhead{flex:none;gap:12px;padding-left:2px}
+  .mh-char{width:84px;height:84px;object-fit:cover;object-position:50% 8%;margin-bottom:-1px}
+  .mh-txt{padding-bottom:14px;gap:6px}
+  .mh-cat{font-size:13px}
+  .mh-name{font-size:clamp(28px,8.6vw,34px)}
+  .mcard{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:10px}
+  .mc-shot{flex:1 1 auto;min-height:72px;aspect-ratio:auto}
+  .mc-body{flex:none;padding:14px 16px 16px}
+  .mc-desc{font-size:clamp(17px,5vw,20px);text-wrap:balance}
+  .gname{font-size:13.5px}
+  .mc-detail{margin-top:10px;font-size:12.5px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .ggrid{flex:none;margin-top:14px;padding-top:2px;padding-bottom:16px}
+  .mgo{flex:none;height:56px;margin-top:10px;font-size:24px}
+  .ghint{display:none}
 }
 </style>
 <script src="js/snap.js?v=20261217b"></script>   <!-- 스크롤 스냅 + 오른쪽 가운데 이동 버튼 -->
@@ -337,7 +378,8 @@ gm.innerHTML = CATEGORIES.map((c, ci) => `
     <div class="gcat-inner">
       <div class="gcat-list">
         <h2 class="gcat-title" id="h-${c.id}">${c.id}</h2>
-        <div class="msel" data-ci="${ci}" aria-live="polite"><div class="msel-txt"><b class="msel-name"></b><span class="msel-desc"></span></div><a class="msel-go" href="#">시작하기</a></div>
+        <div class="mhead" aria-live="polite"><img class="mh-char" alt=""><div class="mh-txt"><b class="mh-cat">${c.id}</b><span class="mh-name"></span></div></div>
+        <div class="mcard"><div class="mc-shot"><img alt=""><div class="mc-lock" hidden>${HIDDEN_LOCK.shot}</div></div><div class="mc-body"><p class="mc-src"></p><p class="mc-desc"></p><p class="mc-detail"></p></div></div>
         <div class="ggrid">${c.games.map((g, gi) => `
           <a class="gcard" href="${esc(locked(c) ? "#" : g.href || "#")}" data-ci="${ci}" data-gi="${gi}">
             <span class="gthumb"><span class="gimg">${c.hidden && PENDING
@@ -346,6 +388,7 @@ gm.innerHTML = CATEGORIES.map((c, ci) => `
             <span class="gname">${esc(locked(c) ? HIDDEN_LOCK.name : g.name)}</span>
           </a>`).join("")}
         </div>
+        <a class="mgo" href="#">시작하기</a>
       </div>
       <div class="gpanel-slot" aria-hidden="true"></div>
     </div>
@@ -432,24 +475,29 @@ p.addEventListener("click", e => {
 const toast = $("#toast"); let toastT;
 const hasPanel = () => matchMedia("(min-width:1024px)").matches;
 /* 모바일 '선택한 게임' 줄 : 유형마다 하나 (제목 아래) */
-function mshow(ci, gi){
+function mshow(ci, gi){   // 모바일 : 유형 화면 안의 큰 카드(캐릭터 · 이름 · 게임 화면 · 설명)와 시작하기
   if (gi == null) gi = sel[ci]; sel[ci] = gi;
-  const sec = gm.children[ci], c = CATEGORIES[ci], g = c.games[gi], box = $(".msel", sec); if (!box) return;
+  const sec = gm.children[ci], c = CATEGORIES[ci], g = c.games[gi];
   sec.querySelectorAll(".gcard.on").forEach(e => e.classList.remove("on"));
   $(`.gcard[data-gi="${gi}"]`, sec).classList.add("on");
-  const lk = locked(c), go = $(".msel-go", box);
-  $(".msel-name", box).textContent = lk ? HIDDEN_LOCK.name : g.name;
-  $(".msel-desc", box).textContent = (lk ? HIDDEN_LOCK.desc : g.desc || "").replace(/\n/g, " ");
+  const lk = locked(c), go = $(".mgo", sec), ch = $(".mh-char", sec), shot = $(".mc-shot img", sec);
+  if (CHAR_IMG[c.char]) { ch.src = CHAR_IMG[c.char]; ch.hidden = false; } else ch.hidden = true;
+  $(".mh-name", sec).textContent = lk ? HIDDEN_LOCK.name : g.name;
+  $(".mc-lock", sec).hidden = !lk;
+  if (lk) shot.removeAttribute("src"); else { shot.src = img(g.shot || g.img); shot.alt = `${g.name} 게임 화면`; }
+  const src = $(".mc-src", sec); src.textContent = lk ? "" : srcLabel(g.source); src.hidden = lk || !g.source;
+  $(".mc-desc", sec).textContent = lk ? HIDDEN_LOCK.desc : g.desc || "";
+  $(".mc-detail", sec).textContent = lk ? HIDDEN_LOCK.detail : g.detail || g.sub || "";
   go.href = lk ? "#" : (g.href || "#");
-  go.textContent = lk ? "잠금 해제 필요" : (g.href ? "시작하기" : "준비 중");
+  go.textContent = lk ? HIDDEN_LOCK.btn : (g.href ? "시작하기" : "준비 중");
   go.setAttribute("aria-disabled", lk || !g.href ? "true" : "false");
 }
 CATEGORIES.forEach((c, ci) => mshow(ci, 0));
 gm.addEventListener("click", e => {
-  const go = e.target.closest(".msel-go"); if (!go) return;
+  const go = e.target.closest(".mgo"); if (!go) return;
   e.preventDefault();
   if (go.getAttribute("aria-disabled") === "true") {
-    const ci = +go.closest(".msel").dataset.ci;
+    const ci = +go.closest(".gcat").dataset.ci;
     toast.textContent = locked(CATEGORIES[ci]) ? HIDDEN_LOCK.toast : "준비 중이에요.";
     toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2200); return;
   }
@@ -460,7 +508,7 @@ gm.addEventListener("click", e => {
   const a = e.target.closest(".gcard"); if (!a) return;
   const ci = +a.dataset.ci, gi = +a.dataset.gi, g = CATEGORIES[ci].games[gi];
   if (hasPanel()) { e.preventDefault(); show(ci, gi); return; }
-  if (!e.target.closest(".msel-go")) { e.preventDefault(); mshow(ci, gi); return; }   // 모바일: 썸네일을 누르면 위 '선택한 게임' 줄에 표시
+  if (!e.target.closest(".mgo")) { e.preventDefault(); mshow(ci, gi); return; }   // 모바일: 썸네일을 누르면 위 '선택한 게임' 줄에 표시
   if (locked(CATEGORIES[ci])) { e.preventDefault(); toast.textContent = HIDDEN_LOCK.toast; toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 2200); return; }
   if (!g.href) { e.preventDefault(); toast.textContent = `‘${g.name}’은(는) 준비 중이에요.`; toast.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => toast.classList.remove("show"), 1800); }
 });
@@ -544,6 +592,6 @@ if (PENDING) {
 }
 }
 </script>
-<script src="js/auth.js?v=20261215b"></script>   <!-- 구글 로그인 (상단바 LOGIN) -->
+<script src="js/auth.js?v=20261218a"></script>   <!-- 구글 로그인 (상단바 LOGIN) -->
 </body>
 </html>

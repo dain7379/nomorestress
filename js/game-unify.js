@@ -184,6 +184,9 @@
      - 시작 화면에서 누르면 : 켤지 끌지만 정해 둬요 → START 를 누를 때 그대로 시작
      - 게임 중에 누르면     : 바로 켜고 꺼요 */
   var CAM = { want: false, live: false, btn: null };
+  /* 모바일(휴대폰 · 태블릿)은 캠 없이만 — CAM 버튼 · 캠 안내 등 캠 관련 요소를 모두 숨겨요 */
+  var NOCAM = !!(window.matchMedia && (matchMedia('(pointer: coarse) and (max-width: 1024px)').matches || matchMedia('(pointer: coarse) and (max-height: 600px)').matches));
+  if (NOCAM) html.classList.add('gx-nocam');
   var intro = { open: true };   // 시작 화면이 떠 있는 동안 true
   function buildCam() {
     var b = el('button', 'gx-cam');
@@ -191,6 +194,7 @@
     b.appendChild(el('i', 'gx-cam__dot'));
     b.appendChild(el('span', 'gx-cam__label', 'CAM ON'));
     b.addEventListener('click', function () {
+      if (NOCAM) return;
       CAM.want = !CAM.want;
       if (!intro.open) applyCam(CAM.want);
       renderCam();
@@ -442,7 +446,7 @@
   }
   /* 아래 가운데 CAM 자리에 게임 버튼이 있으면, CAM 을 그 버튼 줄 왼쪽 끝에 붙여요 (같은 높이 · 12px 간격)
      버튼이 사라지면 다시 아래 가운데로 */
-  var OURS = '.gx-cam, .gx-play, .gx-back, .nms-ui, .nms-hud, #nmsAnalysis, header.top, .snav';
+  var OURS = '.gx-cam, .gx-play, .gx-back, .gx-menu, .gx-menu-pop, .nms-ui, .nms-hud, #nmsAnalysis, header.top, .snav';
   function clearDock() {
     if (!CAM.btn || !CAM.btn.classList.contains('gx-cam-docked')) return;
     CAM.btn.classList.remove('gx-cam-docked');
@@ -482,6 +486,7 @@
   }
 
   function tick() {
+    try { syncTabs(); placeMenu(); } catch (e) {}
     if (ADAPT[ID]) ensureAdapter(ADAPT[ID]);
     else if (info.cat === 'RESTORE') ensureRestore();
     else ensureGameStart();
@@ -498,6 +503,88 @@
      안드로이드 크롬처럼 화면 방향을 고정할 수 있는 브라우저에서는 [가로로 보기] 버튼도 보여 줘요.
      (아이폰 사파리는 웹페이지가 방향을 바꿀 수 없어서 돌려 달라는 안내만 보여요)
      홈 · 분석 · 솔루션 · 차트 페이지는 이 파일을 쓰지 않으니 그대로 세로예요. */
+  /* 연두 메뉴 버튼 (모든 게임 · 왼쪽 위) — 누르면 [게임 목록 / 나의 분석 차트] 
+     자리는 왼쪽 위에서 비어 있는 곳 (다른 버튼 · 글씨와 겹치면 한 칸씩 아래로) */
+  var GM = { btn: null, pop: null, chart: null, t: 0 };
+  function buildMenu() {
+    if (GM.btn) return;
+    var b = el('button', 'gx-menu'); b.type = 'button';
+    b.setAttribute('aria-label', '게임 메뉴'); b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2" y="2" width="6.5" height="6.5" rx="1.6"/><rect x="11.5" y="2" width="6.5" height="6.5" rx="1.6"/><rect x="2" y="11.5" width="6.5" height="6.5" rx="1.6"/><rect x="11.5" y="11.5" width="6.5" height="6.5" rx="1.6"/></svg><span>MENU</span>';
+    var pop = el('div', 'gx-menu-pop'); pop.hidden = true; pop.setAttribute('role', 'menu');
+    var back = el('a', 'gx-mi', ''); back.href = new URL('game.html', ROOT).href; back.setAttribute('role', 'menuitem');
+    back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>게임 목록';
+    var chart = el('button', 'gx-mi', ''); chart.type = 'button'; chart.setAttribute('role', 'menuitem');
+    chart.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9M8.5 17V3M14 17v-6M19 17H1"/></svg>나의 분석 차트 보러가기';
+    chart.addEventListener('click', function () { setOpen(false); var a = document.getElementById('nmsAnalysis'); if (a) a.click(); else location.href = new URL('chart.html', ROOT).href; });
+    pop.appendChild(back); pop.appendChild(chart);
+    var setOpen = function (on) { pop.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.classList.toggle('is-open', on); };
+    b.addEventListener('click', function (e) { e.stopPropagation(); setOpen(pop.hidden); });
+    document.addEventListener('pointerdown', function (e) { if (!pop.hidden && !b.contains(e.target) && !pop.contains(e.target)) setOpen(false); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+    document.body.appendChild(b); document.body.appendChild(pop);
+    GM.btn = b; GM.pop = pop; GM.chart = chart;
+  }
+  /* 세로 휴대폰 : 위쪽 장소 · 사운드 글자 줄(.top-tabs)이 게이지와 겹쳐서 숨기고,
+     [메뉴] [‹ 지금 이름 ›] [게이지] 한 줄의 작은 알약 + 화면을 옆으로 밀어서 바꿔요 */
+  var TT = { pill: null, sx: 0, sy: 0, on: false };
+  function tabsNow() {
+    var nav = document.querySelector('.top-tabs');
+    if (!nav || !PHONE_P.matches) return null;
+    var bs = [].slice.call(nav.querySelectorAll('button'));
+    if (!bs.length) return null;
+    var vis = nav.getClientRects().length && getComputedStyle(nav).visibility !== 'hidden' && parseFloat(getComputedStyle(nav).opacity) > .05;
+    return { nav: nav, bs: bs, vis: vis, i: Math.max(0, bs.findIndex(function (b) { return b.classList.contains('is-on') || b.getAttribute('aria-selected') === 'true' || b.getAttribute('aria-pressed') === 'true'; })) };
+  }
+  function stepTab(d) { var t = tabsNow(); if (!t) return; var n = t.bs[(t.i + d + t.bs.length) % t.bs.length]; n.click(); setTimeout(syncTabs, 60); }
+  function syncTabs() {
+    var t = tabsNow();
+    html.classList.toggle('gx-tabs-pill', !!(t && t.vis));
+    if (!t || !t.vis) { if (TT.pill) TT.pill.hidden = true; return; }
+    if (!TT.pill) {
+      var p = el('div', 'gx-tabpill'); p.innerHTML = '<button type="button" class="gx-tp-prev" aria-label="이전">‹</button><b class="gx-tp-name"></b><button type="button" class="gx-tp-next" aria-label="다음">›</button><i class="gx-tp-dots"></i>';
+      p.querySelector('.gx-tp-prev').addEventListener('click', function (e) { e.stopPropagation(); stepTab(-1); });
+      p.querySelector('.gx-tp-next').addEventListener('click', function (e) { e.stopPropagation(); stepTab(1); });
+      document.body.appendChild(p); TT.pill = p;
+      addEventListener('pointerdown', function (e) { if (e.pointerType === 'mouse') return; TT.sx = e.clientX; TT.sy = e.clientY; TT.on = !e.target.closest('button, a, input, .gx-menu-pop'); }, true);
+      addEventListener('pointerup', function (e) {
+        if (!TT.on) return; TT.on = false;
+        var dx = e.clientX - TT.sx, dy = e.clientY - TT.sy, tt = tabsNow();
+        if (tt && tt.vis && Math.abs(dx) > 50 && Math.abs(dy) < Math.abs(dx) * .6) stepTab(dx < 0 ? 1 : -1);
+      }, true);
+    }
+    TT.pill.hidden = false;
+    TT.pill.querySelector('.gx-tp-name').textContent = (t.bs[t.i].textContent || '').trim();
+    TT.pill.querySelector('.gx-tp-dots').innerHTML = t.bs.map(function (b, k) { return '<span' + (k === t.i ? ' class="on"' : '') + '></span>'; }).join('');
+    var hdr = document.querySelector('body > header.top, body > header.snav');
+    TT.pill.style.top = ((hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0) + 14) + 'px';
+  }
+
+  function placeMenu() {
+    if (!GM.btn) return;
+    var now = Date.now(); if (now - GM.t < 900 || !GM.pop.hidden) return; GM.t = now;
+    var hdr = document.querySelector('body > header.top, body > header.snav');
+    var hb = hdr && hdr.getClientRects().length ? hdr.getBoundingClientRect().bottom : 0;
+    var b = GM.btn, L = innerWidth <= 600 ? 12 : 20, y0 = Math.max(hb, 0) + 14, best = y0, bestC = 1e9;
+    b.style.visibility = 'hidden';
+    for (var k = 0; k < 4; k++) {
+      var y = y0 + k * 56; b.style.top = y + 'px'; b.style.left = L + 'px';
+      var r = b.getBoundingClientRect(), c = 0;
+      [[r.left + 5, r.top + 5], [r.right - 5, r.top + 5], [r.left + 5, r.bottom - 5], [r.right - 5, r.bottom - 5], [(r.left + r.right) / 2, (r.top + r.bottom) / 2]].forEach(function (p) {
+        var u = document.elementFromPoint(p[0], p[1]); if (!u) return;
+        if (/^(CANVAS|BODY|HTML|MAIN|VIDEO)$/.test(u.tagName) || u.closest('.gx-menu-pop')) return;
+        var ur = u.getBoundingClientRect(); if (ur.width * ur.height > innerWidth * innerHeight * 0.3) return;   // 배경처럼 큰 판은 괜찮아요
+        var bgc = getComputedStyle(u).backgroundColor, solid = /rgba?\(/.test(bgc) && !/,\s*0\)$/.test(bgc) && bgc !== 'transparent';
+        var hit = solid || u.closest('button, a, input, select, label, [role], img, svg, h1, h2, h3, p, .gx-progress') || [].some.call(u.childNodes, function (n) { return n.nodeType === 3 && n.textContent.trim(); });
+        if (hit) c++;
+      });
+      if (c < bestC) { bestC = c; best = y; } if (c === 0) break;
+    }
+    b.style.top = best + 'px'; b.style.visibility = '';
+    var p = GM.pop; p.style.left = L + 'px'; p.style.top = (best + b.offsetHeight + 8) + 'px';
+    GM.chart.hidden = false;
+  }
+
   /* 세로 휴대폰 : 게임 페이지 상단바도 메인과 같은 [☰  SUNPLEWE  👤] — ☰ 누르면 아래로 메뉴 한 줄 */
   function buildBurger() {
     var top = document.querySelector('header.top, header.snav'), nav = top && top.querySelector('.top__nav, .snav-gnb');
@@ -552,6 +639,7 @@
     }
     buildCam();
     buildBurger();
+    buildMenu();
     // buildRotate();   // 2026-12-18: 모바일 게임도 세로로 (가로 안내 끔)
     tick();
     setInterval(tick, 300);

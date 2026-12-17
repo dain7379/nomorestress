@@ -61,7 +61,7 @@ function escapeHTML(text) {
   document.getElementById('topLogin').addEventListener('click', function (e) { e.preventDefault(); });
   // 구글 로그인: js/auth.js 를 불러와서 LOGIN 버튼을 연결해요
   var auth = document.createElement('script');
-  auth.src = siteURL('js/auth.js?v=20261215b');
+  auth.src = siteURL('js/auth.js?v=20261218a');
   document.body.appendChild(auth);
 })();
 
