@@ -38,6 +38,9 @@ body[data-page="analyze"]{overflow:hidden}
 #analyze .an-walker.flip.walking img{animation-name:anHopFlip}
 @keyframes anHop{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-1.2rem) rotate(3deg)}}
 @keyframes anHopFlip{0%,100%{transform:scaleX(-1) translateY(0) rotate(-3deg)}50%{transform:scaleX(-1) translateY(-1.2rem) rotate(3deg)}}
+/* 모바일: 정면 그림으로 똑바로 내려와요 (js/analyze.js 의 WALKERS.front)
+   정면 그림은 둘레에 빈 여백이 있어서, 옆모습과 비슷한 크기로 보이게 조금 크게 · 발이 선에 닿게 아래로 맞춰요 */
+#analyze .an-walker.front img{width:130%;max-width:none;max-height:none;left:-15%;right:auto;bottom:-14%}
 
 /* ---------- 질문 카드 ---------- */
 #analyze .an-flow{position:relative;z-index:2}
