@@ -109,3 +109,58 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();
+
+/* =====================================================================
+   모바일 메뉴 (화면 폭 1000px 이하)
+   [☰]      SUNPLEWE      [👤]
+   ☰ 를 누르면 바로 아래에 메뉴 한 줄이 내려와요 : HOME  ANALYZE  SOLUTION  GAME  CHART
+   지금 페이지 메뉴는 진하고 크게, 나머지는 회색. 바깥을 누르거나 Esc 를 누르면 닫혀요.
+   ===================================================================== */
+(function () {
+  var MQ = '(max-width:1000px)';
+  var st = document.createElement('style');
+  st.textContent = '@media ' + MQ + '{' +
+    'html .nav{display:grid;grid-template-columns:44px 1fr 44px;gap:0;padding:0 14px;align-items:center}' +
+    'html .nav .nav-burger{display:grid}' +
+    'html .nav .logo{grid-column:2;justify-self:center;font-family:var(--ok);font-size:20px;letter-spacing:.06em;color:#6B6573;padding-top:2px;height:auto}' +
+    'html .nav .login{grid-column:3;justify-self:end;margin:0;padding:0;width:44px;height:44px;justify-content:center;font-size:0;gap:0;background:none!important}' +
+    'html .nav .login svg{width:24px;height:24px}' +
+    'html .nav .login svg *{fill:#111}' +
+    'html .nav .gnb{position:absolute;left:0;right:0;top:calc(100% + 1px);height:36px;margin:0;padding:0 6px;display:flex;justify-content:space-around;align-items:center;gap:0;' +
+      'background:var(--bg,var(--cream,#F3F0E8));box-shadow:0 8px 16px rgba(57,51,68,.08);' +
+      'visibility:hidden;opacity:0;transform:translateY(-6px);transition:opacity .22s,transform .22s,visibility 0s .22s;pointer-events:none}' +
+    'html.nav-open .nav .gnb{visibility:visible;opacity:1;transform:none;transition:opacity .22s,transform .22s;pointer-events:auto}' +
+    'html .nav .gnb a{height:36px;padding:0 6px;border-radius:0;background:none!important;font-family:var(--ok);font-weight:700;font-size:12.5px;letter-spacing:.04em;color:#8B8693!important}' +
+    'html .nav .gnb a[aria-current="page"]{font-size:16px;color:var(--ink,#393344)!important}' +
+    'html .nav .gnb .nav-pill{display:none}' +
+  '}' +
+  '.nav-burger{display:none;grid-column:1;justify-self:start;place-items:center;width:44px;height:44px;margin-left:-8px;border:0;background:none;padding:0;cursor:pointer;color:#111}' +
+  '.nav-burger i{display:block;width:20px;height:2px;border-radius:2px;background:currentColor;box-shadow:0 -6px 0 currentColor,0 6px 0 currentColor;transition:transform .2s}' +
+  'html.nav-open .nav-burger i{box-shadow:none;transform:rotate(45deg)}' +
+  'html.nav-open .nav-burger i::after{content:"";display:block;width:20px;height:2px;border-radius:2px;background:currentColor;transform:rotate(-90deg)}';
+  (document.head || document.documentElement).appendChild(st);
+
+  function init() {
+    var nav = document.querySelector('header.nav'), gnb = nav && nav.querySelector('.gnb');
+    if (!nav || !gnb || nav.querySelector('.nav-burger')) return;
+    if (!gnb.id) gnb.id = 'gnb';
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'nav-burger';
+    b.setAttribute('aria-label', '메뉴 열기'); b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', gnb.id);
+    b.innerHTML = '<i aria-hidden="true"></i>';
+    nav.insertBefore(b, nav.firstChild);
+    var root = document.documentElement;
+    var set = function (on) {
+      root.classList.toggle('nav-open', on);
+      b.setAttribute('aria-expanded', on ? 'true' : 'false');
+      b.setAttribute('aria-label', on ? '메뉴 닫기' : '메뉴 열기');
+    };
+    b.addEventListener('click', function (e) { e.stopPropagation(); set(!root.classList.contains('nav-open')); });
+    document.addEventListener('click', function (e) { if (root.classList.contains('nav-open') && !nav.contains(e.target)) set(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+    window.addEventListener('scroll', function () { set(false); }, { passive: true, capture: true });
+    var mq = window.matchMedia(MQ);
+    (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(function () { set(false); });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

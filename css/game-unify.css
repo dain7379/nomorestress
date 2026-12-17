@@ -346,3 +346,10 @@ html #nmsAnalysis {
   html[data-gx-cat="RESTORE"] .gx-back { top: 58px; }   /* 위쪽 장소 · 사운드 탭 아래로 */
   html[data-gx="scream"] #titleBox { padding-top: calc(var(--nms-reserve-h, 150px) - 20px) !important; }   /* 제목을 게이지 아래로 */
 }
+
+/* 휴대폰 가로 : 사이트 상단바(로고 · 메뉴)는 숨기고 게임에 높이를 다 줘요.
+   나가기는 왼쪽 위 '게임 목록' 버튼 · 게임 안 메뉴로. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --header-h: 0px !important; }
+  body > header.top { display: none !important; }
+}

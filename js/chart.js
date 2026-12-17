@@ -593,12 +593,16 @@ function renderSolutions(rec) {
 function fitSolTitles() {
   requestAnimationFrame(() => document.querySelectorAll('#sols .sol-title').forEach(t => {
     const mq = t.firstElementChild; if (!mq) return;
-    t.classList.remove('is-mq'); t.style.removeProperty('--mq-d');
-    const over = mq.scrollWidth - t.clientWidth;
-    if (over > 2) {
+    const text = mq.dataset.t || (mq.dataset.t = mq.textContent);
+    t.classList.remove('is-mq'); mq.textContent = text;
+    const w = mq.scrollWidth;
+    if (w - t.clientWidth > 2) {   // 넘치면 같은 글을 하나 더 붙여서 한 방향으로 끝없이 흘려요
+      const gap = 40;
+      mq.innerHTML = `<span>${text}</span><span aria-hidden="true">${text}</span>`;
+      mq.style.setProperty('--mq-gap', gap + 'px');
+      t.style.setProperty('--mq-d', -(w + gap) + 'px');
+      t.style.setProperty('--mq-t', ((w + gap) / 38).toFixed(1) + 's');   // 초당 38px
       t.classList.add('is-mq');
-      t.style.setProperty('--mq-d', -(over + 4) + 'px');
-      t.style.setProperty('--mq-t', Math.max(5, 3 + over / 25).toFixed(1) + 's');
     }
   }));
 }

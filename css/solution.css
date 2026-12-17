@@ -177,3 +177,12 @@ body:has(.solution[data-type="none"]) .snapnav{display:none}   /* 안내 화면�
   .solution .ar-empty-desc{font-size:15px}
   .solution .ar-empty .ar-cta{margin-top:32px}
 }
+
+/* 모바일 카드 글씨 위계 : 작은 질문(회색) → 큰 답(제목) → 설명(작고 연하게). 설명은 줄을 억지로 끊지 않고 폭에 맞춰 자연스럽게 */
+@media (max-width:1000px){
+  .ar-card-kicker{font-size:14px;letter-spacing:.03em;color:#8C8490}
+  .ar-card-title{margin-top:10px;font-size:clamp(28px,8vw,34px);line-height:1.2}
+  .ar-card-body{margin-top:18px;font-size:14px;font-weight:500;line-height:1.7;color:#4D4658;white-space:normal}
+}
+/* 모바일 카드 : 위쪽 테두리가 더 두꺼워서(26px) 안쪽 위 모서리가 각져 보였어요 → 위 모서리 세로 반지름을 늘려 안쪽도 아래와 같은 14px 라운드 */
+@media (max-width:1000px){.ar-card{border-top-left-radius:26px 40px;border-top-right-radius:26px 40px}}

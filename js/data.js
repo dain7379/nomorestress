@@ -364,7 +364,7 @@ function keyToDate(k) { const [y, m, d] = k.split('-').map(Number); return new D
 
 /* ---------- 에셋 경로 ---------- */
 const ASSETS = {
-  introVideo: 'assets/video/intro.mp4',
+  introVideo: 'assets/video/intro.mp4?v=20261218',
   // SOLUTION 결과 캐릭터 애니메이션 (없는 유형은 3D 모델로 대체)
   resultGif: {
     smash:   'assets/images/result/smash.webp',     // 팡치
