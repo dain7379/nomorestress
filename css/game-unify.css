@@ -942,3 +942,8 @@ html[data-gx="ear"] .ec__result { position: fixed !important; inset: 0 !importan
 html[data-gx="ear"] .ec__result > .ec__rcard { max-height: calc(100dvh - 120px) !important; overflow-y: auto !important; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(243,241,233,.4) transparent; }
 html[data-gx="ear"] .ec__res .is-kinds { flex-direction: column !important; align-items: flex-start !important; gap: 8px !important; }
 html[data-gx="ear"] .ec__res .is-kinds dd { text-align: left !important; display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* ===== 처음 열 때 번쩍임 없애기 (game-unify.js reveal) ===== */
+html.gx-booting :is(body > :not(header):not(script):not(style), body > header > *) { opacity: 0 !important; transition: none !important; }   /* 상단바는 바탕만 먼저 */
+html.gx-revealing :is(body > :not(header):not(script):not(style), body > header > *) { animation: gxReveal .32s ease both; }
+@keyframes gxReveal { from { opacity: 0; } to { opacity: 1; } }

@@ -39,6 +39,18 @@
   var DARK = { boxing: 1, pimple: 1, noise: 1, tea: 1, prayer: 1 };   // 어두운 장면 → 제목을 밝게
   var html = document.documentElement;
   html.setAttribute('data-gx', ID);
+  /* 처음 열 때 '수정 전 화면'이 잠깐 번쩍이지 않게 : 정리(시작 화면 · 메뉴 버튼 · 자리 맞춤)가 끝날 때까지
+     상단바만 보이고 나머지는 숨겼다가 한 번에 부드럽게 보여 줘요 (css: html.gx-booting) — 스크립트가 멈춰도 3초 뒤엔 보여요 */
+  html.classList.add('gx-booting');
+  setTimeout(function () { reveal(); }, 3000);   // 무슨 일이 있어도 3초 뒤엔 보여요
+  function reveal() {
+    if (!html.classList.contains('gx-booting')) return;
+    try { tick(); } catch (e) {}
+    requestAnimationFrame(function () { requestAnimationFrame(function () {
+      html.classList.add('gx-revealing'); html.classList.remove('gx-booting');
+      setTimeout(function () { html.classList.remove('gx-revealing'); }, 400);
+    }); });
+  }
   // 메인 메뉴 바 글꼴을 메인 페이지와 같게 (Pretendard Variable)
   if (!document.querySelector('link[href*="pretendardvariable"]')) {
     var pv = document.createElement('link'); pv.rel = 'stylesheet';
@@ -785,6 +797,13 @@
     // buildRotate();   // 2026-12-18: 모바일 게임도 세로로 (가로 안내 끔)
     tick();
     setInterval(tick, 300);
+    // 첫 정리 + 한 번 더 자리 맞춤(약 0.35초) 뒤에 보여요. 리액트로 그리는 게임(명상 · 스트레칭 · 백색소음 · 다도 · 기도)은 화면이 생길 때까지 조금 더 기다려요
+    var t0 = Date.now();
+    (function waitReady() {
+      var react = document.getElementById('root');
+      if (react && !react.children.length && Date.now() - t0 < 1500) { setTimeout(waitReady, 60); return; }
+      setTimeout(reveal, 350);
+    })();
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
