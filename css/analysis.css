@@ -52,3 +52,7 @@ body.al, body.an { margin: 0; min-height: 100vh; background: var(--c-bg); color:
 .an-btn { display: inline-flex; align-items: center; min-height: 52px; padding: 0 26px; border: 3px solid var(--c-text); border-radius: 16px; background: #C9F073; color: var(--c-text); font-size: 20px; text-decoration: none; cursor: pointer; }
 .an-btn--ghost { background: #fff; font-family: var(--font-text); font-size: 14px; font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .al *, .an * { animation: none !important; transition: none !important; } }
+/* 분석 로딩 : 상단바 아래 남은 화면의 정가운데에 (캐릭터 원 · 제목 · 글 · 막대) — 휴대폰 주소창 높이도 반영(dvh) */
+body.al { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
+body.al > header.top { flex: none; }
+body.al .al-page { flex: 1 0 auto; min-height: 0; box-sizing: border-box; padding: 24px 20px; justify-content: center; }

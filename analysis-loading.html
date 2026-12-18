@@ -4,8 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ANALYZING · NO MORE STRESS</title>
-  <link rel="stylesheet" href="css/game-common.css">
-  <link rel="stylesheet" href="css/analysis.css?v=20261213a">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+  <link rel="stylesheet" href="css/game-common.css?v=20261217za">
+  <link rel="stylesheet" href="css/game-unify.css?v=20261217r3">   <!-- 게임 페이지와 같은 상단 메뉴 (휴대폰 ☰ · 로고 · 사람 아이콘) -->
+  <link rel="stylesheet" href="css/analysis.css?v=20261218a">
 </head>
 <body class="al">
 
@@ -23,8 +25,25 @@
   </main>
 
   <script src="js/games-data.js"></script>
-  <script src="js/game-common.js"></script>
-  <script src="js/nms-stress.js?v=20261215b"></script>
+  <script src="js/game-common.js?v=20261217za"></script>
+  <script src="js/nav-slide.js?v=20261217x"></script>
+  <script>
+  /* 휴대폰 상단바 : 게임 페이지와 같은 [☰ SUNPLEWE 👤] — ☰ 누르면 아래로 메뉴 한 줄 (모양은 css/game-unify.css) */
+  (function burger() {
+    var top = document.querySelector('header.top'), nav = top && top.querySelector('.top__nav'), html = document.documentElement;
+    if (!top || !nav) { setTimeout(burger, 200); return; }
+    if (top.querySelector('.gx-burger')) return;
+    var b = document.createElement('button'); b.className = 'gx-burger'; b.type = 'button';
+    b.setAttribute('aria-label', '메뉴 열기'); b.setAttribute('aria-expanded', 'false');
+    b.innerHTML = '<i aria-hidden="true"></i>';
+    top.insertBefore(b, top.firstChild);
+    var set = function (on) { html.classList.toggle('gx-nav-open', on); b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.setAttribute('aria-label', on ? '메뉴 닫기' : '메뉴 열기'); };
+    b.addEventListener('click', function (e) { e.stopPropagation(); set(!html.classList.contains('gx-nav-open')); });
+    document.addEventListener('pointerdown', function (e) { if (html.classList.contains('gx-nav-open') && !top.contains(e.target)) set(false); }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') set(false); });
+  })();
+  </script>
+  <script src="js/nms-stress.js?v=20261218f"></script>
   <script src="js/analysis-loading.js?v=20261215b"></script>
 </body>
 </html>

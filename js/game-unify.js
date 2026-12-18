@@ -545,7 +545,7 @@
     back.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4 6.5 10l6 6"/></svg>게임 목록';
     var chart = el('button', 'gx-mi', ''); chart.type = 'button'; chart.setAttribute('role', 'menuitem');
     chart.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 17V9M8.5 17V3M14 17v-6M19 17H1"/></svg>나의 분석 차트 보러가기';
-    chart.addEventListener('click', function () { setOpen(false); var a = document.getElementById('nmsAnalysis'); if (a) a.click(); else location.href = new URL('chart.html', ROOT).href; });
+    chart.addEventListener('click', function () { setOpen(false); if (window.NMS && NMS.askAnalysis) NMS.askAnalysis(); else location.href = new URL('analysis-loading.html', ROOT).href; });   // 웹 · 모바일 모두 [묻기 → 분석 로딩 → 차트]
     pop.appendChild(back); pop.appendChild(chart);
     var setOpen = function (on) { pop.hidden = !on; b.setAttribute('aria-expanded', on ? 'true' : 'false'); b.classList.toggle('is-open', on); };
     b.addEventListener('click', function (e) { e.stopPropagation(); setOpen(pop.hidden); });

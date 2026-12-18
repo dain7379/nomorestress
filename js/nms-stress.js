@@ -895,6 +895,9 @@
     onChange: function (f) { listeners.push(f); },
     buildReport: buildReport, finalizeForAnalysis: finalizeForAnalysis,
     url: url,
+    // 메뉴의 '나의 분석 차트 보러가기' : 한 번 더 묻고(여기까지 할까요?) → 분석 로딩 화면 → 차트. 물을 수 없으면 바로 로딩 화면으로
+    askAnalysis: function () { var shown = false; try { shown = maybeShowPopup('button'); } catch (e) {} if (!shown) openAnalysis(); },
+    openAnalysis: openAnalysis,
     allowLeave: function () { allowNav = true; if (session) save(); }   // 로그인하러 구글 화면에 갈 때 (js/auth.js) — '여기까지 할까요?' 로 막지 않아요
   };
 
